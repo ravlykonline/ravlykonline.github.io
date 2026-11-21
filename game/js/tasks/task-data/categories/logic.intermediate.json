@@ -10,11 +10,25 @@
         "question": "Що взувають на ногу?",
         "promptItem": "🦶",
         "choices": [
-          { "id": "shoe", "label": "👟" },
-          { "id": "cap", "label": "🧢" },
-          { "id": "glove", "label": "🧤" }
+          {
+            "id": "shoe",
+            "label": "👟"
+          },
+          {
+            "id": "cap",
+            "label": "🧢"
+          },
+          {
+            "id": "glove",
+            "label": "🧤"
+          },
+          {
+            "id": "hat",
+            "label": "👒"
+          }
         ],
-        "correctChoiceId": "shoe"
+        "correctChoiceId": "shoe",
+        "explanation": "На ногу взувають кросівок."
       }
     },
     {
@@ -24,25 +38,53 @@
         "question": "Що зігріє руки взимку?",
         "promptItem": "❄️",
         "choices": [
-          { "id": "mittens", "label": "🧤" },
-          { "id": "icecream", "label": "🍦" },
-          { "id": "snowman", "label": "⛄" }
+          {
+            "id": "mittens",
+            "label": "🧤"
+          },
+          {
+            "id": "icecream",
+            "label": "🍦"
+          },
+          {
+            "id": "snowman",
+            "label": "⛄"
+          },
+          {
+            "id": "socks",
+            "label": "🧦"
+          }
         ],
-        "correctChoiceId": "mittens"
+        "correctChoiceId": "mittens",
+        "explanation": "Рукавички гріють руки."
       }
     },
     {
-      "id": "logic-pairs-fish-water",
+      "id": "logic-pairs-penguin-snow",
       "type": "logic-pairs",
       "variant": {
-        "question": "Де плаває рибка?",
-        "promptItem": "🐟",
+        "question": "Де живе пінгвін?",
+        "promptItem": "🐧",
         "choices": [
-          { "id": "water", "label": "🌊" },
-          { "id": "tree", "label": "🌳" },
-          { "id": "sand", "label": "🏜️" }
+          {
+            "id": "snow",
+            "label": "❄️"
+          },
+          {
+            "id": "palm",
+            "label": "🌴"
+          },
+          {
+            "id": "desert",
+            "label": "🏜️"
+          },
+          {
+            "id": "sunflower",
+            "label": "🌻"
+          }
         ],
-        "correctChoiceId": "water"
+        "correctChoiceId": "snow",
+        "explanation": "Пінгвіни живуть там, де холодно і сніг."
       }
     },
     {
@@ -52,11 +94,25 @@
         "question": "Що білка може сховати на зиму?",
         "promptItem": "🐿️",
         "choices": [
-          { "id": "acorn", "label": "acorn" },
-          { "id": "shell", "label": "🐚" },
-          { "id": "mountain", "label": "⛰️" }
+          {
+            "id": "acorn",
+            "label": "acorn"
+          },
+          {
+            "id": "bone",
+            "label": "🦴"
+          },
+          {
+            "id": "fish",
+            "label": "🐟"
+          },
+          {
+            "id": "carrot",
+            "label": "🥕"
+          }
         ],
-        "correctChoiceId": "acorn"
+        "correctChoiceId": "acorn",
+        "explanation": "Білка ховає жолуді на зиму."
       }
     },
     {
@@ -66,11 +122,25 @@
         "question": "Що можна відімкнути ключем?",
         "promptItem": "🔑",
         "choices": [
-          { "id": "lock", "label": "🔒" },
-          { "id": "book", "label": "📕" },
-          { "id": "cup", "label": "🍵" }
+          {
+            "id": "lock",
+            "label": "🔒"
+          },
+          {
+            "id": "book",
+            "label": "📕"
+          },
+          {
+            "id": "cup",
+            "label": "🍵"
+          },
+          {
+            "id": "bell",
+            "label": "🔔"
+          }
         ],
-        "correctChoiceId": "lock"
+        "correctChoiceId": "lock",
+        "explanation": "Ключем відмикають замок."
       }
     },
     {
@@ -80,11 +150,25 @@
         "question": "Що вдягають на руки?",
         "promptItem": "✋",
         "choices": [
-          { "id": "glove", "label": "🧤" },
-          { "id": "sock", "label": "🧦" },
-          { "id": "cap", "label": "🧢" }
+          {
+            "id": "glove",
+            "label": "🧤"
+          },
+          {
+            "id": "sock",
+            "label": "🧦"
+          },
+          {
+            "id": "cap",
+            "label": "🧢"
+          },
+          {
+            "id": "shoe",
+            "label": "👟"
+          }
         ],
-        "correctChoiceId": "glove"
+        "correctChoiceId": "glove",
+        "explanation": "На руки вдягають рукавички."
       }
     },
     {
@@ -93,12 +177,25 @@
       "variant": {
         "question": "Що з цього не кругле?",
         "items": [
-          { "id": "ball", "label": "⚽" },
-          { "id": "orange", "label": "🍊" },
-          { "id": "clock", "label": "🕐" },
-          { "id": "book", "label": "📕" }
+          {
+            "id": "ball",
+            "label": "⚽"
+          },
+          {
+            "id": "orange",
+            "label": "🍊"
+          },
+          {
+            "id": "clock",
+            "label": "🕐"
+          },
+          {
+            "id": "book",
+            "label": "📕"
+          }
         ],
-        "correctChoiceId": "book"
+        "correctChoiceId": "book",
+        "explanation": "Книжка має кути, а решта — круглі."
       }
     },
     {
@@ -107,12 +204,25 @@
       "variant": {
         "question": "Що має крила?",
         "items": [
-          { "id": "car", "label": "🚗" },
-          { "id": "bus", "label": "🚌" },
-          { "id": "bike", "label": "🚲" },
-          { "id": "plane", "label": "✈️" }
+          {
+            "id": "car",
+            "label": "🚗"
+          },
+          {
+            "id": "bus",
+            "label": "🚌"
+          },
+          {
+            "id": "bike",
+            "label": "🚲"
+          },
+          {
+            "id": "plane",
+            "label": "✈️"
+          }
         ],
-        "correctChoiceId": "plane"
+        "correctChoiceId": "plane",
+        "explanation": "У літака є крила, а решта їздять на колесах."
       }
     },
     {
@@ -121,12 +231,25 @@
       "variant": {
         "question": "Що тане від тепла?",
         "items": [
-          { "id": "fire", "label": "🔥" },
-          { "id": "sun", "label": "☀️" },
-          { "id": "tea", "label": "🍵" },
-          { "id": "snowflake", "label": "❄️" }
+          {
+            "id": "fire",
+            "label": "🔥"
+          },
+          {
+            "id": "sun",
+            "label": "☀️"
+          },
+          {
+            "id": "tea",
+            "label": "🍵"
+          },
+          {
+            "id": "snowflake",
+            "label": "❄️"
+          }
         ],
-        "correctChoiceId": "snowflake"
+        "correctChoiceId": "snowflake",
+        "explanation": "Сніжинка тане, а решта — гарячі."
       }
     },
     {
@@ -135,12 +258,25 @@
       "variant": {
         "question": "Що світить на небі вдень?",
         "items": [
-          { "id": "moon", "label": "🌙" },
-          { "id": "star", "label": "⭐" },
-          { "id": "owl", "label": "🦉" },
-          { "id": "sun", "label": "☀️" }
+          {
+            "id": "moon",
+            "label": "🌙"
+          },
+          {
+            "id": "star",
+            "label": "⭐"
+          },
+          {
+            "id": "owl",
+            "label": "🦉"
+          },
+          {
+            "id": "sun",
+            "label": "☀️"
+          }
         ],
-        "correctChoiceId": "sun"
+        "correctChoiceId": "sun",
+        "explanation": "Удень на небі світить сонце."
       }
     },
     {
@@ -149,12 +285,25 @@
       "variant": {
         "question": "Що з цього збудували люди?",
         "items": [
-          { "id": "tree", "label": "🌳" },
-          { "id": "flower", "label": "🌼" },
-          { "id": "mushroom", "label": "🍄" },
-          { "id": "house", "label": "🏠" }
+          {
+            "id": "tree",
+            "label": "🌳"
+          },
+          {
+            "id": "flower",
+            "label": "🌼"
+          },
+          {
+            "id": "mushroom",
+            "label": "🍄"
+          },
+          {
+            "id": "house",
+            "label": "🏠"
+          }
         ],
-        "correctChoiceId": "house"
+        "correctChoiceId": "house",
+        "explanation": "Будинок збудували люди, а решта виросла сама."
       }
     },
     {
@@ -163,12 +312,73 @@
       "variant": {
         "question": "У кого дві ноги?",
         "items": [
-          { "id": "dog", "label": "🐶" },
-          { "id": "cat", "label": "🐱" },
-          { "id": "horse", "label": "🐴" },
-          { "id": "bird", "label": "🐦" }
+          {
+            "id": "dog",
+            "label": "🐶"
+          },
+          {
+            "id": "cat",
+            "label": "🐱"
+          },
+          {
+            "id": "horse",
+            "label": "🐴"
+          },
+          {
+            "id": "bird",
+            "label": "🐦"
+          }
         ],
-        "correctChoiceId": "bird"
+        "correctChoiceId": "bird",
+        "explanation": "У пташки дві ноги, а в решти — чотири."
+      }
+    },
+    {
+      "id": "story-tree",
+      "type": "story-order",
+      "variant": {
+        "steps": [
+          "🌱",
+          "🌿",
+          "🌳"
+        ],
+        "explanation": "Паросток підростає, стає гілочкою, а потім деревом."
+      }
+    },
+    {
+      "id": "story-butterfly",
+      "type": "story-order",
+      "variant": {
+        "steps": [
+          "🥚",
+          "🐛",
+          "🦋"
+        ],
+        "explanation": "З яйця вилуплюється гусінь, а гусінь стає метеликом."
+      }
+    },
+    {
+      "id": "story-moon",
+      "type": "story-order",
+      "variant": {
+        "steps": [
+          "🌑",
+          "🌙",
+          "🌕"
+        ],
+        "explanation": "Місяць росте: спочатку молодик, потім серп, а потім повний місяць."
+      }
+    },
+    {
+      "id": "story-mittens",
+      "type": "story-order",
+      "variant": {
+        "steps": [
+          "🐑",
+          "🧶",
+          "🧤"
+        ],
+        "explanation": "Вівця дає вовну, з вовни роблять клубок, а з клубка в’яжуть рукавички."
       }
     }
   ]

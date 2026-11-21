@@ -8,7 +8,11 @@
       "type": "count-and-match",
       "variant": {
         "count": 6,
-        "choices": ["5", "6", "7"],
+        "choices": [
+          "5",
+          "6",
+          "7"
+        ],
         "correctChoiceId": "6"
       }
     },
@@ -17,7 +21,11 @@
       "type": "count-and-match",
       "variant": {
         "count": 7,
-        "choices": ["6", "7", "8"],
+        "choices": [
+          "6",
+          "7",
+          "8"
+        ],
         "correctChoiceId": "7"
       }
     },
@@ -26,7 +34,11 @@
       "type": "count-and-match",
       "variant": {
         "count": 8,
-        "choices": ["7", "8", "9"],
+        "choices": [
+          "7",
+          "8",
+          "9"
+        ],
         "correctChoiceId": "8"
       }
     },
@@ -35,7 +47,11 @@
       "type": "count-and-match",
       "variant": {
         "count": 9,
-        "choices": ["8", "9", "10"],
+        "choices": [
+          "8",
+          "9",
+          "10"
+        ],
         "correctChoiceId": "9"
       }
     },
@@ -44,7 +60,11 @@
       "type": "count-and-match",
       "variant": {
         "count": 10,
-        "choices": ["9", "10", "11"],
+        "choices": [
+          "9",
+          "10",
+          "11"
+        ],
         "correctChoiceId": "10"
       }
     },
@@ -53,7 +73,11 @@
       "type": "count-and-match",
       "variant": {
         "count": 11,
-        "choices": ["10", "11", "12"],
+        "choices": [
+          "10",
+          "11",
+          "12"
+        ],
         "correctChoiceId": "11"
       }
     },
@@ -62,45 +86,103 @@
       "type": "count-and-match",
       "variant": {
         "count": 12,
-        "choices": ["11", "12", "13"],
+        "choices": [
+          "11",
+          "12",
+          "13"
+        ],
         "correctChoiceId": "12"
       }
     },
     {
       "id": "order-asc-2-7-4-9",
       "type": "order-numbers",
-      "options": { "direction": "asc" },
-      "variant": { "numbers": [2, 7, 4, 9] }
+      "options": {
+        "direction": "asc"
+      },
+      "variant": {
+        "numbers": [
+          2,
+          7,
+          4,
+          9
+        ]
+      }
     },
     {
       "id": "order-asc-6-3-10-8",
       "type": "order-numbers",
-      "options": { "direction": "asc" },
-      "variant": { "numbers": [6, 3, 10, 8] }
+      "options": {
+        "direction": "asc"
+      },
+      "variant": {
+        "numbers": [
+          6,
+          3,
+          10,
+          8
+        ]
+      }
     },
     {
       "id": "order-asc-11-5-9-7",
       "type": "order-numbers",
-      "options": { "direction": "asc" },
-      "variant": { "numbers": [11, 5, 9, 7] }
+      "options": {
+        "direction": "asc"
+      },
+      "variant": {
+        "numbers": [
+          11,
+          5,
+          9,
+          7
+        ]
+      }
     },
     {
       "id": "order-desc-4-9-6-2",
       "type": "order-numbers",
-      "options": { "direction": "desc" },
-      "variant": { "numbers": [4, 9, 6, 2] }
+      "options": {
+        "direction": "desc"
+      },
+      "variant": {
+        "numbers": [
+          4,
+          9,
+          6,
+          2
+        ]
+      }
     },
     {
       "id": "order-desc-12-8-10-5",
       "type": "order-numbers",
-      "options": { "direction": "desc" },
-      "variant": { "numbers": [12, 8, 10, 5] }
+      "options": {
+        "direction": "desc"
+      },
+      "variant": {
+        "numbers": [
+          12,
+          8,
+          10,
+          5
+        ]
+      }
     },
     {
       "id": "order-desc-7-3-11-9",
       "type": "order-numbers",
-      "options": { "direction": "desc" },
-      "variant": { "numbers": [7, 3, 11, 9] }
+      "options": {
+        "direction": "desc"
+      },
+      "variant": {
+        "numbers": [
+          7,
+          3,
+          11,
+          9
+        ]
+      }
     },
     {
       "id": "compare-sets-nine-seven-more",
@@ -130,6 +212,118 @@
         "leftCount": 11,
         "rightCount": 12,
         "correctChoiceId": "right"
+      }
+    },
+    {
+      "id": "count-kind-mushrooms",
+      "type": "count-kind",
+      "variant": {
+        "question": "Скільки тут грибів?",
+        "target": "🍄",
+        "items": [
+          "🍄",
+          "acorn",
+          "🍄",
+          "🍂",
+          "🍄",
+          "🍄",
+          "acorn",
+          "🍂",
+          "🍄",
+          "🍄",
+          "acorn",
+          "🍂"
+        ],
+        "choices": [
+          "5",
+          "6",
+          "7"
+        ],
+        "correctChoiceId": "6"
+      }
+    },
+    {
+      "id": "count-kind-bees",
+      "type": "count-kind",
+      "variant": {
+        "question": "Скільки тут бджілок?",
+        "target": "🐝",
+        "items": [
+          "🐝",
+          "🐝",
+          "🐞",
+          "🐝",
+          "🐝",
+          "🦋",
+          "🐝",
+          "🐝",
+          "🐝",
+          "🐞",
+          "🐝",
+          "🦋"
+        ],
+        "choices": [
+          "7",
+          "8",
+          "9"
+        ],
+        "correctChoiceId": "8"
+      }
+    },
+    {
+      "id": "count-kind-cars",
+      "type": "count-kind",
+      "variant": {
+        "question": "Скільки тут автомобілів?",
+        "target": "🚗",
+        "items": [
+          "🚗",
+          "🚌",
+          "🚗",
+          "🚗",
+          "🚲",
+          "🚗",
+          "🚌",
+          "🚗",
+          "🚗",
+          "🚲",
+          "🚗",
+          "🚌"
+        ],
+        "choices": [
+          "6",
+          "7",
+          "8"
+        ],
+        "correctChoiceId": "7"
+      }
+    },
+    {
+      "id": "count-kind-pears",
+      "type": "count-kind",
+      "variant": {
+        "question": "Скільки тут груш?",
+        "target": "🍐",
+        "items": [
+          "🍐",
+          "🍐",
+          "🍐",
+          "🍎",
+          "🍐",
+          "🍐",
+          "🍋",
+          "🍐",
+          "🍐",
+          "🍐",
+          "🍎",
+          "🍐"
+        ],
+        "choices": [
+          "8",
+          "9",
+          "10"
+        ],
+        "correctChoiceId": "9"
       }
     }
   ]

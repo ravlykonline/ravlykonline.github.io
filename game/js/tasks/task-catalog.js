@@ -14,6 +14,7 @@ import visualLogicAdvanced from './task-data/categories/visual-logic.advanced.js
 import patternsAdvanced from './task-data/categories/patterns.advanced.json' with { type: 'json' };
 import logicAdvanced from './task-data/categories/logic.advanced.json' with { type: 'json' };
 import arithmeticAdvanced from './task-data/categories/arithmetic.advanced.json' with { type: 'json' };
+import puzzlesAdvanced from './task-data/categories/puzzles.advanced.json' with { type: 'json' };
 
 const CATEGORIES = [
     observationBeginner,
@@ -31,7 +32,8 @@ const CATEGORIES = [
     visualLogicAdvanced,
     patternsAdvanced,
     logicAdvanced,
-    arithmeticAdvanced
+    arithmeticAdvanced,
+    puzzlesAdvanced
 ];
 
 function normalizePoolIds(poolIds) {

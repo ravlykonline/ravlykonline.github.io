@@ -17,6 +17,8 @@ export const CompareSetsTask = {
             type: this.type,
             prompt: variant.mode === 'less' ? t('taskUi.compareLessPrompt') : t('taskUi.compareMorePrompt'),
             instructions: variant.mode === 'less' ? t('taskUi.compareLessInstructions') : t('taskUi.compareMoreInstructions'),
+            voiceKey: variant.mode === 'less' ? 'compareLess' : 'compareMore',
+            explanation: t('taskUi.compareExplanation', { left: variant.leftCount, right: variant.rightCount }),
             reward: { stars: 1 },
             leftCount: variant.leftCount,
             rightCount: variant.rightCount,

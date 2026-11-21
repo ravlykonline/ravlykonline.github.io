@@ -8,6 +8,9 @@ import { ShapePatternTask } from './task-types/shape-pattern.js';
 import { SimpleSubtractionTask } from './task-types/simple-subtraction.js';
 import { LogicPairsTask } from './task-types/logic-pairs.js';
 import { MagicSquareTask } from './task-types/magic-square.js';
+import { ShadowMatchTask } from './task-types/shadow-match.js';
+import { CountKindTask } from './task-types/count-kind.js';
+import { StoryOrderTask } from './task-types/story-order.js';
 import { TaskCatalog } from './task-catalog.js';
 import { validateTask } from './task-validator.js';
 
@@ -21,7 +24,10 @@ const TASK_TYPES = {
     [ShapePatternTask.type]: ShapePatternTask,
     [SimpleSubtractionTask.type]: SimpleSubtractionTask,
     [LogicPairsTask.type]: LogicPairsTask,
-    [MagicSquareTask.type]: MagicSquareTask
+    [MagicSquareTask.type]: MagicSquareTask,
+    [ShadowMatchTask.type]: ShadowMatchTask,
+    [CountKindTask.type]: CountKindTask,
+    [StoryOrderTask.type]: StoryOrderTask
 };
 
 const TASK_TYPE_NAMES = Object.keys(TASK_TYPES);

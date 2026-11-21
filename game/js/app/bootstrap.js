@@ -73,6 +73,7 @@ export function bootGame() {
         const levelConfig = createLevelConfig(level);
 
         resetSceneManager();
+        HUDController.setNextLevelAvailable(false);
         ScoreSystem.init({
             eventBus: EventBus,
             dom: DOM,
@@ -85,41 +86,57 @@ export function bootGame() {
         HUDController.expandTemporarily(2000);
     }
 
-    EventBus.on('level:completed', (result) => {
-        campaignTotals.apples += result.apples;
-        campaignTotals.pears += result.pears;
-        campaignTotals.stars += result.stars;
+    // Підсумок рівня рахуємо в момент переходу далі: дитина могла ще погуляти й дозбирати.
+    const addLevelToCampaign = () => {
+        const { apples, pears, stars } = ScoreSystem.getSnapshot();
+        campaignTotals.apples += apples;
+        campaignTotals.pears += pears;
+        campaignTotals.stars += stars;
+    };
 
-        const level = result.level ?? LevelData.level1;
+    // Дитина обрала «Ще погуляти тут»: закрити екран і показати «Далі ▸» у панелі.
+    const stayOnLevel = (level) => {
+        SceneManager.pop();
+        HUDController.setNextLevelAvailable(true, () => showLevelFinish(level));
+    };
+
+    function showLevelFinish(level) {
+        HUDController.setNextLevelAvailable(false);
+        const snapshot = ScoreSystem.getSnapshot();
+        const stats = { apples: snapshot.apples, pears: snapshot.pears, stars: snapshot.stars };
         const nextLevel = LevelData.getByIndex(level.index + 1);
+        const common = { dom: DOM, input: Input, announcer: Announcer, sceneManager: SceneManager };
 
         if (nextLevel) {
             SceneManager.push(new LevelCompleteScene({
-                dom: DOM,
-                input: Input,
-                announcer: Announcer,
-                sceneManager: SceneManager,
+                ...common,
                 level,
                 nextLevel,
-                stats: { apples: result.apples, pears: result.pears, stars: result.stars },
-                onContinue: startLevel
+                stats,
+                onContinue: (next) => {
+                    addLevelToCampaign();
+                    startLevel(next);
+                },
+                onStay: () => stayOnLevel(level)
             }));
             return;
         }
 
-        // Останній рівень пройдено — фінальний екран із сумою за всю гру.
-        EventBus.emit('game:won', { ...campaignTotals });
-    });
-
-    EventBus.on('game:won', (stats) => {
+        // Останній рівень — фінальний екран із сумою за всю гру разом із поточним рівнем.
         SceneManager.push(new WinScene({
-            dom: DOM,
-            input: Input,
-            announcer: Announcer,
-            sceneManager: SceneManager,
+            ...common,
             bootGame,
-            stats
+            stats: {
+                apples: campaignTotals.apples + stats.apples,
+                pears: campaignTotals.pears + stats.pears,
+                stars: campaignTotals.stars + stats.stars
+            },
+            onStay: () => stayOnLevel(level)
         }));
+    }
+
+    EventBus.on('level:completed', (result) => {
+        showLevelFinish(result.level ?? LevelData.level1);
     });
 
     // Лічильники першого рівня мають бути правильними ще до старту гри,

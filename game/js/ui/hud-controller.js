@@ -26,6 +26,7 @@ export const HUDController = {
         this.setObjective(t('hud.objectiveText'));
         this.setContext(t('hud.contextIdle'));
         this.setNearbyNpc(null);
+        this.setNextLevelAvailable(false);
     },
 
     setExpanded(isExpanded) {
@@ -86,6 +87,14 @@ export const HUDController = {
 
     setContext(message) {
         setTextContent(this.dom.hudContext, message);
+    },
+
+    /** Кнопка «Далі» після того, як дитина вирішила ще погуляти на пройденому рівні. */
+    setNextLevelAvailable(isAvailable, onClick = null) {
+        const button = this.dom.hudNextBtn;
+        if (!button) return;
+        button.classList.toggle('hidden', !isAvailable);
+        button.onclick = isAvailable ? onClick : null;
     },
 
     setNearbyNpc(name) {

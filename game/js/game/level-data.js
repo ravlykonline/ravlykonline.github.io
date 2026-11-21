@@ -21,10 +21,11 @@ const COUNTING_POOLS_2 = ['counting.intermediate', 'visual-logic.intermediate'];
 const MATH_POOLS_2 = ['arithmetic.intermediate', 'counting.intermediate', 'patterns.intermediate'];
 const GENTLE_POOLS_2 = ['visual-logic.intermediate', 'counting.intermediate'];
 
-// Рівень 3 — «Біля ставка»
+// Рівень 3 — «Біля ставка». Великі квадрати 4×4 (puzzles.advanced) відкриваються
+// після кількох зірочок, щоб перші завдання рівня не були найважчими.
 const OBSERVE_POOLS_3 = ['visual-logic.advanced', 'counting.advanced'];
-const PATTERN_POOLS_3 = ['patterns.advanced', 'visual-logic.advanced'];
-const LOGIC_POOLS_3 = ['visual-logic.advanced', 'patterns.advanced', 'logic.advanced'];
+const PATTERN_POOLS_3 = ['patterns.advanced', 'visual-logic.advanced', 'puzzles.advanced'];
+const LOGIC_POOLS_3 = ['visual-logic.advanced', 'patterns.advanced', 'logic.advanced', 'puzzles.advanced'];
 const COUNTING_POOLS_3 = ['counting.advanced', 'visual-logic.advanced'];
 const MATH_POOLS_3 = ['arithmetic.advanced', 'counting.advanced', 'patterns.advanced'];
 const GENTLE_POOLS_3 = ['visual-logic.advanced', 'counting.advanced'];

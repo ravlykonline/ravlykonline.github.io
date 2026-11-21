@@ -20,6 +20,7 @@ export const DOM = {
     hudObjective: document.getElementById('hud-objective'),
     hudContext: document.getElementById('hud-context'),
     hudNpcBadge: document.getElementById('hud-npc-badge'),
+    hudNextBtn: document.getElementById('hud-next-btn'),
     fontToggleBtn: document.getElementById('font-toggle-btn'),
     themeToggleBtn: document.getElementById('theme-toggle-btn'),
     musicToggleBtn: document.getElementById('music-toggle-btn'),

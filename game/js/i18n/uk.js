@@ -55,7 +55,8 @@ export const uk = {
         contextIdle: 'Шукай яблука й друзів.',
         contextIntro: 'Збирай яблука й шукай друзів.',
         contextExplore: 'На галявині є яблука та завдання.',
-        nearbyNpcBadge: 'Завдання · {name}'
+        nearbyNpcBadge: 'Завдання · {name}',
+        nextLevel: 'Далі ▸'
     },
     intro: {
         title: 'Равлик-мандрівник',
@@ -78,7 +79,7 @@ export const uk = {
         ariaPears: 'Зібрано яблук: {apples} з {totalApples}. Зібрано груш: {pears} з {totalPears}. Отримано зірочок: {stars} з {totalStars}.'
     },
     announcer: {
-        keyboardModeOn: 'Режим вибору цілі активовано. Використовуйте стрілки, Enter для підтвердження, T або Escape для виходу.',
+        keyboardModeOn: 'Режим вибору цілі ввімкнено. Стрілки — рух, Enter — підтвердити, T або Escape — вийти.',
         keyboardModeOff: 'Режим вибору цілі вимкнено',
         targetSet: 'Ціль встановлено',
         newGameStarted: 'Нова гра почалась. Збирай яблука й шукай друзів.',
@@ -86,7 +87,8 @@ export const uk = {
         gameResumed: 'Гра продовжується',
         npcNearby: 'Поруч {name}. Enter або клік відкриє завдання.',
         moveCloser: 'Підійди ближче, щоб відкрити завдання.',
-        puzzleCompleted: 'Завдання від {name} виконано. Ви отримали зірочку!',
+        puzzleCompleted: 'Завдання від {name} виконано. Ти отримуєш зірочку!',
+        puzzleRevealed: '{name} покаже нове завдання пізніше.',
         applesRemaining: 'Яблуко зібрано. Залишилось {count} яблук.',
         itemsRemaining: 'Предмет зібрано. Залишилось {apples} яблук і {pears} груш.'
     },
@@ -102,7 +104,7 @@ export const uk = {
         pond: 'Озерце',
         apple: 'Яблуко',
         pear: 'Груша',
-        npcPrompt: '{name}. Підійдіть ближче і натисніть Enter або клікніть.',
+        npcPrompt: '{name}. Підійди ближче й натисни Enter або клікни.',
         npcCompleted: '{name}. Завдання виконано, отримано зірочку.'
     },
     directions: {
@@ -165,18 +167,20 @@ export const uk = {
     },
     levelComplete: {
         title: 'Рівень пройдено!',
-        summary: 'Тут усе зібрано. Далі на тебе чекає {next}.',
+        summary: 'Чудова прогулянка! Далі на тебе чекає {next}.',
         button: 'Далі',
-        announce: 'Рівень {name} пройдено. Зібрано {apples} яблук, {pears} груш і {stars} зірочок. Далі рівень {next}. Натисни кнопку щоб продовжити.'
+        stayButton: 'Ще погуляти тут',
+        announce: 'Рівень {name} пройдено. Зібрано {apples} яблук, {pears} груш і {stars} зірочок. Далі рівень {next}. Можна йти далі або ще погуляти тут.'
     },
     win: {
         title: 'Подорож завершено!',
-        summary: 'Ти пройшов усі три рівні, зібрав усі фрукти й допоміг усім друзям!',
+        summary: 'Усі три рівні пройдено! Друзі дякують за допомогу.',
+        stayButton: 'Ще погуляти тут',
         applesLabel: 'яблук зібрано',
         pearsLabel: 'груш зібрано',
         starsLabel: 'зірочок отримано',
         button: 'Грати ще раз',
-        announce: 'Вітаємо! Гру завершено. Разом зібрано {apples} яблук, {pears} груш і {stars} зірочок. Натисни кнопку щоб грати знову.'
+        announce: 'Вітаємо! Гру завершено. Разом зібрано {apples} яблук, {pears} груш і {stars} зірочок. Натисни кнопку, щоб грати знову.'
     },
     tasks: {
         m1_p1: 'Привіт! Я Мишка. Завдання: знайди, де більше кружечків — ліворуч чи праворуч?',
@@ -206,7 +210,7 @@ export const uk = {
         logicPairsPrompt: 'Що підходить?',
         logicPairsInstructions: 'Обери малюнок, що підходить у пару.',
         magicSquarePrompt: 'Заповни чарівний квадрат',
-        magicSquareInstructions: 'Заповни порожню клітинку. У кожному рядку й стовпчику кожен знак має бути лише раз.',
+        magicSquareInstructions: 'Заповни порожню клітинку. У кожному рядку й стовпчику кожен малюнок має бути лише раз.',
         orderAscPrompt: 'Від меншого до більшого',
         orderAscInstructions: 'Натисни числа від найменшого до найбільшого.',
         orderDescPrompt: 'Від більшого до меншого',
@@ -216,13 +220,20 @@ export const uk = {
         leftChoice: 'Ліворуч',
         rightChoice: 'Праворуч',
         compareGroupLabel: '{side}. Кількість крапок: {count}.',
+        shadowMatchPrompt: 'Чия це тінь?',
+        shadowMatchInstructions: 'Чия це тінь? Знайди малюнок.',
+        shadowLabel: 'Тінь',
+        countKindPrompt: 'Полічи потрібні предмети',
+        storyOrderPrompt: 'Що спочатку, що потім?',
+        storyOrderInstructions: 'Натискай малюнки по порядку: що спочатку, а що потім.',
+        emptySlot: 'Місце {index}, порожнє',
         dotLabel: 'Крапка',
         answerLabel: 'Твоя відповідь',
         bankLabel: 'Числа для вибору',
         clearAnswer: 'Очистити',
-        correct: 'Правильно! Ще мить і зірочка твоя.',
+        correct: 'Правильно! Ще мить — і зірочка твоя.',
         tryAgain: 'Спробуй ще раз.',
-        magicSquareHint: 'Підказка: у кожному рядку і стовпці є кожен символ рівно один раз.',
+        magicSquareHint: 'Підказка: у кожному рядку і стовпчику кожен малюнок є рівно один раз.',
         oddOneOutHint: 'Підказка: три предмети схожі — знайди той, що з іншої групи.',
         questionHint: 'Подивись на малюнки й перечитай запитання або натисни «Слухати».',
         logicPairsHint: 'Підказка: знайди, що підходить до цього предмета.',
@@ -231,8 +242,24 @@ export const uk = {
         shapePatternHint: 'Підказка: знайди, що чергується в ряду.',
         countAndMatchHint: 'Підказка: уважно порахуй усі крапки.',
         orderHint: 'Підказка: натискай числа по одному в потрібному порядку.',
-        orderRetry: 'Порядок ще не той. Склади ряд заново.',
+        orderRetry: 'Майже! Червоне — не на своєму місці.',
+        arithmeticHint: 'Підказка: полічи крапки під прикладом.',
+        shadowMatchHint: 'Підказка: подивись на обрис — вуха, хвіст, кути.',
+        countKindHint: 'Підказка: рахуй лише ті малюнки, про які питають.',
+        storyOrderHint: 'Підказка: подумай, що буває першим, а що — пізніше.',
+        orderExplanation: 'Правильний порядок: {order}.',
+        seriesStepUp: 'Щоразу додається {step}.',
+        seriesStepDown: 'Щоразу віднімається {step}.',
+        seriesDoubling: 'Кожне число вдвічі більше за попереднє.',
+        seriesAlternating: 'Кроки чергуються: спочатку додаємо, потім віднімаємо.',
+        patternExplanation: 'Малюнки повторюються в тому самому порядку.',
+        compareExplanation: 'Ліворуч {left}, праворуч {right}.',
+        countExplanation: 'Тут {count}.',
+        countExplanationTens: 'Тут {count}: повна рамка — це 10, і ще {rest}.',
+        countKindExplanation: 'Потрібних малюнків тут {count}.',
+        magicSquareExplanation: 'Тепер у кожному рядку й стовпчику всі малюнки різні.',
         successWithStar: 'Чудово! Завдання виконано, можна забирати зірочку.',
-        answerRevealed: 'Ось правильна відповідь! Запам\'ятай її.'
+        answerRevealed: 'Ось правильна відповідь — натисни на неї.',
+        revealedNoStar: 'Тепер ти знаєш відповідь! Повертайся пізніше — буде нове завдання й зірочка.'
     }
 };

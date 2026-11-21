@@ -7,42 +7,78 @@
       "id": "odd-one-out-mammals-bird",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто з цих тварин птах?",
         "items": [
-          { "id": "fox", "label": "🦊" },
-          { "id": "eagle", "label": "🦅" },
-          { "id": "wolf", "label": "🐺" },
-          { "id": "lion", "label": "🦁" }
+          {
+            "id": "fox",
+            "label": "🦊"
+          },
+          {
+            "id": "eagle",
+            "label": "🦅"
+          },
+          {
+            "id": "wolf",
+            "label": "🐺"
+          },
+          {
+            "id": "lion",
+            "label": "🦁"
+          }
         ],
-        "correctChoiceId": "eagle"
+        "correctChoiceId": "eagle",
+        "explanation": "Орел — птах, а решта — звірі."
       }
     },
     {
       "id": "odd-one-out-water-land",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто з цих тварин живе на суходолі?",
         "items": [
-          { "id": "fish", "label": "🐟" },
-          { "id": "rabbit", "label": "🐰" },
-          { "id": "tropical-fish", "label": "🐠" },
-          { "id": "dolphin", "label": "🐬" }
+          {
+            "id": "fish",
+            "label": "🐟"
+          },
+          {
+            "id": "rabbit",
+            "label": "🐰"
+          },
+          {
+            "id": "tropical-fish",
+            "label": "🐠"
+          },
+          {
+            "id": "dolphin",
+            "label": "🐬"
+          }
         ],
-        "correctChoiceId": "rabbit"
+        "correctChoiceId": "rabbit",
+        "explanation": "Зайчик живе на землі, а решта — у воді."
       }
     },
     {
       "id": "odd-one-out-living-nonliving",
       "type": "odd-one-out",
       "variant": {
-        "question": "Що не росте, як рослина?",
         "items": [
-          { "id": "flower", "label": "🌸" },
-          { "id": "gem", "label": "💎" },
-          { "id": "sunflower", "label": "🌻" },
-          { "id": "herb", "label": "🌿" }
+          {
+            "id": "flower",
+            "label": "🌸"
+          },
+          {
+            "id": "gem",
+            "label": "💎"
+          },
+          {
+            "id": "sunflower",
+            "label": "🌻"
+          },
+          {
+            "id": "herb",
+            "label": "🌿"
+          }
         ],
-        "correctChoiceId": "gem"
+        "correctChoiceId": "gem",
+        "explanation": "Камінець не росте, а решта — рослини."
       }
     },
     {
@@ -83,12 +119,25 @@
         "id": "dog-bone",
         "promptItem": "🐶",
         "choices": [
-          { "id": "bone", "label": "🦴" },
-          { "id": "carrot", "label": "🥕" },
-          { "id": "flower", "label": "🌸" },
-          { "id": "mushroom", "label": "🍄" }
+          {
+            "id": "bone",
+            "label": "🦴"
+          },
+          {
+            "id": "carrot",
+            "label": "🥕"
+          },
+          {
+            "id": "chestnut",
+            "label": "🌰"
+          },
+          {
+            "id": "honey",
+            "label": "🍯"
+          }
         ],
-        "correctChoiceId": "bone"
+        "correctChoiceId": "bone",
+        "explanation": "Пес любить гризти кісточку."
       }
     },
     {
@@ -99,12 +148,25 @@
         "id": "rabbit-carrot",
         "promptItem": "🐰",
         "choices": [
-          { "id": "bone", "label": "🦴" },
-          { "id": "carrot", "label": "🥕" },
-          { "id": "star", "label": "⭐" },
-          { "id": "rock", "label": "🪨" }
+          {
+            "id": "carrot",
+            "label": "🥕"
+          },
+          {
+            "id": "bone",
+            "label": "🦴"
+          },
+          {
+            "id": "fish",
+            "label": "🐟"
+          },
+          {
+            "id": "honey",
+            "label": "🍯"
+          }
         ],
-        "correctChoiceId": "carrot"
+        "correctChoiceId": "carrot",
+        "explanation": "Зайчик любить моркву."
       }
     },
     {
@@ -115,12 +177,25 @@
         "id": "rain-umbrella",
         "promptItem": "🌧️",
         "choices": [
-          { "id": "flower", "label": "🌸" },
-          { "id": "apple", "label": "🍎" },
-          { "id": "umbrella", "label": "☂️" },
-          { "id": "bone", "label": "🦴" }
+          {
+            "id": "umbrella",
+            "label": "☂️"
+          },
+          {
+            "id": "glasses",
+            "label": "🕶️"
+          },
+          {
+            "id": "gloves",
+            "label": "🧤"
+          },
+          {
+            "id": "socks",
+            "label": "🧦"
+          }
         ],
-        "correctChoiceId": "umbrella"
+        "correctChoiceId": "umbrella",
+        "explanation": "Парасоля захистить від дощу."
       }
     },
     {
@@ -147,11 +222,30 @@
       "id": "magic-square-emoji-animals",
       "type": "magic-square",
       "variant": {
-        "grid": ["🐌", "🐝", "🦋", "🐝", "🦋", "🐌", "🦋", null, "🐝"],
+        "grid": [
+          "🐌",
+          "🐝",
+          "🦋",
+          "🐝",
+          "🦋",
+          "🐌",
+          "🦋",
+          null,
+          "🐝"
+        ],
         "choices": [
-          { "id": "snail", "label": "🐌" },
-          { "id": "bee", "label": "🐝" },
-          { "id": "butterfly", "label": "🦋" }
+          {
+            "id": "snail",
+            "label": "🐌"
+          },
+          {
+            "id": "bee",
+            "label": "🐝"
+          },
+          {
+            "id": "butterfly",
+            "label": "🦋"
+          }
         ],
         "correctChoiceId": "snail"
       }
@@ -160,11 +254,30 @@
       "id": "magic-square-shapes-corners",
       "type": "magic-square",
       "variant": {
-        "grid": ["■", "▲", "●", "▲", "●", "■", "●", null, "▲"],
+        "grid": [
+          "■",
+          "▲",
+          "●",
+          "▲",
+          "●",
+          "■",
+          "●",
+          null,
+          "▲"
+        ],
         "choices": [
-          { "id": "square", "label": "■" },
-          { "id": "triangle", "label": "▲" },
-          { "id": "circle", "label": "●" }
+          {
+            "id": "square",
+            "label": "■"
+          },
+          {
+            "id": "triangle",
+            "label": "▲"
+          },
+          {
+            "id": "circle",
+            "label": "●"
+          }
         ],
         "correctChoiceId": "square"
       }
@@ -175,40 +288,77 @@
       "variant": {
         "question": "Хто з цих тварин не птах?",
         "items": [
-          { "id": "eagle", "label": "🦅" },
-          { "id": "owl", "label": "🦉" },
-          { "id": "butterfly", "label": "🦋" },
-          { "id": "penguin", "label": "🐧" }
+          {
+            "id": "eagle",
+            "label": "🦅"
+          },
+          {
+            "id": "owl",
+            "label": "🦉"
+          },
+          {
+            "id": "butterfly",
+            "label": "🦋"
+          },
+          {
+            "id": "penguin",
+            "label": "🐧"
+          }
         ],
-        "correctChoiceId": "butterfly"
+        "correctChoiceId": "butterfly",
+        "explanation": "Метелик — комаха, а решта — птахи."
       }
     },
     {
       "id": "odd-one-out-plants-animal",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто сховався серед рослин?",
         "items": [
-          { "id": "pine", "label": "🌲" },
-          { "id": "bear", "label": "🐻" },
-          { "id": "broadleaf", "label": "🌳" },
-          { "id": "palm", "label": "🌴" }
+          {
+            "id": "pine",
+            "label": "🌲"
+          },
+          {
+            "id": "bear",
+            "label": "🐻"
+          },
+          {
+            "id": "broadleaf",
+            "label": "🌳"
+          },
+          {
+            "id": "palm",
+            "label": "🌴"
+          }
         ],
-        "correctChoiceId": "bear"
+        "correctChoiceId": "bear",
+        "explanation": "Ведмідь — тварина, а решта — дерева."
       }
     },
     {
       "id": "odd-one-out-transport-living",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто зображений серед машин?",
         "items": [
-          { "id": "car", "label": "🚗" },
-          { "id": "bus", "label": "🚌" },
-          { "id": "bird", "label": "🐦" },
-          { "id": "train", "label": "🚂" }
+          {
+            "id": "car",
+            "label": "🚗"
+          },
+          {
+            "id": "bus",
+            "label": "🚌"
+          },
+          {
+            "id": "bird",
+            "label": "🐦"
+          },
+          {
+            "id": "train",
+            "label": "🚂"
+          }
         ],
-        "correctChoiceId": "bird"
+        "correctChoiceId": "bird",
+        "explanation": "Пташка жива, а решта — машини."
       }
     },
     {
@@ -217,40 +367,77 @@
       "variant": {
         "question": "Кого зазвичай не тримають удома?",
         "items": [
-          { "id": "dog", "label": "🐶" },
-          { "id": "fox", "label": "🦊" },
-          { "id": "cat", "label": "🐱" },
-          { "id": "rabbit-pet", "label": "🐇" }
+          {
+            "id": "dog",
+            "label": "🐶"
+          },
+          {
+            "id": "fox",
+            "label": "🦊"
+          },
+          {
+            "id": "cat",
+            "label": "🐱"
+          },
+          {
+            "id": "rabbit-pet",
+            "label": "🐇"
+          }
         ],
-        "correctChoiceId": "fox"
+        "correctChoiceId": "fox",
+        "explanation": "Лисиця живе в лісі, а решта — вдома з людьми."
       }
     },
     {
       "id": "odd-one-out-sea-land",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто з цих тварин живе на суходолі?",
         "items": [
-          { "id": "dolphin", "label": "🐬" },
-          { "id": "shark", "label": "🦈" },
-          { "id": "wolf", "label": "🐺" },
-          { "id": "octopus", "label": "🐙" }
+          {
+            "id": "dolphin",
+            "label": "🐬"
+          },
+          {
+            "id": "shark",
+            "label": "🦈"
+          },
+          {
+            "id": "wolf",
+            "label": "🐺"
+          },
+          {
+            "id": "octopus",
+            "label": "🐙"
+          }
         ],
-        "correctChoiceId": "wolf"
+        "correctChoiceId": "wolf",
+        "explanation": "Вовк живе на землі, а решта — у морі."
       }
     },
     {
       "id": "odd-one-out-insects-bird",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто з цих тварин птах?",
         "items": [
-          { "id": "bee", "label": "🐝" },
-          { "id": "caterpillar", "label": "🐛" },
-          { "id": "eagle", "label": "🦅" },
-          { "id": "butterfly2", "label": "🦋" }
+          {
+            "id": "bee",
+            "label": "🐝"
+          },
+          {
+            "id": "caterpillar",
+            "label": "🐛"
+          },
+          {
+            "id": "eagle",
+            "label": "🦅"
+          },
+          {
+            "id": "butterfly2",
+            "label": "🦋"
+          }
         ],
-        "correctChoiceId": "eagle"
+        "correctChoiceId": "eagle",
+        "explanation": "Орел — птах, а решта — комахи."
       }
     },
     {
@@ -259,12 +446,25 @@
       "variant": {
         "question": "Що тут овоч?",
         "items": [
-          { "id": "apple2", "label": "🍎" },
-          { "id": "grapes", "label": "🍇" },
-          { "id": "broccoli", "label": "🥦" },
-          { "id": "banana", "label": "🍌" }
+          {
+            "id": "apple2",
+            "label": "🍎"
+          },
+          {
+            "id": "grapes",
+            "label": "🍇"
+          },
+          {
+            "id": "broccoli",
+            "label": "🥦"
+          },
+          {
+            "id": "banana",
+            "label": "🍌"
+          }
         ],
-        "correctChoiceId": "broccoli"
+        "correctChoiceId": "broccoli",
+        "explanation": "Броколі — овоч, а решта — фрукти."
       }
     },
     {
@@ -273,12 +473,25 @@
       "variant": {
         "question": "Що тут фрукт?",
         "items": [
-          { "id": "carrot2", "label": "🥕" },
-          { "id": "orange", "label": "🍊" },
-          { "id": "broccoli", "label": "🥦" },
-          { "id": "eggplant", "label": "🍆" }
+          {
+            "id": "carrot2",
+            "label": "🥕"
+          },
+          {
+            "id": "orange",
+            "label": "🍊"
+          },
+          {
+            "id": "broccoli",
+            "label": "🥦"
+          },
+          {
+            "id": "eggplant",
+            "label": "🍆"
+          }
         ],
-        "correctChoiceId": "orange"
+        "correctChoiceId": "orange",
+        "explanation": "Апельсин — фрукт, а решта — овочі."
       }
     },
     {
@@ -287,40 +500,77 @@
       "variant": {
         "question": "Що їде по землі?",
         "items": [
-          { "id": "plane", "label": "✈️" },
-          { "id": "helicopter", "label": "🚁" },
-          { "id": "car2", "label": "🚗" },
-          { "id": "rocket", "label": "🚀" }
+          {
+            "id": "plane",
+            "label": "✈️"
+          },
+          {
+            "id": "helicopter",
+            "label": "🚁"
+          },
+          {
+            "id": "car2",
+            "label": "🚗"
+          },
+          {
+            "id": "rocket",
+            "label": "🚀"
+          }
         ],
-        "correctChoiceId": "car2"
+        "correctChoiceId": "car2",
+        "explanation": "Автомобіль їде дорогою, а решта літають."
       }
     },
     {
       "id": "odd-one-out-sky-animal",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто живе у воді?",
         "items": [
-          { "id": "sun", "label": "☀️" },
-          { "id": "moon", "label": "🌙" },
-          { "id": "dolphin2", "label": "🐬" },
-          { "id": "star2", "label": "⭐" }
+          {
+            "id": "sun",
+            "label": "☀️"
+          },
+          {
+            "id": "moon",
+            "label": "🌙"
+          },
+          {
+            "id": "dolphin2",
+            "label": "🐬"
+          },
+          {
+            "id": "star2",
+            "label": "⭐"
+          }
         ],
-        "correctChoiceId": "dolphin2"
+        "correctChoiceId": "dolphin2",
+        "explanation": "Дельфін — тварина, а решта світять на небі."
       }
     },
     {
       "id": "odd-one-out-instruments-animal",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто зображений серед музичних інструментів?",
         "items": [
-          { "id": "guitar", "label": "🎸" },
-          { "id": "piano", "label": "🎹" },
-          { "id": "bear2", "label": "🐻" },
-          { "id": "trumpet", "label": "🎺" }
+          {
+            "id": "guitar",
+            "label": "🎸"
+          },
+          {
+            "id": "piano",
+            "label": "🎹"
+          },
+          {
+            "id": "bear2",
+            "label": "🐻"
+          },
+          {
+            "id": "trumpet",
+            "label": "🎺"
+          }
         ],
-        "correctChoiceId": "bear2"
+        "correctChoiceId": "bear2",
+        "explanation": "Ведмідь — тварина, а решта — музичні інструменти."
       }
     },
     {
@@ -329,26 +579,51 @@
       "variant": {
         "question": "Що з цього можна з’їсти?",
         "items": [
-          { "id": "soccer", "label": "⚽" },
-          { "id": "basketball", "label": "🏀" },
-          { "id": "apple3", "label": "🍊" },
-          { "id": "tennis", "label": "🎾" }
+          {
+            "id": "soccer",
+            "label": "⚽"
+          },
+          {
+            "id": "basketball",
+            "label": "🏀"
+          },
+          {
+            "id": "apple3",
+            "label": "🍊"
+          },
+          {
+            "id": "tennis",
+            "label": "🎾"
+          }
         ],
-        "correctChoiceId": "apple3"
+        "correctChoiceId": "apple3",
+        "explanation": "Апельсин їдять, а решта — м’ячі."
       }
     },
     {
       "id": "odd-one-out-birds-fish",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто з цих тварин не птах?",
         "items": [
-          { "id": "owl", "label": "🦉" },
-          { "id": "peacock", "label": "🦚" },
-          { "id": "fish2", "label": "🐟" },
-          { "id": "eagle2", "label": "🦅" }
+          {
+            "id": "owl",
+            "label": "🦉"
+          },
+          {
+            "id": "peacock",
+            "label": "🦚"
+          },
+          {
+            "id": "fish2",
+            "label": "🐟"
+          },
+          {
+            "id": "eagle2",
+            "label": "🦅"
+          }
         ],
-        "correctChoiceId": "fish2"
+        "correctChoiceId": "fish2",
+        "explanation": "Рибка плаває, а решта — птахи."
       }
     },
     {
@@ -357,40 +632,77 @@
       "variant": {
         "question": "Що пливе по воді?",
         "items": [
-          { "id": "car3", "label": "🚗" },
-          { "id": "ship", "label": "🚢" },
-          { "id": "bus2", "label": "🚌" },
-          { "id": "train2", "label": "🚂" }
+          {
+            "id": "car3",
+            "label": "🚗"
+          },
+          {
+            "id": "ship",
+            "label": "🚢"
+          },
+          {
+            "id": "bus2",
+            "label": "🚌"
+          },
+          {
+            "id": "train2",
+            "label": "🚂"
+          }
         ],
-        "correctChoiceId": "ship"
+        "correctChoiceId": "ship",
+        "explanation": "Корабель пливе, а решта їздять по землі."
       }
     },
     {
       "id": "odd-one-out-winter-summer",
       "type": "odd-one-out",
       "variant": {
-        "question": "Що зазвичай їдять улітку?",
         "items": [
-          { "id": "snowflake", "label": "❄️" },
-          { "id": "snowman", "label": "⛄" },
-          { "id": "watermelon", "label": "🍉" },
-          { "id": "mittens", "label": "🧤" }
+          {
+            "id": "snowflake",
+            "label": "❄️"
+          },
+          {
+            "id": "snowman",
+            "label": "⛄"
+          },
+          {
+            "id": "watermelon",
+            "label": "🍉"
+          },
+          {
+            "id": "mittens",
+            "label": "🧤"
+          }
         ],
-        "correctChoiceId": "watermelon"
+        "correctChoiceId": "watermelon",
+        "explanation": "Кавун буває влітку, а решта — взимку."
       }
     },
     {
       "id": "odd-one-out-clothing-animal",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто зображений серед речей, які можна вдягнути?",
         "items": [
-          { "id": "hat", "label": "👒" },
-          { "id": "gloves", "label": "🧤" },
-          { "id": "cat2", "label": "🐱" },
-          { "id": "sneakers", "label": "👟" }
+          {
+            "id": "hat",
+            "label": "👒"
+          },
+          {
+            "id": "gloves",
+            "label": "🧤"
+          },
+          {
+            "id": "cat2",
+            "label": "🐱"
+          },
+          {
+            "id": "sneakers",
+            "label": "👟"
+          }
         ],
-        "correctChoiceId": "cat2"
+        "correctChoiceId": "cat2",
+        "explanation": "Котик — тварина, а решта — одяг."
       }
     },
     {
@@ -399,12 +711,25 @@
       "variant": {
         "question": "Що з цього дерево?",
         "items": [
-          { "id": "cherry-blossom", "label": "🌸" },
-          { "id": "hibiscus", "label": "🌺" },
-          { "id": "pine2", "label": "🌲" },
-          { "id": "sunflower2", "label": "🌻" }
+          {
+            "id": "cherry-blossom",
+            "label": "🌸"
+          },
+          {
+            "id": "hibiscus",
+            "label": "🌺"
+          },
+          {
+            "id": "pine2",
+            "label": "🌲"
+          },
+          {
+            "id": "sunflower2",
+            "label": "🌻"
+          }
         ],
-        "correctChoiceId": "pine2"
+        "correctChoiceId": "pine2",
+        "explanation": "Ялинка — дерево, а решта — квіти."
       }
     },
     {
@@ -448,19 +773,31 @@
       }
     },
     {
-      "id": "logic-pairs-key-door",
+      "id": "logic-pairs-paper-scissors",
       "type": "logic-pairs",
       "variant": {
-        "question": "Що можна відімкнути ключем?",
-        "id": "key-door",
-        "promptItem": "🔑",
+        "question": "Чим можна розрізати папір?",
+        "promptItem": "📄",
         "choices": [
-          { "id": "apple", "label": "🍎" },
-          { "id": "cloud", "label": "☁️" },
-          { "id": "mushroom", "label": "🍄" },
-          { "id": "door", "label": "🚪" }
+          {
+            "id": "scissors",
+            "label": "✂️"
+          },
+          {
+            "id": "spoon",
+            "label": "🥄"
+          },
+          {
+            "id": "key",
+            "label": "🔑"
+          },
+          {
+            "id": "crayon",
+            "label": "🖍️"
+          }
         ],
-        "correctChoiceId": "door"
+        "correctChoiceId": "scissors",
+        "explanation": "Папір ріжуть ножицями."
       }
     },
     {
@@ -471,12 +808,25 @@
         "id": "chick-hen",
         "promptItem": "🐣",
         "choices": [
-          { "id": "hen", "label": "🐔" },
-          { "id": "rain", "label": "🌧️" },
-          { "id": "fish", "label": "🐟" },
-          { "id": "leaf", "label": "🍃" }
+          {
+            "id": "hen",
+            "label": "🐔"
+          },
+          {
+            "id": "duck",
+            "label": "🦆"
+          },
+          {
+            "id": "cat",
+            "label": "🐱"
+          },
+          {
+            "id": "fish",
+            "label": "🐟"
+          }
         ],
-        "correctChoiceId": "hen"
+        "correctChoiceId": "hen",
+        "explanation": "Курча — дитинча курки."
       }
     },
     {
@@ -487,23 +837,55 @@
         "id": "bee-flower",
         "promptItem": "🐝",
         "choices": [
-          { "id": "cloud", "label": "☁️" },
-          { "id": "rock", "label": "🪨" },
-          { "id": "star", "label": "⭐" },
-          { "id": "flower", "label": "🌼" }
+          {
+            "id": "flower",
+            "label": "🌼"
+          },
+          {
+            "id": "leaf",
+            "label": "🍃"
+          },
+          {
+            "id": "chestnut",
+            "label": "🌰"
+          },
+          {
+            "id": "mushroom",
+            "label": "🍄"
+          }
         ],
-        "correctChoiceId": "flower"
+        "correctChoiceId": "flower",
+        "explanation": "Нектар ховається у квітці."
       }
     },
     {
       "id": "magic-square-emoji-garden",
       "type": "magic-square",
       "variant": {
-        "grid": ["🌼", "🍄", "🍃", "🍄", "🍃", "🌼", "🍃", null, "🍄"],
+        "grid": [
+          "🌼",
+          "🍄",
+          "🍃",
+          "🍄",
+          "🍃",
+          "🌼",
+          "🍃",
+          null,
+          "🍄"
+        ],
         "choices": [
-          { "id": "flower", "label": "🌼" },
-          { "id": "mushroom", "label": "🍄" },
-          { "id": "leaf", "label": "🍃" }
+          {
+            "id": "flower",
+            "label": "🌼"
+          },
+          {
+            "id": "mushroom",
+            "label": "🍄"
+          },
+          {
+            "id": "leaf",
+            "label": "🍃"
+          }
         ],
         "correctChoiceId": "flower"
       }
@@ -512,13 +894,124 @@
       "id": "magic-square-emoji-sky",
       "type": "magic-square",
       "variant": {
-        "grid": ["☁️", "⭐", "🌙", "⭐", "🌙", "☁️", "🌙", null, "⭐"],
+        "grid": [
+          "☁️",
+          "⭐",
+          "🌙",
+          "⭐",
+          "🌙",
+          "☁️",
+          "🌙",
+          null,
+          "⭐"
+        ],
         "choices": [
-          { "id": "cloud", "label": "☁️" },
-          { "id": "star", "label": "⭐" },
-          { "id": "moon", "label": "🌙" }
+          {
+            "id": "cloud",
+            "label": "☁️"
+          },
+          {
+            "id": "star",
+            "label": "⭐"
+          },
+          {
+            "id": "moon",
+            "label": "🌙"
+          }
         ],
         "correctChoiceId": "cloud"
+      }
+    },
+    {
+      "id": "shadow-fish",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🐟",
+        "choices": [
+          {
+            "id": "fish",
+            "label": "🐟"
+          },
+          {
+            "id": "house",
+            "label": "🏠"
+          },
+          {
+            "id": "tree",
+            "label": "🌳"
+          }
+        ],
+        "correctChoiceId": "fish",
+        "explanation": "Це тінь рибки: хвіст і плавці."
+      }
+    },
+    {
+      "id": "shadow-umbrella",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "☂️",
+        "choices": [
+          {
+            "id": "umbrella",
+            "label": "☂️"
+          },
+          {
+            "id": "apple",
+            "label": "🍎"
+          },
+          {
+            "id": "bike",
+            "label": "🚲"
+          }
+        ],
+        "correctChoiceId": "umbrella",
+        "explanation": "Це тінь парасолі з гачком-ручкою."
+      }
+    },
+    {
+      "id": "shadow-rabbit",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🐰",
+        "choices": [
+          {
+            "id": "rabbit",
+            "label": "🐰"
+          },
+          {
+            "id": "car",
+            "label": "🚗"
+          },
+          {
+            "id": "star",
+            "label": "⭐"
+          }
+        ],
+        "correctChoiceId": "rabbit",
+        "explanation": "Це тінь зайчика: видно довгі вуха."
+      }
+    },
+    {
+      "id": "shadow-pine",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🌲",
+        "choices": [
+          {
+            "id": "pine",
+            "label": "🌲"
+          },
+          {
+            "id": "fish",
+            "label": "🐟"
+          },
+          {
+            "id": "scissors",
+            "label": "✂️"
+          }
+        ],
+        "correctChoiceId": "pine",
+        "explanation": "Це тінь ялинки: вона схожа на трикутник."
       }
     }
   ]

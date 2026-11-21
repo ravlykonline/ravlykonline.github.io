@@ -73,16 +73,22 @@ js/tasks/task-data/categories/*.json
 js/tasks/task-catalog.js
 ```
 
-Поточні JSON-категорії:
+Поточні JSON-категорії (по рівнях):
 
 ```js
-'observation.beginner'
-'logic.beginner'
-'visual-logic.beginner'
-'patterns.beginner'
-'counting.beginner'
-'arithmetic.beginner'
+// Рівень 1
+'observation.beginner', 'logic.beginner', 'visual-logic.beginner',
+'patterns.beginner', 'counting.beginner', 'arithmetic.beginner'
+// Рівень 2
+'visual-logic.intermediate', 'logic.intermediate', 'patterns.intermediate',
+'counting.intermediate', 'arithmetic.intermediate'
+// Рівень 3
+'visual-logic.advanced', 'logic.advanced', 'patterns.advanced',
+'counting.advanced', 'arithmetic.advanced',
+'puzzles.advanced' // квадрати 4×4, відкриваються з 6 зірочок
 ```
+
+Складність не спадає від рівня до рівня: це перевіряє тест «Складність не спадає від рівня до рівня» (`tests/test-game.js`) — довжина рядів, кількість предметів і варіантів, найбільші числа. Однакові запитання в банках заборонені тестом «Запитання в банках не повторюються».
 
 Станом на 2026-05-07 банки задач містять понад 170 унікальних `task.id` у 6 JSON-категоріях. Усі `task.id` унікальні між категоріями — тест `test-game.js` автоматично перевіряє відсутність дублікатів при кожному запуску. `TaskPicker` використовує `session.usedTaskIds`, щоб у межах однієї гри не видати двом звірям однакове завдання, доки в доступних пулах є невикористані варіанти.
 
@@ -112,16 +118,19 @@ js/tasks/task-catalog.js
 Зараз у проєкті є:
 
 ```txt
-sequence-next
-odd-one-out
-order-numbers
-compare-sets
-count-and-match
-simple-addition
-shape-pattern
-simple-subtraction
-logic-pairs
-magic-square
+sequence-next      — яке число далі (спільна основа з shape-pattern: series-task.js)
+shape-pattern      — що далі в ряду малюнків
+odd-one-out        — що зайве / запитання на класифікацію
+logic-pairs        — що підходить (4 правдоподібні варіанти на всіх рівнях)
+order-numbers      — розстав числа (спільний createOrderBuilder)
+story-order        — що спочатку, що потім: 3 кроки → 4 кроки
+compare-sets       — де більше / менше (десяткові рамки)
+count-and-match    — скільки крапок (десяткові рамки)
+count-kind         — скільки тут … серед інших малюнків: до 5 / 9 / 12
+shadow-match       — чия це тінь: різні форми → один вид → майже однакові силуети
+simple-addition    — приклад + крапки в рамках (arithmetic-task.js)
+simple-subtraction — приклад + закреслені крапки
+magic-square       — латинський квадрат 3×3 / 4×4
 ```
 
 Кожен тип має файл у:
@@ -151,6 +160,8 @@ export const ExampleTask = {
             type: this.type,
             prompt: '...',
             instructions: '...',
+            voiceKey: 'exampleTask',     // ім'я файлу assets/voice/<voiceKey>.mp3, обов'язково
+            explanation: 'Чому так.',   // показується після відповіді
             reward: { stars: 1 },
             choices: [...],
             correctChoiceId: '...'
@@ -158,13 +169,14 @@ export const ExampleTask = {
     },
 
     render({ task, container, setStatus, onSolved }) {
-        // create DOM
-        // handle answer
-        // call onSolved() once when correct
-        // keep visible text short; use visual hints first
+        // create DOM; для вибору — createChoiceGrid, для порядку — createOrderBuilder
+        // помилки — через createAttemptFeedback (підказка після 2, показ відповіді після 4)
+        // onSolved({ revealed }) — один раз; revealed: true, якщо відповідь показала гра
     }
 };
 ```
+
+`voiceKey` задається явно. Раніше ключ шукали за текстом інструкції, і зміна тексту мовчки вимикала «Слухати».
 
 ---
 
@@ -656,7 +668,8 @@ reward: { stars: 1 }
 - після solved кнопки мають блокуватися;
 - повторне відкриття completed NPC не має давати повторну нагороду;
 - неправильна відповідь не має карати дитину в базовому режимі;
-- підказки не мають забирати зірку без окремого педагогічного рішення.
+- підказки не забирають зірку;
+- якщо після 4 помилок відповідь показала гра (`onSolved({ revealed: true })`), зірки немає: дитина бачить пояснення, а звір пізніше дасть нове завдання, за яке зірку можна заробити. Так перебором не можна «вибити» зірку, і дитина не застрягає.
 
 ---
 
@@ -671,6 +684,8 @@ hints: [
 ],
 explanation: 'Правило: щоразу додаємо 3.'
 ```
+
+Зараз кожна задача на міркування (`odd-one-out`, `logic-pairs`, `shadow-match`, `story-order`) має `variant.explanation` у JSON; числові типи будують пояснення самі («Щоразу додається 2.», «13 + 6 = 19», «Тут 18: повна рамка — це 10, і ще 8.»). Пояснення показується після відповіді в `.task-explanation`.
 
 Для поточної гри UX має бути простим:
 

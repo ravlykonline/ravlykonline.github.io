@@ -49,9 +49,13 @@
     background: var(--color-primary-soft);
 }
 
+/* Без відсотка в width: у flex-плитці з автошириною відсоток стає `auto`,
+   і SVG без атрибутів розмірів бере стандартні 300px — ряд розвалюється
+   в стовпчик. max-width у відсотках при цьому безпечний. */
 .task-art {
     display: block;
-    width: min(1.25em, 100%);
+    width: 1.25em;
+    max-width: 100%;
     height: 1.25em;
     margin-inline: auto;
     overflow: visible;
@@ -248,7 +252,8 @@
 }
 
 .task-token--display,
-.task-token--filled {
+.task-token--filled,
+.task-token--question {
     font-size: clamp(1.55rem, 1.15rem + 1.2vw, 2.25rem);
     font-weight: 800;
 }
@@ -508,5 +513,207 @@
     .task-options-grid--odd-one-out,
     .task-options-grid--logic-pairs {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* ── Ряди: по центру, як і варіанти відповіді ─────────────────────── */
+.task-sequence {
+    justify-content: center;
+}
+
+/* ── Десяткові рамки (2 ряди по 5) ────────────────────────────────── */
+.task-tenframes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+}
+
+.task-tenframe {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    padding: 4px;
+    border: 2px solid color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.task-tenframe__cell {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--color-primary-soft) 45%, var(--color-surface));
+}
+
+.task-tenframe .task-dot {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.task-dot--second {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+/* Від'ємник: блідіша крапка з червоним хрестиком (видно і без кольору — за формою). */
+.task-dot--crossed {
+    position: relative;
+    background: color-mix(in srgb, var(--color-primary) 35%, var(--color-surface));
+}
+
+.task-dot--crossed::before,
+.task-dot--crossed::after {
+    content: '';
+    position: absolute;
+    left: -20%;
+    right: -20%;
+    top: calc(50% - 1.5px);
+    height: 3px;
+    border-radius: 2px;
+    background: var(--color-error, #dc2626);
+    transform: rotate(45deg);
+}
+
+.task-dot--crossed::after {
+    transform: rotate(-45deg);
+}
+
+.task-compare-card .task-tenframes {
+    flex-direction: column;
+    align-items: center;
+}
+
+.task-equation-card {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: center;
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-primary-soft) 52%, var(--color-surface));
+    border: 1px solid var(--color-border);
+}
+
+.task-equation-card .task-equation {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+/* ── Варіанти без «сиріток»: колонки за кількістю ─────────────────── */
+.task-options-grid[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.task-options-grid[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.task-options-grid[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.task-options-grid[data-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+@media (max-width: 480px) {
+    .task-options-grid[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .task-options-grid[data-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); }
+    .task-options-grid[data-count="5"] .task-option-btn { padding-inline: 0; font-size: 1.25rem; }
+    .task-tenframe__cell { width: 1.2rem; height: 1.2rem; }
+    .task-tenframe .task-dot { width: 0.9rem; height: 0.9rem; }
+}
+
+/* ── «Чия це тінь?» ───────────────────────────────────────────────── */
+/* Світле тло в обох темах: чорна тінь має бути видно і вночі. */
+.task-dialog .task-card--shadow {
+    font-size: clamp(3.5rem, 2.8rem + 2vw, 4.5rem);
+    background: var(--color-picture-backing);
+}
+
+.task-card--shadow .task-art {
+    background: none;
+    filter: brightness(0) opacity(0.85);
+}
+
+/* ── «Скільки тут …?» ─────────────────────────────────────────────── */
+.task-count-field {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem);
+}
+
+.task-count-field__item .task-art {
+    width: 1.25em;
+    height: 1.25em;
+}
+
+/* ── Складання ряду (числа й малюнки) ─────────────────────────────── */
+.task-order {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.task-answer-row {
+    justify-content: center;
+}
+
+.task-token--slot {
+    min-width: 60px;
+    min-height: 60px;
+}
+
+.task-token.is-wrong {
+    border-color: var(--color-error);
+    background: var(--color-error-bg);
+}
+
+.task-answer-row--revealed .task-token--filled {
+    border-color: var(--color-success);
+}
+
+.task-order--pictures .task-token--filled {
+    font-size: clamp(1.55rem, 1.15rem + 1.2vw, 2.25rem);
+}
+
+/* ── Пояснення після відповіді ────────────────────────────────────── */
+.task-explanation {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    border-left: 4px solid var(--color-success);
+    background: color-mix(in srgb, var(--color-success) 10%, var(--color-surface));
+    color: var(--color-text);
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+}
+
+/* Неправильна відповідь позначена не лише кольором, а й знаком ✕. */
+.task-option-btn.is-wrong,
+.task-compare-group--wrong,
+.task-token.is-wrong {
+    position: relative;
+}
+
+.task-option-btn.is-wrong::after,
+.task-compare-group--wrong::after,
+.task-token.is-wrong::after {
+    content: '✕';
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--color-error);
+}
+
+.dialog-listen--intro {
+    justify-self: start;
+}
+
+/* На телефоні ряд відповіді з 5 місць має вміститися в один рядок. */
+@media (max-width: 480px) {
+    .task-answer-row {
+        gap: var(--space-1);
+    }
+
+    .task-answer-row .task-token {
+        min-width: 50px;
+        min-height: 54px;
+        padding-inline: var(--space-1);
     }
 }

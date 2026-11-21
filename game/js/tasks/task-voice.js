@@ -1,13 +1,13 @@
-import { t } from '../i18n/index.js';
-
-const names = [
-    'sequence', 'oddOneOut', 'compareMore', 'compareLess', 'countAndMatch',
-    'shapePattern', 'logicPairs',
-    'magicSquare', 'orderAsc', 'orderDesc'
-];
-
+/**
+ * Запис для завдання. Кожен тип задає `voiceKey` явно: або спільний ключ
+ * (`shapePattern`, `oddOneOut`…), або id задачі, якщо запитання власне.
+ * Раніше ключ шукали за текстом інструкції — зміна тексту мовчки ламала озвучку.
+ */
 export function getTaskVoice(task) {
-    // Equations have their own recording so the voice reads the actual operands.
-    const key = task.voiceKey ?? (task.equation ? task.id : names.find(name => t(`taskUi.${name}Instructions`) === task.instructions));
+    const key = task?.voiceKey;
     return key ? new URL(`../../assets/voice/${key}.mp3`, import.meta.url).href : null;
+}
+
+export function getVoiceUrl(key) {
+    return new URL(`../../assets/voice/${key}.mp3`, import.meta.url).href;
 }

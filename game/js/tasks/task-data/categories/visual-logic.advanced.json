@@ -4,97 +4,30 @@
   "title": "Візуальна логіка — складний рівень",
   "tasks": [
     {
-      "id": "magic-square-4x4-shapes-a",
-      "type": "magic-square",
-      "variant": {
-        "size": 4,
-        "grid": [
-          "●", "▲", "■", "◆",
-          "▲", "■", "◆", "●",
-          "■", "◆", "●", "▲",
-          "◆", "●", "▲", null
-        ],
-        "choices": [
-          { "id": "circle", "label": "●" },
-          { "id": "triangle", "label": "▲" },
-          { "id": "square", "label": "■" },
-          { "id": "diamond", "label": "◆" }
-        ],
-        "correctChoiceId": "square"
-      }
-    },
-    {
-      "id": "magic-square-4x4-shapes-middle",
-      "type": "magic-square",
-      "variant": {
-        "size": 4,
-        "grid": [
-          "★", "●", "▲", "■",
-          "●", null, "■", "★",
-          "▲", "■", "★", "●",
-          "■", "★", "●", "▲"
-        ],
-        "choices": [
-          { "id": "star", "label": "★" },
-          { "id": "circle", "label": "●" },
-          { "id": "triangle", "label": "▲" },
-          { "id": "square", "label": "■" }
-        ],
-        "correctChoiceId": "triangle"
-      }
-    },
-    {
-      "id": "magic-square-4x4-nature",
-      "type": "magic-square",
-      "variant": {
-        "size": 4,
-        "grid": [
-          "🌲", "🌼", "🍄", "🍁",
-          "🌼", "🍄", "🍁", "🌲",
-          "🍄", null, "🌲", "🌼",
-          "🍁", "🌲", "🌼", "🍄"
-        ],
-        "choices": [
-          { "id": "tree", "label": "🌲" },
-          { "id": "flower", "label": "🌼" },
-          { "id": "mushroom", "label": "🍄" },
-          { "id": "maple", "label": "🍁" }
-        ],
-        "correctChoiceId": "maple"
-      }
-    },
-    {
-      "id": "magic-square-4x4-water",
-      "type": "magic-square",
-      "variant": {
-        "size": 4,
-        "grid": [
-          "🐟", "🦆", "🐸", "🐌",
-          "🦆", "🐸", "🐌", "🐟",
-          "🐸", "🐌", "🐟", "🦆",
-          null, "🐟", "🦆", "🐸"
-        ],
-        "choices": [
-          { "id": "fish", "label": "🐟" },
-          { "id": "duck", "label": "🦆" },
-          { "id": "frog", "label": "🐸" },
-          { "id": "snail", "label": "🐌" }
-        ],
-        "correctChoiceId": "snail"
-      }
-    },
-    {
       "id": "odd-one-out-lays-eggs",
       "type": "odd-one-out",
       "variant": {
         "question": "Хто з цих тварин не відкладає яєць?",
         "items": [
-          { "id": "chicken", "label": "🐔" },
-          { "id": "duck", "label": "🦆" },
-          { "id": "turtle", "label": "🐢" },
-          { "id": "cow", "label": "🐮" }
+          {
+            "id": "chicken",
+            "label": "🐔"
+          },
+          {
+            "id": "duck",
+            "label": "🦆"
+          },
+          {
+            "id": "turtle",
+            "label": "🐢"
+          },
+          {
+            "id": "cow",
+            "label": "🐮"
+          }
         ],
-        "correctChoiceId": "cow"
+        "correctChoiceId": "cow",
+        "explanation": "Корова не відкладає яєць, а решта — так."
       }
     },
     {
@@ -103,12 +36,25 @@
       "variant": {
         "question": "Хто з цих тварин літає?",
         "items": [
-          { "id": "fish", "label": "🐟" },
-          { "id": "crab", "label": "🦀" },
-          { "id": "octopus", "label": "🐙" },
-          { "id": "bee", "label": "🐝" }
+          {
+            "id": "fish",
+            "label": "🐟"
+          },
+          {
+            "id": "crab",
+            "label": "🦀"
+          },
+          {
+            "id": "octopus",
+            "label": "🐙"
+          },
+          {
+            "id": "bee",
+            "label": "🐝"
+          }
         ],
-        "correctChoiceId": "bee"
+        "correctChoiceId": "bee",
+        "explanation": "Бджола літає, а решта живуть у воді."
       }
     },
     {
@@ -117,12 +63,25 @@
       "variant": {
         "question": "Що росте під землею?",
         "items": [
-          { "id": "apple", "label": "🍎" },
-          { "id": "pear", "label": "🍐" },
-          { "id": "cherry", "label": "🍒" },
-          { "id": "carrot", "label": "🥕" }
+          {
+            "id": "apple",
+            "label": "🍎"
+          },
+          {
+            "id": "pear",
+            "label": "🍐"
+          },
+          {
+            "id": "cherry",
+            "label": "🍒"
+          },
+          {
+            "id": "carrot",
+            "label": "🥕"
+          }
         ],
-        "correctChoiceId": "carrot"
+        "correctChoiceId": "carrot",
+        "explanation": "Морква росте під землею, а решта — на деревах."
       }
     },
     {
@@ -131,12 +90,25 @@
       "variant": {
         "question": "Хто не має панцира чи мушлі?",
         "items": [
-          { "id": "snail", "label": "🐌" },
-          { "id": "turtle", "label": "🐢" },
-          { "id": "crab", "label": "🦀" },
-          { "id": "fox", "label": "🦊" }
+          {
+            "id": "snail",
+            "label": "🐌"
+          },
+          {
+            "id": "turtle",
+            "label": "🐢"
+          },
+          {
+            "id": "crab",
+            "label": "🦀"
+          },
+          {
+            "id": "fox",
+            "label": "🦊"
+          }
         ],
-        "correctChoiceId": "fox"
+        "correctChoiceId": "fox",
+        "explanation": "Лисиця має хутро, а в решти є панцир або мушля."
       }
     },
     {
@@ -145,26 +117,160 @@
       "variant": {
         "question": "Що з цього не світить?",
         "items": [
-          { "id": "sun", "label": "☀️" },
-          { "id": "candle", "label": "🕯️" },
-          { "id": "bulb", "label": "💡" },
-          { "id": "book", "label": "📕" }
+          {
+            "id": "sun",
+            "label": "☀️"
+          },
+          {
+            "id": "candle",
+            "label": "🕯️"
+          },
+          {
+            "id": "bulb",
+            "label": "💡"
+          },
+          {
+            "id": "book",
+            "label": "📕"
+          }
         ],
-        "correctChoiceId": "book"
+        "correctChoiceId": "book",
+        "explanation": "Книжка не світить, а решта — світять."
       }
     },
     {
       "id": "odd-one-out-tools-for-writing",
       "type": "odd-one-out",
       "variant": {
-        "question": "Чим їдять, а не малюють?",
+        "question": "Чим їдять?",
         "items": [
-          { "id": "pencil", "label": "✏️" },
-          { "id": "pen", "label": "🖊️" },
-          { "id": "crayon", "label": "🖍️" },
-          { "id": "spoon", "label": "🥄" }
+          {
+            "id": "pencil",
+            "label": "✏️"
+          },
+          {
+            "id": "pen",
+            "label": "🖊️"
+          },
+          {
+            "id": "crayon",
+            "label": "🖍️"
+          },
+          {
+            "id": "spoon",
+            "label": "🥄"
+          }
         ],
-        "correctChoiceId": "spoon"
+        "correctChoiceId": "spoon",
+        "explanation": "Ложкою їдять, а рештою малюють і пишуть."
+      }
+    },
+    {
+      "id": "shadow-maple",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🍁",
+        "choices": [
+          {
+            "id": "maple",
+            "label": "🍁"
+          },
+          {
+            "id": "fallen",
+            "label": "🍂"
+          },
+          {
+            "id": "leaves",
+            "label": "🍃"
+          },
+          {
+            "id": "herb",
+            "label": "🌿"
+          }
+        ],
+        "correctChoiceId": "maple",
+        "explanation": "Це тінь кленового листка: у нього гострі кінчики."
+      }
+    },
+    {
+      "id": "shadow-hare",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🐇",
+        "choices": [
+          {
+            "id": "hare",
+            "label": "🐇"
+          },
+          {
+            "id": "squirrel",
+            "label": "🐿️"
+          },
+          {
+            "id": "cat",
+            "label": "🐱"
+          },
+          {
+            "id": "rabbit-face",
+            "label": "🐰"
+          }
+        ],
+        "correctChoiceId": "hare",
+        "explanation": "Це тінь кролика на повний зріст, а не лише голови."
+      }
+    },
+    {
+      "id": "shadow-owl",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🦉",
+        "choices": [
+          {
+            "id": "owl",
+            "label": "🦉"
+          },
+          {
+            "id": "eagle",
+            "label": "🦅"
+          },
+          {
+            "id": "bird",
+            "label": "🐦"
+          },
+          {
+            "id": "penguin",
+            "label": "🐧"
+          }
+        ],
+        "correctChoiceId": "owl",
+        "explanation": "Це тінь сови: кругла голова і вушка з пір’я."
+      }
+    },
+    {
+      "id": "shadow-crescent",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🌙",
+        "choices": [
+          {
+            "id": "crescent",
+            "label": "🌙"
+          },
+          {
+            "id": "full",
+            "label": "🌕"
+          },
+          {
+            "id": "banana",
+            "label": "🍌"
+          },
+          {
+            "id": "star",
+            "label": "⭐"
+          }
+        ],
+        "correctChoiceId": "crescent",
+        "explanation": "Це тінь серпа місяця, а банан — довший і з хвостиком."
       }
     }
   ]

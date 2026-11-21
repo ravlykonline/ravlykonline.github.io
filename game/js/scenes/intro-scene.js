@@ -1,6 +1,8 @@
 import { ModalScene } from './modal-scene.js';
 import { t } from '../i18n/index.js';
 import { createAnimal, createIcon } from '../ui/illustrations.js';
+import { createVoiceButton } from '../ui/voice-button.js';
+import { getVoiceUrl } from '../tasks/task-voice.js';
 
 export class IntroScene extends ModalScene {
     constructor(deps) {
@@ -37,9 +39,17 @@ export class IntroScene extends ModalScene {
         });
 
         this.dom.dialogContent.appendChild(list);
+
+        // Правила вголос — для дітей, які ще не читають.
+        this.voice = createVoiceButton(getVoiceUrl('intro'));
+        this.voice.button.classList.add('dialog-listen--intro');
+        this.dom.dialogContent.prepend(this.voice.button);
     }
 
     destroy() {
+        this.voice?.stop();
+        this.voice?.button.remove();
+        this.voice = null;
         if (this.introList) {
             this.introList.remove();
             this.introList = null;

@@ -102,15 +102,20 @@
     height: 100%;
 }
 
+/* Тварина «визирає» з домівки: низ малюнка закінчується на лінії
+   переднього шару (~80% висоти), тому морду нічого не перекриває.
+   Світлий ореол відділяє темних звірів від темного входу. */
 .npc-home > .animal-art {
-    inset: 27% 18% auto;
+    inset: 22% 18% auto;
     width: 64%;
     height: 58%;
+    filter: drop-shadow(0 0 1px #fffbe8) drop-shadow(0 0 2px #fffbe8);
 }
 
 .npc-home:is([data-habitat="den"], [data-habitat="burrow"], [data-habitat="grass"]) > .animal-art {
-    inset-block-start: 36%;
+    inset-block-start: 26%;
     width: 58%;
+    height: 56%;
     inset-inline: 21%;
 }
 

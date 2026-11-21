@@ -326,6 +326,97 @@
           1
         ]
       }
+    },
+    {
+      "id": "count-kind-apples",
+      "type": "count-kind",
+      "variant": {
+        "question": "Скільки тут яблук?",
+        "target": "🍎",
+        "items": [
+          "🍎",
+          "🍐",
+          "🍎",
+          "🍒",
+          "🍐",
+          "🍎"
+        ],
+        "choices": [
+          "2",
+          "3",
+          "4"
+        ],
+        "correctChoiceId": "3"
+      }
+    },
+    {
+      "id": "count-kind-fish",
+      "type": "count-kind",
+      "variant": {
+        "question": "Скільки тут рибок?",
+        "target": "🐟",
+        "items": [
+          "🐟",
+          "🐸",
+          "🐟",
+          "🐟",
+          "🐢",
+          "🐟",
+          "🐸"
+        ],
+        "choices": [
+          "3",
+          "4",
+          "5"
+        ],
+        "correctChoiceId": "4"
+      }
+    },
+    {
+      "id": "count-kind-stars",
+      "type": "count-kind",
+      "variant": {
+        "question": "Скільки тут зірочок?",
+        "target": "⭐",
+        "items": [
+          "⭐",
+          "🌙",
+          "☁️",
+          "⭐",
+          "🌙",
+          "☁️"
+        ],
+        "choices": [
+          "1",
+          "2",
+          "3"
+        ],
+        "correctChoiceId": "2"
+      }
+    },
+    {
+      "id": "count-kind-flowers",
+      "type": "count-kind",
+      "variant": {
+        "question": "Скільки тут квіточок?",
+        "target": "🌼",
+        "items": [
+          "🌼",
+          "🍃",
+          "🌼",
+          "🌼",
+          "🍄",
+          "🌼",
+          "🍃",
+          "🌼"
+        ],
+        "choices": [
+          "4",
+          "5",
+          "6"
+        ],
+        "correctChoiceId": "5"
+      }
     }
   ]
 }

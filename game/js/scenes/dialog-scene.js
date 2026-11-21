@@ -3,7 +3,8 @@ import { HUDController } from '../ui/hud-controller.js';
 import { t } from '../i18n/index.js';
 import { TaskRegistry } from '../tasks/task-registry.js';
 import { RewardEffects } from '../ui/reward-effects.js';
-import { createAnimal, createIcon } from '../ui/illustrations.js';
+import { createAnimal } from '../ui/illustrations.js';
+import { createVoiceButton } from '../ui/voice-button.js';
 import { getTaskVoice } from '../tasks/task-voice.js';
 
 export class DialogScene extends ModalScene {
@@ -29,6 +30,8 @@ export class DialogScene extends ModalScene {
 
         this.dom.dialogLayer.classList.add('task-dialog');
         this.dom.dialogTitle.prepend(createAnimal(this.npc.type));
+        // Поки завдання не розв'язано, «Повернутися» — другорядна дія, щоб не відволікала від задачі.
+        this.dom.dialogBtn.classList.add('dialog-btn--secondary');
 
         this.setStatus('');
         TaskRegistry.renderTask({
@@ -44,43 +47,15 @@ export class DialogScene extends ModalScene {
         const source = getTaskVoice(this.npc.activeTask);
         if (!source) return;
 
-        const audio = new Audio(source);
-        audio.preload = 'none';
-        this.audio = audio;
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'dialog-listen';
-        const label = document.createElement('span');
-        const setPlaying = (playing) => {
-            label.textContent = t(playing ? 'dialog.stopListeningShort' : 'dialog.listen');
-            button.setAttribute('aria-label', t(playing ? 'dialog.stopListening' : 'dialog.listen'));
-        };
-        const showPlaybackError = () => {
-            if (this.audio !== audio || this.isSolved) return;
-            setPlaying(false);
-            this.setStatus(t('dialog.audioUnavailable'), 'error');
-        };
-        setPlaying(false);
-        button.append(createIcon('sound'), label);
-        button.addEventListener('click', () => {
-            if (!audio.paused) {
-                audio.pause();
-                audio.currentTime = 0;
-                return;
+        const voice = createVoiceButton(source, {
+            onError: () => {
+                if (this.voice === voice && !this.isSolved) this.setStatus(t('dialog.audioUnavailable'), 'error');
             }
-            audio.play().catch(error => {
-                if (error.name !== 'AbortError') showPlaybackError();
-            });
         });
-        audio.addEventListener('playing', () => setPlaying(true));
-        audio.addEventListener('pause', () => setPlaying(false));
-        audio.addEventListener('ended', () => setPlaying(false));
-        audio.addEventListener('error', showPlaybackError);
-        this.listenButton = button;
+        this.voice = voice;
         const summary = this.dom.dialogText.closest('.dialog-summary');
-        if (summary) summary.append(button);
-        else this.dom.dialogContent.prepend(button);
+        if (summary) summary.append(voice.button);
+        else this.dom.dialogContent.prepend(voice.button);
     }
 
     setStatus(message, kind = 'info') {
@@ -92,26 +67,41 @@ export class DialogScene extends ModalScene {
         this.dom.dialogStatus.className = `dialog-status dialog-status--${kind}`;
     }
 
-    handleSolved() {
+    showExplanation() {
+        const text = this.npc.activeTask.explanation;
+        if (!text) return;
+        const explanation = document.createElement('p');
+        explanation.className = 'task-explanation';
+        explanation.textContent = text;
+        this.dom.dialogContent.append(explanation);
+    }
+
+    /**
+     * @param {{ revealed?: boolean }} result revealed — відповідь показала гра після кількох помилок.
+     *   Тоді зірочки немає: звір дасть нове завдання пізніше, і дитина ще зможе її заробити.
+     */
+    handleSolved({ revealed = false } = {}) {
         if (this.isSolved) {
             return;
         }
 
         this.isSolved = true;
-        this.audio?.pause();
-        this.npc.completed = true;
-        this.npc.isNearby = false;
-
-        const npcEl = document.querySelector(`.npc[data-id="${this.npc.id}"]`);
-
-        if (npcEl) {
-            npcEl.classList.remove('npc--near');
-            npcEl.classList.add('completed');
-            npcEl.setAttribute('aria-label', t('entities.npcCompleted', { name: this.npc.name }));
-        }
-
+        this.voice?.stop();
+        this.dom.dialogBtn.classList.remove('dialog-btn--secondary');
         this.dom.dialogBtn.textContent = t('dialog.complete');
         this.dom.dialogBtn.focus({ preventScroll: true });
+        this.showExplanation();
+
+        if (revealed) {
+            // Наступне відкриття візьме нове завдання (використаний id уже в session.usedTaskIds).
+            this.npc.activeTask = null;
+            this.setStatus(t('taskUi.revealedNoStar'), 'info');
+            this.announcer.announce(t('announcer.puzzleRevealed', { name: this.npc.name }), 'assertive');
+            return;
+        }
+
+        this.npc.completed = true;
+        this.npc.isNearby = false;
         this.setStatus(t('taskUi.successWithStar'), 'success');
         RewardEffects.showStarCelebration();
         HUDController.setContext(t('announcer.puzzleCompleted', { name: this.npc.name }));
@@ -123,9 +113,10 @@ export class DialogScene extends ModalScene {
     }
 
     destroy() {
-        this.audio?.pause();
-        this.audio = null;
-        this.listenButton?.remove();
+        this.voice?.stop();
+        this.voice?.button.remove();
+        this.voice = null;
+        this.dom.dialogBtn.classList.remove('dialog-btn--secondary');
         this.dom.dialogLayer.classList.remove('task-dialog');
         super.destroy();
     }

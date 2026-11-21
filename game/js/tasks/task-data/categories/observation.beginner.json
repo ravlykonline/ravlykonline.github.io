@@ -4,45 +4,81 @@
   "title": "Спостереження",
   "tasks": [
     {
-      "id": "odd-one-out-forest-food",
+      "id": "odd-one-out-trees-fish",
       "type": "odd-one-out",
       "variant": {
-        "question": "Що тут гриб?",
         "items": [
-          { "id": "apple",    "label": "🍎" },
-          { "id": "pear",     "label": "🍐" },
-          { "id": "mushroom", "label": "🍄" },
-          { "id": "cherry",   "label": "🍒" }
+          {
+            "id": "pine",
+            "label": "🌲"
+          },
+          {
+            "id": "oak",
+            "label": "🌳"
+          },
+          {
+            "id": "fish",
+            "label": "🐟"
+          },
+          {
+            "id": "palm",
+            "label": "🌴"
+          }
         ],
-        "correctChoiceId": "mushroom"
+        "correctChoiceId": "fish",
+        "explanation": "Рибка — тварина, а решта — дерева."
       }
     },
     {
-      "id": "odd-one-out-shapes",
+      "id": "odd-one-out-fruit-bike",
       "type": "odd-one-out",
       "variant": {
-        "question": "Яка фігура має кути?",
         "items": [
-          { "id": "circle",   "label": "○" },
-          { "id": "square",   "label": "□" },
-          { "id": "oval",     "label": "◯" },
-          { "id": "dot",      "label": "●" }
+          {
+            "id": "banana",
+            "label": "🍌"
+          },
+          {
+            "id": "grapes",
+            "label": "🍇"
+          },
+          {
+            "id": "orange",
+            "label": "🍊"
+          },
+          {
+            "id": "bike",
+            "label": "🚲"
+          }
         ],
-        "correctChoiceId": "square"
+        "correctChoiceId": "bike",
+        "explanation": "Велосипед не їдять, а решта — фрукти."
       }
     },
     {
-      "id": "odd-one-out-animals",
+      "id": "odd-one-out-food-shoe",
       "type": "odd-one-out",
       "variant": {
-        "question": "Хто з цих тварин не комаха?",
         "items": [
-          { "id": "ant",    "label": "🐜" },
-          { "id": "rabbit",   "label": "🐰" },
-          { "id": "bee",      "label": "🐝" },
-          { "id": "ladybug",  "label": "🐞" }
+          {
+            "id": "milk",
+            "label": "🥛"
+          },
+          {
+            "id": "sneaker",
+            "label": "👟"
+          },
+          {
+            "id": "bread",
+            "label": "🍞"
+          },
+          {
+            "id": "cheese",
+            "label": "🧀"
+          }
         ],
-        "correctChoiceId": "rabbit"
+        "correctChoiceId": "sneaker",
+        "explanation": "Кросівок не їдять, а решта — їжа."
       }
     },
     {
@@ -51,12 +87,25 @@
       "variant": {
         "question": "Що не схоже на листок чи гілочку?",
         "items": [
-          { "id": "leaf1",  "label": "🍃" },
-          { "id": "herb",   "label": "🌿" },
-          { "id": "acorn",  "label": "acorn" },
-          { "id": "sprout", "label": "🌱" }
+          {
+            "id": "leaf1",
+            "label": "🍃"
+          },
+          {
+            "id": "herb",
+            "label": "🌿"
+          },
+          {
+            "id": "acorn",
+            "label": "acorn"
+          },
+          {
+            "id": "sprout",
+            "label": "🌱"
+          }
         ],
-        "correctChoiceId": "acorn"
+        "correctChoiceId": "acorn",
+        "explanation": "Жолудь — плід дуба, а решта — листя й паростки."
       }
     }
   ]

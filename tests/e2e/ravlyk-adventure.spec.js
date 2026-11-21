@@ -112,7 +112,7 @@ test('@desktop-chromium-only adventure compares groups directly with the keyboar
   expect(leftBox.x).toBeLessThan(rightBox.x);
   expect(leftBox.y).toBe(rightBox.y);
   await right.press('Space');
-  await expect(dialog.getByText('Підказка: порахуй крапки в кожній групі.')).toBeVisible();
+  await expect(dialog.getByText('Спробуй ще раз.')).toBeVisible();
   await left.press('Space');
   await expect(dialog.getByRole('button', { name: 'Готово' })).toBeFocused();
   await expect(page.locator('#stars-count')).toHaveText(/^1\//);
@@ -157,4 +157,68 @@ test('@desktop-chromium-only adventure places large animals without overlaps or 
   });
   expect(result.bad).toBe(0);
   expect(result.size).toBeGreaterThanOrEqual(112);
+});
+
+test('@desktop-chromium-only adventure keeps picture patterns in a row instead of a column', async ({ page }) => {
+  for (const width of [375, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const taskId of ['shape-pattern-size', 'shape-pattern-adv-aabbb']) {
+      await page.goto('/game/');
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Вирушити в подорож' }).click();
+      await approachNpc(page, taskId);
+      await page.getByRole('button', { name: 'Завдання · Мишка' }).click();
+      const layout = await dialog.locator('.task-sequence').evaluate(row => {
+        const tokens = [...row.children];
+        const display = row.querySelector('.task-token--display');
+        const question = row.querySelector('.task-token--question');
+        return {
+          count: tokens.length,
+          maxWidth: Math.max(...tokens.map(token => token.getBoundingClientRect().width)),
+          rows: new Set(tokens.map(token => Math.round(token.getBoundingClientRect().top))).size,
+          fontsMatch: getComputedStyle(display).fontSize === getComputedStyle(question).fontSize
+        };
+      });
+      // SVG без розмірів має стандартні 300px — тоді кожна плитка займає цілий рядок.
+      expect(layout.maxWidth, `${taskId} @ ${width}px`).toBeLessThan(100);
+      expect(layout.rows, `${taskId} @ ${width}px`).toBeLessThanOrEqual(Math.ceil(layout.count / 4));
+      expect(layout.fontsMatch).toBe(true);
+    }
+  }
+});
+
+test('@desktop-chromium-only adventure keeps animal faces above the front of their homes', async ({ page }) => {
+  await page.goto('/game/');
+  const result = await page.evaluate(async () => {
+    const { createAnimalHome } = await import('/game/js/ui/illustrations.js');
+    const types = ['mouse', 'owl', 'dog', 'cow', 'fox', 'wolf', 'bat', 'bird', 'frog', 'bee', 'cricket'];
+    const stage = document.createElement('div');
+    stage.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-wrap:wrap';
+    document.body.append(stage);
+    const measured = types.map(type => {
+      const npc = document.createElement('div');
+      npc.className = 'npc';
+      npc.style.cssText = 'position:relative;width:128px;height:128px';
+      const home = createAnimalHome(type);
+      npc.append(home);
+      stage.append(npc);
+      const homeBox = home.getBoundingClientRect();
+      const animal = home.querySelector('.animal-art');
+      const animalBox = animal.getBoundingClientRect();
+      return {
+        type,
+        habitat: home.dataset.habitat,
+        bottom: (animalBox.bottom - homeBox.top) / homeBox.height,
+        halo: getComputedStyle(animal).filter.includes('drop-shadow')
+      };
+    });
+    stage.remove();
+    return measured;
+  });
+  for (const animal of result) {
+    // Передній шар домівок починається на ~80–82% висоти: тварина має закінчуватися не нижче.
+    expect(animal.bottom, `${animal.type} in ${animal.habitat}`).toBeLessThanOrEqual(0.83);
+    expect(animal.halo, `${animal.type} has a light outline`).toBe(true);
+  }
+  expect(new Set(result.map(animal => animal.habitat)).size).toBe(9);
 });

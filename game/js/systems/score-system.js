@@ -1,6 +1,18 @@
 import { t } from '../i18n/index.js';
 import { HUDController } from '../ui/hud-controller.js';
 
+// Рівень зараховано, коли є стільки зірочок і така частка фруктів.
+// Решту можна добирати далі — це необов'язково, тож рівень вміщується в урок.
+export const LEVEL_GOAL_STARS = 12;
+export const LEVEL_GOAL_FRUIT_SHARE = 0.7;
+
+export function getLevelGoal({ totalApples, totalPears, totalStars }) {
+    return {
+        stars: Math.min(LEVEL_GOAL_STARS, totalStars),
+        fruit: Math.ceil((totalApples + totalPears) * LEVEL_GOAL_FRUIT_SHARE)
+    };
+}
+
 export const ScoreSystem = {
     apples: 0,
     pears: 0,
@@ -68,7 +80,10 @@ export const ScoreSystem = {
             this.dom.pearsCount.textContent = `${this.pears}/${this.totalPears}`;
         }
         if (this.dom.starsCount) {
-            this.dom.starsCount.textContent = `${this.stars}/${this.totalStars}`;
+            // До цілі рівня показуємо, скільки зірочок треба (12), далі — скільки всього звірів.
+            const goalStars = getLevelGoal(this).stars;
+            const target = this.stars < goalStars ? goalStars : this.totalStars;
+            this.dom.starsCount.textContent = `${this.stars}/${target}`;
         }
 
         HUDController.setSessionSummary({ apples: this.apples, pears: this.pears, stars: this.stars });
@@ -87,11 +102,15 @@ export const ScoreSystem = {
         };
     },
 
+    getGoal() {
+        return getLevelGoal(this);
+    },
+
     _checkWinCondition() {
         if (this._wonEmitted || !this._eventBus) return;
-        if (this.apples < this.totalApples) return;
-        if (this.pears < this.totalPears) return;
-        if (this.stars < this.totalStars) return;
+        const goal = this.getGoal();
+        if (this.stars < goal.stars) return;
+        if (this.apples + this.pears < goal.fruit) return;
 
         this._wonEmitted = true;
         const snapshot = this.getSnapshot();

@@ -40,7 +40,9 @@ export class ModalScene {
         this.isOpen = true;
         queueMicrotask(() => {
             if (!this.isOpen) return;
-            const initialFocus = this.dom.dialogLayer.querySelector('.dialog-listen') ?? this.dom.dialogBtn;
+            // У завданні фокус на «Слухати», на інших екранах — на головній кнопці.
+            const isTask = this.dom.dialogLayer.classList.contains('task-dialog');
+            const initialFocus = (isTask && this.dom.dialogLayer.querySelector('.dialog-listen')) || this.dom.dialogBtn;
             initialFocus.focus({ preventScroll: true });
             if (this.announceText) this.announcer.announce(this.announceText, 'assertive');
         });
@@ -74,8 +76,22 @@ export class ModalScene {
 
     handleAction() { }
 
+    /** Друга кнопка поруч з основною (видаляється в destroy). */
+    addSecondaryAction(label, onClick) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dialog-btn dialog-btn--secondary';
+        button.textContent = label;
+        button.addEventListener('click', onClick);
+        this.dom.dialogBtn.before(button);
+        this.secondaryButton = button;
+        return button;
+    }
+
     destroy() {
         this.isOpen = false;
+        this.secondaryButton?.remove();
+        this.secondaryButton = null;
         if (this.dom.viewport) this.dom.viewport.inert = false;
         if (this.dom.uiLayer) this.dom.uiLayer.inert = false;
         this.dom.dialogLayer.style.display = 'none';

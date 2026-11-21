@@ -7,14 +7,26 @@
       "id": "odd-one-out-logic-forest-food",
       "type": "odd-one-out",
       "variant": {
-        "question": "Що тут гриб?",
         "items": [
-          { "id": "apple",    "label": "🍎" },
-          { "id": "pear",     "label": "🍐" },
-          { "id": "cherry",   "label": "🍒" },
-          { "id": "mushroom", "label": "🍄" }
+          {
+            "id": "apple",
+            "label": "🍎"
+          },
+          {
+            "id": "pear",
+            "label": "🍐"
+          },
+          {
+            "id": "cherry",
+            "label": "🍒"
+          },
+          {
+            "id": "mushroom",
+            "label": "🍄"
+          }
         ],
-        "correctChoiceId": "mushroom"
+        "correctChoiceId": "mushroom",
+        "explanation": "Гриб росте в лісі, а решта — фрукти."
       }
     },
     {
@@ -23,12 +35,25 @@
       "variant": {
         "question": "Яка фігура має кути?",
         "items": [
-          { "id": "circle",   "label": "○" },
-          { "id": "oval",     "label": "◯" },
-          { "id": "dot",      "label": "●" },
-          { "id": "square",   "label": "□" }
+          {
+            "id": "circle",
+            "label": "○"
+          },
+          {
+            "id": "oval",
+            "label": "◯"
+          },
+          {
+            "id": "dot",
+            "label": "●"
+          },
+          {
+            "id": "square",
+            "label": "□"
+          }
         ],
-        "correctChoiceId": "square"
+        "correctChoiceId": "square",
+        "explanation": "У квадрата є кути, а в кругів — немає."
       }
     },
     {
@@ -37,28 +62,53 @@
       "variant": {
         "question": "Хто з цих тварин не комаха?",
         "items": [
-          { "id": "beetle",    "label": "🪲" },
-          { "id": "bee",      "label": "🐝" },
-          { "id": "ladybug",  "label": "🐞" },
-          { "id": "rabbit",   "label": "🐰" }
+          {
+            "id": "beetle",
+            "label": "🪲"
+          },
+          {
+            "id": "bee",
+            "label": "🐝"
+          },
+          {
+            "id": "ladybug",
+            "label": "🐞"
+          },
+          {
+            "id": "rabbit",
+            "label": "🐰"
+          }
         ],
-        "correctChoiceId": "rabbit"
+        "correctChoiceId": "rabbit",
+        "explanation": "Зайчик — звір, а решта — комахи."
       }
     },
     {
-      "id": "logic-pairs-baby-parent",
+      "id": "logic-pairs-sun-glasses",
       "type": "logic-pairs",
       "variant": {
-        "question": "Кого курча може назвати мамою?",
-        "id": "baby-parent",
-        "promptItem": "🐣",
+        "question": "Що захистить очі від сонця?",
+        "promptItem": "☀️",
         "choices": [
-          { "id": "hen",  "label": "🐔" },
-          { "id": "rain", "label": "🌧️" },
-          { "id": "fish", "label": "🐟" },
-          { "id": "star", "label": "⭐" }
+          {
+            "id": "glasses",
+            "label": "🕶️"
+          },
+          {
+            "id": "gloves",
+            "label": "🧤"
+          },
+          {
+            "id": "socks",
+            "label": "🧦"
+          },
+          {
+            "id": "spoon",
+            "label": "🥄"
+          }
         ],
-        "correctChoiceId": "hen"
+        "correctChoiceId": "glasses",
+        "explanation": "Окуляри бережуть очі від сонця."
       }
     },
     {
@@ -69,12 +119,25 @@
         "id": "pencil-paper",
         "promptItem": "✏️",
         "choices": [
-          { "id": "apple", "label": "🍎" },
-          { "id": "star",  "label": "⭐" },
-          { "id": "paper", "label": "📄" },
-          { "id": "fish",  "label": "🐟" }
+          {
+            "id": "paper",
+            "label": "📄"
+          },
+          {
+            "id": "milk",
+            "label": "🥛"
+          },
+          {
+            "id": "yarn",
+            "label": "🧶"
+          },
+          {
+            "id": "icecream",
+            "label": "🍦"
+          }
         ],
-        "correctChoiceId": "paper"
+        "correctChoiceId": "paper",
+        "explanation": "Олівцем малюють на папері."
       }
     },
     {
@@ -85,44 +148,83 @@
         "id": "fish-sea",
         "promptItem": "🐠",
         "choices": [
-          { "id": "wave", "label": "🌊" },
-          { "id": "bone", "label": "🦴" },
-          { "id": "star", "label": "⭐" },
-          { "id": "leaf", "label": "🍃" }
+          {
+            "id": "wave",
+            "label": "🌊"
+          },
+          {
+            "id": "tree",
+            "label": "🌳"
+          },
+          {
+            "id": "desert",
+            "label": "🏜️"
+          },
+          {
+            "id": "road",
+            "label": "🛣️"
+          }
         ],
-        "correctChoiceId": "wave"
+        "correctChoiceId": "wave",
+        "explanation": "Рибка живе у воді."
       }
     },
     {
       "id": "logic-pairs-bee-honey",
       "type": "logic-pairs",
       "variant": {
-        "question": "Що робить бджола?",
+        "question": "Що дає бджола?",
         "id": "bee-honey",
         "promptItem": "🐝",
         "choices": [
-          { "id": "cloud",  "label": "☁️" },
-          { "id": "honey",  "label": "🍯" },
-          { "id": "gem",    "label": "💎" },
-          { "id": "star",   "label": "⭐" }
+          {
+            "id": "honey",
+            "label": "🍯"
+          },
+          {
+            "id": "milk",
+            "label": "🥛"
+          },
+          {
+            "id": "egg",
+            "label": "🥚"
+          },
+          {
+            "id": "cheese",
+            "label": "🧀"
+          }
         ],
-        "correctChoiceId": "honey"
+        "correctChoiceId": "honey",
+        "explanation": "Бджоли роблять мед."
       }
     },
     {
       "id": "logic-pairs-cat-fish",
       "type": "logic-pairs",
       "variant": {
-        "question": "Кого з цих тварин може впіймати кіт?",
+        "question": "Що любить їсти котик?",
         "id": "cat-fish",
         "promptItem": "🐱",
         "choices": [
-          { "id": "fish",   "label": "🐟" },
-          { "id": "bone",   "label": "🦴" },
-          { "id": "apple",  "label": "🍎" },
-          { "id": "star",   "label": "⭐" }
+          {
+            "id": "fish",
+            "label": "🐟"
+          },
+          {
+            "id": "carrot",
+            "label": "🥕"
+          },
+          {
+            "id": "chestnut",
+            "label": "🌰"
+          },
+          {
+            "id": "honey",
+            "label": "🍯"
+          }
         ],
-        "correctChoiceId": "fish"
+        "correctChoiceId": "fish",
+        "explanation": "Котик любить рибку."
       }
     },
     {
@@ -133,12 +235,61 @@
         "id": "snow-cold",
         "promptItem": "❄️",
         "choices": [
-          { "id": "flower",  "label": "🌸" },
-          { "id": "apple",   "label": "🍎" },
-          { "id": "fish",    "label": "🐟" },
-          { "id": "snowman", "label": "⛄" }
+          {
+            "id": "snowman",
+            "label": "⛄"
+          },
+          {
+            "id": "gloves",
+            "label": "🧤"
+          },
+          {
+            "id": "socks",
+            "label": "🧦"
+          },
+          {
+            "id": "apple",
+            "label": "🍎"
+          }
         ],
-        "correctChoiceId": "snowman"
+        "correctChoiceId": "snowman",
+        "explanation": "Зі снігу ліплять сніговика."
+      }
+    },
+    {
+      "id": "story-egg-hen",
+      "type": "story-order",
+      "variant": {
+        "steps": [
+          "🥚",
+          "🐣",
+          "🐔"
+        ],
+        "explanation": "Спочатку яйце, потім курча, а з курчати виростає курка."
+      }
+    },
+    {
+      "id": "story-rainbow",
+      "type": "story-order",
+      "variant": {
+        "steps": [
+          "☁️",
+          "🌧️",
+          "🌈"
+        ],
+        "explanation": "Спочатку хмара, потім дощ, а після дощу — веселка."
+      }
+    },
+    {
+      "id": "story-cherry",
+      "type": "story-order",
+      "variant": {
+        "steps": [
+          "🌱",
+          "🌸",
+          "🍒"
+        ],
+        "explanation": "Спочатку паросток, потім квітка, а з квітки — вишні."
       }
     }
   ]

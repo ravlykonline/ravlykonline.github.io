@@ -18,6 +18,7 @@ export class WinScene extends ModalScene {
         });
 
         this.bootGame = deps.bootGame;
+        this.onStay = deps.onStay ?? null;
         this.stats = deps.stats ?? {};
         this._celebrationTimers = [];
     }
@@ -25,6 +26,7 @@ export class WinScene extends ModalScene {
     init() {
         super.init();
         this.dom.dialogContent.appendChild(createStatsGrid(this.stats));
+        if (this.onStay) this.addSecondaryAction(t('win.stayButton'), () => this.onStay());
         this._startCelebration();
     }
 

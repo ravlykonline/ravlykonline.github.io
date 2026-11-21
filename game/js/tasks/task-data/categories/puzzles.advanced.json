@@ -1,0 +1,183 @@
+{
+  "id": "puzzles.advanced",
+  "unlockAtStars": 6,
+  "title": "Великі чарівні квадрати",
+  "tasks": [
+    {
+      "id": "magic-square-4x4-shapes-a",
+      "type": "magic-square",
+      "variant": {
+        "size": 4,
+        "grid": [
+          "●",
+          "▲",
+          "■",
+          "◆",
+          "▲",
+          "■",
+          "◆",
+          "●",
+          "■",
+          "◆",
+          "●",
+          "▲",
+          "◆",
+          "●",
+          "▲",
+          null
+        ],
+        "choices": [
+          {
+            "id": "circle",
+            "label": "●"
+          },
+          {
+            "id": "triangle",
+            "label": "▲"
+          },
+          {
+            "id": "square",
+            "label": "■"
+          },
+          {
+            "id": "diamond",
+            "label": "◆"
+          }
+        ],
+        "correctChoiceId": "square"
+      }
+    },
+    {
+      "id": "magic-square-4x4-shapes-middle",
+      "type": "magic-square",
+      "variant": {
+        "size": 4,
+        "grid": [
+          "★",
+          "●",
+          "▲",
+          "■",
+          "●",
+          null,
+          "■",
+          "★",
+          "▲",
+          "■",
+          "★",
+          "●",
+          "■",
+          "★",
+          "●",
+          "▲"
+        ],
+        "choices": [
+          {
+            "id": "star",
+            "label": "★"
+          },
+          {
+            "id": "circle",
+            "label": "●"
+          },
+          {
+            "id": "triangle",
+            "label": "▲"
+          },
+          {
+            "id": "square",
+            "label": "■"
+          }
+        ],
+        "correctChoiceId": "triangle"
+      }
+    },
+    {
+      "id": "magic-square-4x4-nature",
+      "type": "magic-square",
+      "variant": {
+        "size": 4,
+        "grid": [
+          "🌲",
+          "🌼",
+          "🍄",
+          "🍁",
+          "🌼",
+          "🍄",
+          "🍁",
+          "🌲",
+          "🍄",
+          null,
+          "🌲",
+          "🌼",
+          "🍁",
+          "🌲",
+          "🌼",
+          "🍄"
+        ],
+        "choices": [
+          {
+            "id": "tree",
+            "label": "🌲"
+          },
+          {
+            "id": "flower",
+            "label": "🌼"
+          },
+          {
+            "id": "mushroom",
+            "label": "🍄"
+          },
+          {
+            "id": "maple",
+            "label": "🍁"
+          }
+        ],
+        "correctChoiceId": "maple"
+      }
+    },
+    {
+      "id": "magic-square-4x4-water",
+      "type": "magic-square",
+      "variant": {
+        "size": 4,
+        "grid": [
+          "🐟",
+          "🦆",
+          "🐸",
+          "🐌",
+          "🦆",
+          "🐸",
+          "🐌",
+          "🐟",
+          "🐸",
+          "🐌",
+          "🐟",
+          "🦆",
+          null,
+          "🐟",
+          "🦆",
+          "🐸"
+        ],
+        "choices": [
+          {
+            "id": "fish",
+            "label": "🐟"
+          },
+          {
+            "id": "duck",
+            "label": "🦆"
+          },
+          {
+            "id": "frog",
+            "label": "🐸"
+          },
+          {
+            "id": "snail",
+            "label": "🐌"
+          }
+        ],
+        "correctChoiceId": "snail"
+      }
+    }
+  ]
+}

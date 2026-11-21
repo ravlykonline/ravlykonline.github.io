@@ -29,6 +29,7 @@ export class LevelCompleteScene extends ModalScene {
         this.level = level;
         this.nextLevel = nextLevel;
         this.onContinue = deps.onContinue;
+        this.onStay = deps.onStay ?? null;
         this.stats = deps.stats ?? {};
         this._celebrationTimer = null;
     }
@@ -36,6 +37,7 @@ export class LevelCompleteScene extends ModalScene {
     init() {
         super.init();
         this.dom.dialogContent.appendChild(createStatsGrid(this.stats));
+        if (this.onStay) this.addSecondaryAction(t('levelComplete.stayButton'), () => this.onStay());
         this._celebrationTimer = setTimeout(() => {
             RewardEffects.showStarCelebration(this.dom.dialogLayer);
         }, 0);

@@ -80,6 +80,7 @@ export class GameScene {
         this.renderCollectibles();
         this.renderNpcs();
         this.mountMoveTarget();
+        this.mountFriendPointer();
         this.dom.gameArea.addEventListener('click', this.handleWorldClickBind);
         document.addEventListener('keydown', this.handleKeydownBind);
         this.syncCameraToPlayer();
@@ -96,7 +97,21 @@ export class GameScene {
         // Track stars earned this session for adaptive difficulty
         this._earnedStarsUnsub = this.eventBus.on('puzzle:completed', (data) => {
             this._earnedStars += data.stars ?? 1;
+            this.markNpcCompleted(data.npcId);
         });
+    }
+
+    /** Позначити звіра виконаним: зірочка, без фокусу й без кліків. */
+    markNpcCompleted(npcId) {
+        const npc = this.npcs.find((candidate) => candidate.id === npcId);
+        const element = this._npcElements.get(npcId);
+        if (!npc || !element) return;
+        element.classList.remove('npc--near');
+        element.classList.add('completed');
+        element.removeAttribute('tabindex');
+        element.removeAttribute('role');
+        delete element.dataset.gameInteractive;
+        element.setAttribute('aria-label', t('entities.npcCompleted', { name: npc.name }));
     }
 
     /** Кожен рівень має власний розмір світу — переносимо його в CSS. */
@@ -109,6 +124,54 @@ export class GameScene {
     describeObjective() {
         const counts = countByKind(this.collectibles);
         return counts.pear > 0 ? t('hud.objectiveTextPears') : t('hud.objectiveText');
+    }
+
+    /** Стрілка біля Равлика до найближчого друга, якого ще не видно на екрані. */
+    mountFriendPointer() {
+        this.friendPointerEl = document.createElement('div');
+        this.friendPointerEl.id = 'friend-pointer';
+        this.friendPointerEl.setAttribute('aria-hidden', 'true');
+        this.friendPointerEl.hidden = true;
+        this.dom.gameArea.appendChild(this.friendPointerEl);
+    }
+
+    findNearestOpenNpc() {
+        let nearest = null;
+        let nearestDistance = Infinity;
+        for (const npc of this.npcs) {
+            if (npc.completed) continue;
+            const distance = Math.hypot(npc.x + npc.w / 2 - this.state.x, npc.y + npc.h / 2 - this.state.y);
+            if (distance < nearestDistance) {
+                nearest = npc;
+                nearestDistance = distance;
+            }
+        }
+        return nearest ? { npc: nearest, distance: nearestDistance } : null;
+    }
+
+    isOnScreen(rect) {
+        const view = this.dom.viewport;
+        const width = view?.clientWidth || window.innerWidth;
+        const height = view?.clientHeight || window.innerHeight;
+        const { x, y } = this.state.camera;
+        return rect.x + rect.w > x && rect.x < x + width && rect.y + rect.h > y && rect.y < y + height;
+    }
+
+    renderFriendPointer() {
+        if (!this.friendPointerEl) return;
+        const target = this.findNearestOpenNpc();
+        // Показуємо лише тоді, коли найближчого друга не видно в кадрі камери.
+        if (!target || this.isOnScreen(target.npc)) {
+            this.friendPointerEl.hidden = true;
+            return;
+        }
+        const { npc } = target;
+        const angle = Math.atan2(npc.y + npc.h / 2 - this.state.y, npc.x + npc.w / 2 - this.state.x);
+        const offset = 58;
+        this.friendPointerEl.hidden = false;
+        this.friendPointerEl.style.left = `${this.state.x + Math.cos(angle) * offset}px`;
+        this.friendPointerEl.style.top = `${this.state.y + Math.sin(angle) * offset}px`;
+        this.friendPointerEl.style.transform = `translate(-50%, -50%) rotate(${angle}rad)`;
     }
 
     mountMoveTarget() {
@@ -132,6 +195,8 @@ export class GameScene {
             this.moveTargetEl.remove();
             this.moveTargetEl = null;
         }
+        this.friendPointerEl?.remove();
+        this.friendPointerEl = null;
     }
 
     handleKeydown(event) {
@@ -589,6 +654,7 @@ export class GameScene {
         this.dom.playerInner.classList.toggle('is-turning-right', angleDiff > 8);
 
         this.renderMoveTarget();
+        this.renderFriendPointer();
     }
 
     renderMoveTarget() {

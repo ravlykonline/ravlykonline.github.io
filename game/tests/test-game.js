@@ -94,13 +94,17 @@ function assert(condition, message) {
     }
 }
 
+// Тести йдуть строго по черзі, async-тести теж чекаємо — інакше їхні помилки губляться.
+let testQueue = Promise.resolve();
 function test(name, run) {
-    try {
-        run();
-        testResults.push({ name, ok: true });
-    } catch (error) {
-        testResults.push({ name, ok: false, error: error.message });
-    }
+    testQueue = testQueue.then(async () => {
+        try {
+            await run();
+            testResults.push({ name, ok: true });
+        } catch (error) {
+            testResults.push({ name, ok: false, error: error.message });
+        }
+    });
 }
 
 test('TaskPicker вибирає перше завдання при random=0', () => {
@@ -110,7 +114,8 @@ test('TaskPicker вибирає перше завдання при random=0', ()
 
 test('TaskPicker вибирає останнє завдання при random близькому до 1', () => {
     const selected = TaskPicker.pickRandomTask('logic.beginner', () => 0.99);
-    assert(selected.type === 'logic-pairs', 'Очікувався останній тип задачі з logic.beginner.');
+    const last = TaskCatalog.getTasks('logic.beginner').at(-1);
+    assert(selected.id === last.id, 'Очікувалось останнє завдання з logic.beginner.');
 });
 
 test('SessionState створює чисту сесію без збереженого прогресу', () => {
@@ -415,7 +420,7 @@ test('TaskRegistry створює задачу на віднімання', () =>
     const entry = TaskCatalog.getTasks('arithmetic.beginner').find((candidate) => candidate.type === 'simple-subtraction');
     const task = TaskRegistry.createTaskFromEntry(entry);
     assert(task.type === 'simple-subtraction', 'Має створюватися задача simple-subtraction.');
-    assert(task.equation.includes('-'), 'У simple-subtraction має бути приклад на віднімання.');
+    assert(task.equation.includes('−'), 'У simple-subtraction має бути приклад на віднімання.');
 });
 
 test('TaskRegistry створює логічну пару', () => {
@@ -1266,4 +1271,129 @@ test('Каталог показує озвучувані запитання, у�
     }
 });
 
+// ── Аудит 2026-11-21: різноманіття, складність, пояснення ──────────────
+
+const allEntries = () => TaskCatalog.getTasks(TaskCatalog.categories.map(category => category.id));
+const levelPools = (level) => [...new Set(level.npcs.flatMap(npc => npc.taskPoolIds ?? [npc.taskPoolId]))];
+const levelEntries = (level) => TaskCatalog.getTasks(levelPools(level));
+
+test('Кожне завдання має озвучку, яка справді існує', async () => {
+    const urls = new Set(allEntries().map(entry => getTaskVoice(TaskRegistry.createTaskFromEntry(entry, createSeededRandom(2)))));
+    for (const url of urls) {
+        assert(url, 'Кожне завдання має мати voiceKey.');
+        const response = await fetch(url, { method: 'HEAD' });
+        assert(response.ok, `Немає запису ${url}.`);
+    }
+});
+
+test('Запитання в банках не повторюються', () => {
+    const seen = new Map();
+    for (const entry of allEntries()) {
+        const question = entry.variant?.question;
+        if (!question) continue;
+        assert(!seen.has(question), `"${question}": ${seen.get(question)} і ${entry.id}.`);
+        seen.set(question, entry.id);
+    }
+});
+
+test('Задачі на міркування пояснюють відповідь', () => {
+    const explained = ['odd-one-out', 'logic-pairs', 'shadow-match', 'story-order'];
+    for (const entry of allEntries().filter(item => explained.includes(item.type))) {
+        const task = TaskRegistry.createTaskFromEntry(entry, createSeededRandom(3));
+        assert(typeof task.explanation === 'string' && task.explanation.length > 5, `${entry.id}: немає пояснення.`);
+    }
+});
+
+test('Нові типи є на кожному рівні', () => {
+    for (const type of ['shadow-match', 'count-kind', 'story-order']) {
+        LevelData.sequence.forEach((level) => {
+            assert(levelEntries(level).some(entry => entry.type === type), `${level.id}: немає задач «${type}».`);
+        });
+    }
+});
+
+test('Складність не спадає від рівня до рівня', () => {
+    const [l1, l2, l3] = LevelData.sequence.map(levelEntries);
+    const max = (entries, type, measure) => Math.max(0, ...entries.filter(entry => entry.type === type).map(measure));
+    const metrics = [
+        ['кількість у count-kind', 'count-kind', e => e.variant.items.length],
+        ['довжина story-order', 'story-order', e => e.variant.steps.length],
+        ['варіанти в shadow-match', 'shadow-match', e => e.variant.choices.length],
+        ['варіанти в logic-pairs (мінімум)', 'logic-pairs', null],
+        ['лічба', 'count-and-match', e => e.variant.count],
+        ['сума', 'simple-addition', e => e.variant.left + e.variant.right],
+        ['довжина візерунка', 'shape-pattern', e => e.variant.series.length]
+    ];
+    for (const [name, type, measure] of metrics) {
+        if (!measure) {
+            const min = (entries) => Math.min(...entries.filter(entry => entry.type === type).map(entry => entry.variant.choices.length));
+            assert(min(l2) >= min(l1) && min(l3) >= min(l2), `${name}: на вищому рівні варіантів менше.`);
+            continue;
+        }
+        assert(max(l2, type, measure) >= max(l1, type, measure), `${name}: рівень 2 простіший за рівень 1.`);
+        assert(max(l3, type, measure) >= max(l2, type, measure), `${name}: рівень 3 простіший за рівень 2.`);
+    }
+});
+
+test('Великі квадрати 4×4 відкриваються не з першого завдання рівня 3', () => {
+    assert(TaskCatalog.getUnlockAtStars('puzzles.advanced') > 0, 'puzzles.advanced має бути закритим на старті.');
+    const openAtStart = TaskCatalog.getTasks(levelPools(LevelData.level3)
+        .filter(poolId => TaskCatalog.getUnlockAtStars(poolId) === 0));
+    assert(!openAtStart.some(entry => entry.type === 'magic-square' && entry.variant.size === 4),
+        'Квадрати 4×4 не мають траплятися з нуля зірочок.');
+});
+
+test('count-kind: відповідь дорівнює кількості потрібних малюнків', () => {
+    for (const entry of allEntries().filter(item => item.type === 'count-kind')) {
+        const count = entry.variant.items.filter(item => item === entry.variant.target).length;
+        assert(String(count) === entry.variant.correctChoiceId, `${entry.id}: відповідь ${entry.variant.correctChoiceId}, а малюнків ${count}.`);
+        assert(entry.variant.items.length > count, `${entry.id}: мають бути відволікачі.`);
+    }
+});
+
+test('story-order: кроки різні, а показаний ряд — не вже готова відповідь', () => {
+    for (const entry of allEntries().filter(item => item.type === 'story-order')) {
+        assert(new Set(entry.variant.steps).size === entry.variant.steps.length, `${entry.id}: кроки повторюються.`);
+        for (let seed = 1; seed < 20; seed += 1) {
+            const task = TaskRegistry.createTaskFromEntry(entry, createSeededRandom(seed));
+            assert(task.tokens.join('|') !== task.correctOrder.join('|'), `${entry.id}: ряд уже складено.`);
+        }
+    }
+});
+
+test('shadow-match: правильна відповідь — той самий малюнок, що й тінь', () => {
+    for (const entry of allEntries().filter(item => item.type === 'shadow-match')) {
+        const correct = entry.variant.choices.find(choice => choice.id === entry.variant.correctChoiceId);
+        assert(correct?.label === entry.variant.promptItem, `${entry.id}: тінь не відповідає правильному варіанту.`);
+    }
+});
+
+test('Рівень зараховано за 12 зірочок і 70% фруктів, не за все', () => {
+    EventBus.reset();
+    const dom = {
+        scoreDisplay: document.createElement('div'),
+        applesCount: document.createElement('span'),
+        pearsCount: document.createElement('span'),
+        starsCount: document.createElement('span'),
+        hudSession: document.createElement('p'),
+        hudObjective: document.createElement('p'),
+        hudContext: document.createElement('p'),
+        hudNpcBadge: document.createElement('span')
+    };
+    HUDController.init({ dom });
+    ScoreSystem.init({ eventBus: EventBus, dom, totalApples: 30, totalPears: 10, totalStars: 26 });
+    const goal = ScoreSystem.getGoal();
+    assert(goal.stars === 12 && goal.fruit === 28, `Ціль ${JSON.stringify(goal)}.`);
+
+    for (let i = 0; i < 27; i += 1) EventBus.emit('item:collected', { type: i < 20 ? 'apple' : 'pear', value: 1 });
+    for (let i = 0; i < 12; i += 1) EventBus.emit('puzzle:completed', { stars: 1 });
+    assert(ScoreSystem._wonEmitted === false, '27 фруктів із 28 потрібних — ще не кінець рівня.');
+    EventBus.emit('item:collected', { type: 'pear', value: 1 });
+    assert(ScoreSystem._wonEmitted === true, '12 зірочок і 28 фруктів — рівень зараховано.');
+
+    EventBus.reset();
+    ScoreSystem.resetSubscriptions();
+});
+
+await testQueue;
 renderResults();

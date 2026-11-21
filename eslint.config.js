@@ -5,9 +5,9 @@
 export default [
     {
         // Lint production JS only. Tests use assert/process which trigger some rules.
-        files: ['js/**/*.js', 'sw.js', 'artist/js/**/*.js'],
+        files: ['js/**/*.js', 'sw.js', 'artist/js/**/*.js', 'game/js/**/*.js', 'game/sw.js'],
         languageOptions: {
-            ecmaVersion: 2022,
+            ecmaVersion: 2025, // import attributes (`with { type: 'json' }`) у game/
             sourceType: 'module',
             globals: {
                 // Browser globals used in sw.js and modules
@@ -49,6 +49,13 @@ export default [
                 Map: 'readonly',
                 Set: 'readonly',
                 WeakMap: 'readonly',
+                // game/: аудіо, сенсорний ввід, модулі з JSON
+                Audio: 'readonly',
+                AudioContext: 'readonly',
+                queueMicrotask: 'readonly',
+                matchMedia: 'readonly',
+                clients: 'readonly',
+                Headers: 'readonly',
             },
         },
         rules: {

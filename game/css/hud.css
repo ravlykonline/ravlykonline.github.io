@@ -67,6 +67,15 @@
     margin-top: var(--space-1);
 }
 
+#hud-next-btn {
+    min-height: 44px;
+    border: 1px solid transparent;
+    background: var(--color-action);
+    color: var(--color-white);
+    font-weight: 800;
+    cursor: pointer;
+}
+
 #hud-npc-badge {
     min-height: 44px;
     border: 1px solid var(--color-border);

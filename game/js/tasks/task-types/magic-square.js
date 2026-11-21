@@ -1,7 +1,6 @@
 import { setPictureOrText } from '../../ui/illustrations.js';
 import { t } from '../../i18n/index.js';
-import { createTaskIntro } from '../task-ui-helpers.js';
-import { RewardEffects } from '../../ui/reward-effects.js';
+import { createAttemptFeedback, createTaskIntro } from '../task-ui-helpers.js';
 import { evaluateSingleChoice } from '../task-evaluators/single-choice.js';
 import { magicSquareVariants } from '../task-data/magic-square-variants.js';
 
@@ -27,6 +26,8 @@ export const MagicSquareTask = {
             type: this.type,
             prompt: t('taskUi.magicSquarePrompt'),
             instructions: t('taskUi.magicSquareInstructions'),
+            voiceKey: 'magicSquare',
+            explanation: t('taskUi.magicSquareExplanation'),
             reward: { stars: 1 },
             // Сторона квадрата: 3 за замовчуванням, 4 — для складніших рівнів.
             size: variant.size ?? Math.round(Math.sqrt(variant.grid.length)),
@@ -63,6 +64,21 @@ export const MagicSquareTask = {
 
         const choices = document.createElement('div');
         choices.className = 'task-options-grid';
+        choices.dataset.count = `${task.choices.length}`;
+        let revealed = false;
+        const feedback = createAttemptFeedback({
+            setStatus,
+            hint: t('taskUi.magicSquareHint'),
+            onReveal: () => {
+                revealed = true;
+                choices.querySelectorAll('button').forEach((btn) => {
+                    const isCorrect = btn.dataset.choiceId === String(task.correctChoiceId);
+                    btn.classList.toggle('is-correct-reveal', isCorrect);
+                    btn.classList.toggle('is-dimmed', !isCorrect);
+                    btn.disabled = !isCorrect;
+                });
+            }
+        });
 
         task.choices.forEach((choice) => {
             const button = document.createElement('button');
@@ -80,14 +96,13 @@ export const MagicSquareTask = {
                     }
                     choices.querySelectorAll('button').forEach((btn) => { btn.disabled = true; });
                     setStatus(t('taskUi.correct'));
-                    onSolved();
+                    onSolved({ revealed });
                     return;
                 }
 
-                RewardEffects.playTryAgain();
-                setStatus(t('taskUi.magicSquareHint'));
                 button.classList.add('is-wrong');
                 setTimeout(() => button.classList.remove('is-wrong'), 450);
+                feedback.wrong();
             });
 
             choices.appendChild(button);

@@ -20,9 +20,9 @@ async function solveTask(task) {
         return;
     }
 
-    if (task.type === 'order-numbers') {
+    if (task.correctOrder) {
         task.correctOrder.forEach((value) => {
-            document.querySelector(`[data-bank-value="${value}"]`)?.click();
+            document.querySelector(`.task-order .task-options-grid [data-value="${CSS.escape(value)}"]`)?.click();
         });
         await wait(40);
     }
@@ -80,7 +80,7 @@ async function run() {
 
     assert(SceneManager.active.constructor.name === 'GameScene', 'Після завершення діалогу гра має повернутись назад.');
     assert(
-        document.getElementById('stars-count').textContent === `1/${app.scoreSystem.totalStars}`,
+        document.getElementById('stars-count').textContent === `1/${app.scoreSystem.getGoal().stars}`,
         'UI має показувати оновлений рахунок зірочок.'
     );
 

@@ -4,6 +4,10 @@ export function registerServiceWorker() {
     }
 
     window.addEventListener('load', () => {
+        // Оновлення — це лише коли сторінкою вже керував попередній SW.
+        // Перевіряти controller пізніше не можна: у WebKit подія «installed» першого SW
+        // може прийти вже після clients.claim(), і банер помилково зʼявлявся на першому відкритті.
+        const hadController = Boolean(navigator.serviceWorker.controller);
         navigator.serviceWorker.register('./sw.js').then((registration) => {
             // Detect when a new SW version is waiting to activate
             registration.addEventListener('updatefound', () => {
@@ -11,7 +15,7 @@ export function registerServiceWorker() {
                 if (!newWorker) return;
 
                 newWorker.addEventListener('statechange', () => {
-                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    if (newWorker.state === 'installed' && hadController) {
                         // A new version is ready — show a subtle banner
                         showUpdateBanner();
                     }

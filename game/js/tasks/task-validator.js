@@ -68,16 +68,23 @@ function validateChoices(task) {
 }
 
 function validateOrderingTask(task) {
-    if (task.correctOrder === undefined && task.numbers === undefined) {
+    // Впорядковувати можна числа (order-numbers) або малюнки (story-order).
+    const values = task.numbers ?? task.tokens;
+    if (task.correctOrder === undefined && values === undefined) {
         return;
     }
 
-    if (!Array.isArray(task.numbers) || !Array.isArray(task.correctOrder)) {
-        fail('задача на впорядкування має містити числа і правильний порядок.');
+    if (!Array.isArray(values) || !Array.isArray(task.correctOrder)) {
+        fail('задача на впорядкування має містити значення і правильний порядок.');
     }
 
-    if (task.numbers.length === 0 || task.numbers.length !== task.correctOrder.length) {
-        fail('кількість чисел має збігатися з кількістю відповідей.');
+    if (values.length === 0 || values.length !== task.correctOrder.length) {
+        fail('кількість значень має збігатися з кількістю відповідей.');
+    }
+
+    const sorted = (list) => list.map(String).sort().join('|');
+    if (sorted(values) !== sorted(task.correctOrder)) {
+        fail('правильний порядок має складатися з тих самих значень.');
     }
 }
 
@@ -111,6 +118,10 @@ export function validateTask(task, options = {}) {
     validateReward(task.reward);
     validateChoices(task);
     validateOrderingTask(task);
+
+    if (task.explanation !== undefined && !isNonEmptyString(task.explanation)) {
+        fail('пояснення має бути непорожнім рядком.');
+    }
 
     return task;
 }

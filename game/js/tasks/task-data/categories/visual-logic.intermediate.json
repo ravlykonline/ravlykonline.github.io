@@ -7,11 +7,30 @@
       "id": "magic-square-forest-four-symbols",
       "type": "magic-square",
       "variant": {
-        "grid": ["🌲", "🍄", "🌼", "🍄", "🌼", "🌲", "🌼", "🌲", null],
+        "grid": [
+          "🌲",
+          "🍄",
+          "🌼",
+          "🍄",
+          "🌼",
+          "🌲",
+          "🌼",
+          "🌲",
+          null
+        ],
         "choices": [
-          { "id": "tree", "label": "🌲" },
-          { "id": "mushroom", "label": "🍄" },
-          { "id": "flower", "label": "🌼" }
+          {
+            "id": "tree",
+            "label": "🌲"
+          },
+          {
+            "id": "mushroom",
+            "label": "🍄"
+          },
+          {
+            "id": "flower",
+            "label": "🌼"
+          }
         ],
         "correctChoiceId": "mushroom"
       }
@@ -20,11 +39,30 @@
       "id": "magic-square-middle-cell",
       "type": "magic-square",
       "variant": {
-        "grid": ["🌰", "🍁", "🌿", "🍁", null, "🌰", "🌿", "🌰", "🍁"],
+        "grid": [
+          "🌰",
+          "🍁",
+          "🌿",
+          "🍁",
+          null,
+          "🌰",
+          "🌿",
+          "🌰",
+          "🍁"
+        ],
         "choices": [
-          { "id": "acorn", "label": "🌰" },
-          { "id": "maple", "label": "🍁" },
-          { "id": "herb", "label": "🌿" }
+          {
+            "id": "acorn",
+            "label": "🌰"
+          },
+          {
+            "id": "maple",
+            "label": "🍁"
+          },
+          {
+            "id": "herb",
+            "label": "🌿"
+          }
         ],
         "correctChoiceId": "herb"
       }
@@ -33,11 +71,30 @@
       "id": "magic-square-first-cell",
       "type": "magic-square",
       "variant": {
-        "grid": [null, "🦋", "🐝", "🦋", "🐝", "🐞", "🐝", "🐞", "🦋"],
+        "grid": [
+          null,
+          "🦋",
+          "🐝",
+          "🦋",
+          "🐝",
+          "🐞",
+          "🐝",
+          "🐞",
+          "🦋"
+        ],
         "choices": [
-          { "id": "ladybug", "label": "🐞" },
-          { "id": "butterfly", "label": "🦋" },
-          { "id": "bee", "label": "🐝" }
+          {
+            "id": "ladybug",
+            "label": "🐞"
+          },
+          {
+            "id": "butterfly",
+            "label": "🦋"
+          },
+          {
+            "id": "bee",
+            "label": "🐝"
+          }
         ],
         "correctChoiceId": "ladybug"
       }
@@ -48,12 +105,25 @@
       "variant": {
         "question": "Кого зазвичай зустрінеш на фермі?",
         "items": [
-          { "id": "wolf", "label": "🐺" },
-          { "id": "fox", "label": "🦊" },
-          { "id": "bear", "label": "🐻" },
-          { "id": "cow", "label": "🐮" }
+          {
+            "id": "wolf",
+            "label": "🐺"
+          },
+          {
+            "id": "fox",
+            "label": "🦊"
+          },
+          {
+            "id": "bear",
+            "label": "🐻"
+          },
+          {
+            "id": "cow",
+            "label": "🐮"
+          }
         ],
-        "correctChoiceId": "cow"
+        "correctChoiceId": "cow",
+        "explanation": "Корова живе на фермі, а решта — у лісі."
       }
     },
     {
@@ -62,12 +132,25 @@
       "variant": {
         "question": "Хто з цих тварин не літає?",
         "items": [
-          { "id": "bee", "label": "🐝" },
-          { "id": "bird", "label": "🐦" },
-          { "id": "bat", "label": "🦇" },
-          { "id": "fish", "label": "🐟" }
+          {
+            "id": "bee",
+            "label": "🐝"
+          },
+          {
+            "id": "bird",
+            "label": "🐦"
+          },
+          {
+            "id": "bat",
+            "label": "🦇"
+          },
+          {
+            "id": "fish",
+            "label": "🐟"
+          }
         ],
-        "correctChoiceId": "fish"
+        "correctChoiceId": "fish",
+        "explanation": "Рибка плаває, а решта літають."
       }
     },
     {
@@ -76,26 +159,52 @@
       "variant": {
         "question": "Чим грають у футбол?",
         "items": [
-          { "id": "hammer", "label": "🔨" },
-          { "id": "wrench", "label": "🔧" },
-          { "id": "scissors", "label": "✂️" },
-          { "id": "ball", "label": "⚽" }
+          {
+            "id": "hammer",
+            "label": "🔨"
+          },
+          {
+            "id": "wrench",
+            "label": "🔧"
+          },
+          {
+            "id": "scissors",
+            "label": "✂️"
+          },
+          {
+            "id": "ball",
+            "label": "⚽"
+          }
         ],
-        "correctChoiceId": "ball"
+        "correctChoiceId": "ball",
+        "explanation": "У футбол грають м’ячем, а решта — інструменти."
       }
     },
     {
       "id": "odd-one-out-vegetables-vs-fruit",
       "type": "odd-one-out",
       "variant": {
-        "question": "Що тут фрукт?",
+        "question": "Що з цього росте на дереві?",
         "items": [
-          { "id": "carrot", "label": "🥕" },
-          { "id": "broccoli", "label": "🥦" },
-          { "id": "cucumber", "label": "🥒" },
-          { "id": "pear", "label": "🍐" }
+          {
+            "id": "carrot",
+            "label": "🥕"
+          },
+          {
+            "id": "broccoli",
+            "label": "🥦"
+          },
+          {
+            "id": "cucumber",
+            "label": "🥒"
+          },
+          {
+            "id": "pear",
+            "label": "🍐"
+          }
         ],
-        "correctChoiceId": "pear"
+        "correctChoiceId": "pear",
+        "explanation": "Груша росте на дереві, а решта — на грядці."
       }
     },
     {
@@ -104,12 +213,25 @@
       "variant": {
         "question": "Яка фігура не має кутів?",
         "items": [
-          { "id": "triangle", "label": "▲" },
-          { "id": "square", "label": "■" },
-          { "id": "diamond", "label": "◆" },
-          { "id": "circle", "label": "●" }
+          {
+            "id": "triangle",
+            "label": "▲"
+          },
+          {
+            "id": "square",
+            "label": "■"
+          },
+          {
+            "id": "diamond",
+            "label": "◆"
+          },
+          {
+            "id": "circle",
+            "label": "●"
+          }
         ],
-        "correctChoiceId": "circle"
+        "correctChoiceId": "circle",
+        "explanation": "Коло кругле, у нього немає кутів."
       }
     },
     {
@@ -119,11 +241,25 @@
         "question": "Що роблять з овечої вовни?",
         "promptItem": "🐑",
         "choices": [
-          { "id": "wool", "label": "🧶" },
-          { "id": "honey", "label": "🍯" },
-          { "id": "egg", "label": "🥚" }
+          {
+            "id": "wool",
+            "label": "🧶"
+          },
+          {
+            "id": "milk",
+            "label": "🥛"
+          },
+          {
+            "id": "egg",
+            "label": "🥚"
+          },
+          {
+            "id": "cheese",
+            "label": "🧀"
+          }
         ],
-        "correctChoiceId": "wool"
+        "correctChoiceId": "wool",
+        "explanation": "З овечої вовни прядуть нитки."
       }
     },
     {
@@ -133,11 +269,25 @@
         "question": "Що дає корова?",
         "promptItem": "🐮",
         "choices": [
-          { "id": "milk", "label": "🥛" },
-          { "id": "honey", "label": "🍯" },
-          { "id": "egg", "label": "🥚" }
+          {
+            "id": "milk",
+            "label": "🥛"
+          },
+          {
+            "id": "wool",
+            "label": "🧶"
+          },
+          {
+            "id": "egg",
+            "label": "🥚"
+          },
+          {
+            "id": "honey",
+            "label": "🍯"
+          }
         ],
-        "correctChoiceId": "milk"
+        "correctChoiceId": "milk",
+        "explanation": "Корова дає молоко."
       }
     },
     {
@@ -147,11 +297,25 @@
         "question": "Що знесла курка?",
         "promptItem": "🐔",
         "choices": [
-          { "id": "egg", "label": "🥚" },
-          { "id": "cheese", "label": "🧀" },
-          { "id": "apple", "label": "🍎" }
+          {
+            "id": "egg",
+            "label": "🥚"
+          },
+          {
+            "id": "shell",
+            "label": "🐚"
+          },
+          {
+            "id": "chestnut",
+            "label": "🌰"
+          },
+          {
+            "id": "cheese",
+            "label": "🧀"
+          }
         ],
-        "correctChoiceId": "egg"
+        "correctChoiceId": "egg",
+        "explanation": "Курка несе яйця."
       }
     },
     {
@@ -161,11 +325,25 @@
         "question": "Що виросте з жолудя?",
         "promptItem": "acorn",
         "choices": [
-          { "id": "tree", "label": "🌳" },
-          { "id": "milk", "label": "🥛" },
-          { "id": "cloud", "label": "☁️" }
+          {
+            "id": "tree",
+            "label": "🌳"
+          },
+          {
+            "id": "pine",
+            "label": "🌲"
+          },
+          {
+            "id": "palm",
+            "label": "🌴"
+          },
+          {
+            "id": "sunflower",
+            "label": "🌻"
+          }
         ],
-        "correctChoiceId": "tree"
+        "correctChoiceId": "tree",
+        "explanation": "З жолудя виростає дуб — листяне дерево."
       }
     },
     {
@@ -175,11 +353,133 @@
         "question": "На кого перетвориться гусінь?",
         "promptItem": "🐛",
         "choices": [
-          { "id": "butterfly", "label": "🦋" },
-          { "id": "snail", "label": "🐌" },
-          { "id": "spider", "label": "🕷️" }
+          {
+            "id": "butterfly",
+            "label": "🦋"
+          },
+          {
+            "id": "bee",
+            "label": "🐝"
+          },
+          {
+            "id": "ladybug",
+            "label": "🐞"
+          },
+          {
+            "id": "spider",
+            "label": "🕷️"
+          }
         ],
-        "correctChoiceId": "butterfly"
+        "correctChoiceId": "butterfly",
+        "explanation": "Гусінь перетворюється на метелика."
+      }
+    },
+    {
+      "id": "shadow-plane",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "✈️",
+        "choices": [
+          {
+            "id": "plane",
+            "label": "✈️"
+          },
+          {
+            "id": "helicopter",
+            "label": "🚁"
+          },
+          {
+            "id": "rocket",
+            "label": "🚀"
+          },
+          {
+            "id": "eagle",
+            "label": "🦅"
+          }
+        ],
+        "correctChoiceId": "plane",
+        "explanation": "Це тінь літака: прямі крила й хвіст."
+      }
+    },
+    {
+      "id": "shadow-pear",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🍐",
+        "choices": [
+          {
+            "id": "pear",
+            "label": "🍐"
+          },
+          {
+            "id": "apple",
+            "label": "🍎"
+          },
+          {
+            "id": "lemon",
+            "label": "🍋"
+          },
+          {
+            "id": "orange",
+            "label": "🍊"
+          }
+        ],
+        "correctChoiceId": "pear",
+        "explanation": "Це тінь груші: вона вузька зверху й широка знизу."
+      }
+    },
+    {
+      "id": "shadow-snail",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🐌",
+        "choices": [
+          {
+            "id": "snail",
+            "label": "🐌"
+          },
+          {
+            "id": "turtle",
+            "label": "🐢"
+          },
+          {
+            "id": "caterpillar",
+            "label": "🐛"
+          },
+          {
+            "id": "ladybug",
+            "label": "🐞"
+          }
+        ],
+        "correctChoiceId": "snail",
+        "explanation": "Це тінь равлика: кругла мушля і ріжки."
+      }
+    },
+    {
+      "id": "shadow-guitar",
+      "type": "shadow-match",
+      "variant": {
+        "promptItem": "🎸",
+        "choices": [
+          {
+            "id": "guitar",
+            "label": "🎸"
+          },
+          {
+            "id": "trumpet",
+            "label": "🎺"
+          },
+          {
+            "id": "drum",
+            "label": "🥁"
+          },
+          {
+            "id": "bell",
+            "label": "🔔"
+          }
+        ],
+        "correctChoiceId": "guitar",
+        "explanation": "Це тінь гітари: довгий гриф і кругле тіло."
       }
     }
   ]
