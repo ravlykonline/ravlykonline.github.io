@@ -111,6 +111,9 @@ function collectText(node) {
 }
 
 const text = {
+  mapLevelAria(level, state) {
+    return `Рівень ${level.id}: ${level.name}. ${state}`;
+  },
   mapState(isCurrent, isDone) {
     if (isCurrent) return 'поточний';
     if (isDone) return 'пройдено';

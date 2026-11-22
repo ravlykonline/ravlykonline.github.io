@@ -314,6 +314,9 @@ async function createModalHarness(options = {}) {
       mode(isDebug) {
         return isDebug ? '????????????' : '?????????';
       },
+      mapLevelAria(level, state) {
+        return `${level.id}: ${level.name}. ${state}`;
+      },
       mapState(isCurrent, isDone) {
         if (isCurrent) return '????????';
         if (isDone) return '????????';
