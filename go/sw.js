@@ -2,7 +2,7 @@
 // Core app files use network-first so deployed updates can replace older cached
 // copies without relying entirely on manual cache version bumps.
 const CACHE_PREFIX = 'ravlyk-go-static-v';
-const STATIC_CACHE = 'ravlyk-go-static-v55';
+const STATIC_CACHE = 'ravlyk-go-static-v56';
 const APP_SHELL = [
   './',
   './index.html',
@@ -212,7 +212,10 @@ async function readAudioRange(response, range) {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => cache.addAll(APP_SHELL))
+    // cache: 'reload' — не брати старі копії з HTTP-кешу браузера (max-age хостингу).
+    caches.open(STATIC_CACHE).then((cache) => cache.addAll(
+      APP_SHELL.map((path) => new Request(path, { cache: 'reload' }))
+    ))
   );
   self.skipWaiting();
 });

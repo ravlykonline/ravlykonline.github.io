@@ -164,8 +164,8 @@ html.a11y-reduce-animations .accessibility-toggle .ui-icon {
 }
 
 .toggle-switch input:focus + .toggle-slider {
-    box-shadow: 0 0 2px 2px #ffb300;
-    outline: none;
+    outline: 3px solid #4b0082;
+    outline-offset: 2px;
 }
 
 

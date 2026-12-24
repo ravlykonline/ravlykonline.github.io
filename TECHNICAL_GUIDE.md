@@ -82,7 +82,7 @@ Deployment:
 - primary and only production host: Cloudflare Pages
 - `npm run pages:build` creates the allowlisted `.pages-artifact/` directory
 - Cloudflare Pages publishes `.pages-artifact/`, not the repository root
-- the allowlist includes the main site and the intended public `old/`, `artist/`, `game/`, and `go/` projects; tests, logs, backups, developer documentation, and `maisternia/` are excluded
+- the allowlist includes the main site and the intended public `old/`, `artist/`, `game/`, and `go/` projects; tests, logs, backups, and developer documentation are excluded
 
 ## 4. Repository map
 

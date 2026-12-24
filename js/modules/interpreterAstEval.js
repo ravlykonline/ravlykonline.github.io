@@ -53,8 +53,13 @@ export function evalAstNumberExpression(expr, env, options = {}) {
             if (node.op === '+') return left + right;
             if (node.op === '-') return left - right;
             if (node.op === '*') return left * right;
-            if (node.op === '/') return right === 0 ? NaN : left / right;
-            if (node.op === '%') return right === 0 ? NaN : left % right;
+            if ((node.op === '/' || node.op === '%') && right === 0) {
+                const error = createEvalError('DIVISION_BY_ZERO');
+                attachErrorLocation(error, node);
+                throw error;
+            }
+            if (node.op === '/') return left / right;
+            if (node.op === '%') return left % right;
             return NaN;
         }
         if (node.type === 'BuiltinCallExpr') {
@@ -85,7 +90,10 @@ export function evalAstNumberExpression(expr, env, options = {}) {
     };
 
     try {
-        return evaluate(expr);
+        const result = evaluate(expr);
+        // Unknown nodes stay NaN for the callers' own checks; overflow is reported here.
+        if (result === Infinity || result === -Infinity) throw createEvalError('NUMBER_NOT_FINITE');
+        return result;
     } catch (error) {
         attachErrorLocation(error, expr);
         throw error;

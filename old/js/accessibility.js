@@ -40,10 +40,19 @@ function showAccessibilityNotification(message) {
     }
     
     // Генеруємо HTML для повідомлення з іконкою
-    messageDiv.innerHTML = `
-        <span class="message-text-global"><i class="fas ${iconClass}"></i> ${message}</span>
-        <button class="message-close-btn-global" aria-label="Закрити повідомлення"><i class="fas fa-times"></i></button>
-    `;
+    // Messages can quote the child's own code: never parse them as HTML.
+    const messageText = document.createElement('span');
+    messageText.className = 'message-text-global';
+    const messageIcon = document.createElement('i');
+    messageIcon.className = `fas ${iconClass}`;
+    messageText.append(messageIcon, ` ${message}`);
+    const messageClose = document.createElement('button');
+    messageClose.className = 'message-close-btn-global';
+    messageClose.setAttribute('aria-label', 'Закрити повідомлення');
+    const closeIcon = document.createElement('i');
+    closeIcon.className = 'fas fa-times';
+    messageClose.append(closeIcon);
+    messageDiv.append(messageText, messageClose);
     
     // Вставляємо повідомлення у body
     document.body.appendChild(messageDiv);

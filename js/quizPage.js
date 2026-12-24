@@ -140,21 +140,30 @@ function feedbackByScore(score, total) {
     return '🐌 Початок є! Переглянь урок і спробуй нові питання — у тебе вийде.';
 }
 
+// Marks skipped questions without giving away any correct answer.
+function markUnanswered() {
+    const numbers = [];
+    let firstInput = null;
+    activeSet.forEach((question, index) => {
+        if (form.querySelector(`input[name="q${index}"]:checked`)) return;
+        const questionNode = questionList.querySelector(`.quiz-question[data-question-index="${index}"]`);
+        if (!questionNode) return;
+        questionNode.classList.add('is-unanswered');
+        numbers.push(index + 1);
+        firstInput = firstInput || questionNode.querySelector('input');
+    });
+    firstInput?.focus();
+    return numbers;
+}
+
 function revealAnswers() {
     activeSet.forEach((question, index) => {
         const questionNode = questionList.querySelector(`.quiz-question[data-question-index="${index}"]`);
         if (!questionNode) return;
 
+        // revealAnswers() runs only after every question has an answer.
         const selected = questionNode.querySelector(`input[name="q${index}"]:checked`);
         const correctOptionNode = questionNode.querySelector(`.quiz-option[data-option-index="${question.answer}"]`);
-
-        if (!selected) {
-            questionNode.classList.add('is-unanswered');
-            if (correctOptionNode) {
-                correctOptionNode.classList.add('is-correct-answer');
-            }
-            return;
-        }
 
         const selectedOptionNode = selected.closest('.quiz-option');
         if (Number(selected.value) === question.answer) {
@@ -187,10 +196,10 @@ checkBtn.addEventListener('click', () => {
     const { score, answered, total } = collectScore();
     clearFeedback();
     if (answered < total) {
-        revealAnswers();
+        const numbers = markUnanswered();
         resultBox.classList.add('is-warning');
         resultBox.dataset.mode = 'feedback';
-        resultBox.textContent = `Відповідай на всі питання: заповнено ${answered} з ${total}.`;
+        resultBox.textContent = `Відповідай на всі питання: заповнено ${answered} з ${total}. Без відповіді: ${numbers.join(', ')}.`;
         return;
     }
     revealAnswers();

@@ -408,11 +408,16 @@ export function createUiModals({
     });
   }
 
+  function allLevelsCompleted() {
+    return app.levels.every((level) => app.state.completedLevelIds.includes(level.id));
+  }
+
   function showAlreadySolvedModal() {
     const hasNext = app.hasNextLevel();
+    const needsMap = !hasNext && !allLevelsCompleted();
     renderResultModal({
       actionId: 'already-solved-action',
-      actionText: text.winAction(hasNext),
+      actionText: needsMap ? text.ui.winMapAction : text.winAction(hasNext),
       bodyText: text.ui.alreadySolvedBody,
       closeId: 'already-solved-close',
       documentRef,
@@ -421,6 +426,10 @@ export function createUiModals({
           if (app.setCurrentLevel(app.getNextLevelId())) {
             loadCurrentLevel();
           }
+          return;
+        }
+        if (needsMap) {
+          openLevelMap();
           return;
         }
         openRestartConfirmModal();
@@ -436,10 +445,12 @@ export function createUiModals({
 
   function showWin() {
     const hasNext = app.hasNextLevel();
-    const isFinalWin = !hasNext && app.state.completedLevelIds.includes(app.state.currentLevel.id);
+    const isFinalWin = !hasNext && allLevelsCompleted();
+    // Останній рівень пройдено, а якісь пропущені — ведемо на карту, а не «спочатку».
+    const needsMap = !hasNext && !isFinalWin;
     renderResultModal({
       actionId: 'mok',
-      actionText: text.winAction(hasNext),
+      actionText: needsMap ? text.ui.winMapAction : text.winAction(hasNext),
       bodyText: text.winBody(isFinalWin),
       closeActsAsAction: hasNext,
       closeId: 'win-close',
@@ -455,7 +466,7 @@ export function createUiModals({
           openRestartConfirmModal();
           return;
         }
-        app.engine.clearAll();
+        openLevelMap();
       },
       openModal(backdrop, options) {
         return openManagedModal(backdrop, options);

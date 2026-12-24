@@ -3,6 +3,30 @@
 // A single env object is shared across all frames — no cloning.
 // This means variable assignments always propagate correctly across IF/else bodies.
 
+// Every 10 expression nodes cost one extra budget step, so short expressions are free
+// while a huge one inside a loop cannot block the tab.
+const EXPRESSION_NODES_PER_STEP = 10;
+const BLOCK_FIELDS = new Set(['body', 'thenBody', 'elseBody', 'span']);
+const expressionCosts = new WeakMap();
+
+function countExpressionNodes(node) {
+    let count = 0;
+    for (const [key, value] of Object.entries(node)) {
+        if (BLOCK_FIELDS.has(key) || !value || typeof value !== 'object') continue;
+        count += (value.type ? 1 : 0) + countExpressionNodes(value);
+    }
+    return count;
+}
+
+function getExpressionCost(stmt) {
+    let cost = expressionCosts.get(stmt);
+    if (cost === undefined) {
+        cost = Math.floor(countExpressionNodes(stmt) / EXPRESSION_NODES_PER_STEP);
+        expressionCosts.set(stmt, cost);
+    }
+    return cost;
+}
+
 export function createAstRuntime({
     programAst,
     EnvironmentCtor,
@@ -33,10 +57,10 @@ export function createAstRuntime({
             && !(frame.type === 'repeat' && frame.remaining > 0));
     }
 
-    function consumeAstBudget() {
+    function consumeAstBudget(stmt) {
         if (maxAstSteps == null) return;
 
-        astStepCount++;
+        astStepCount += 1 + (stmt ? getExpressionCost(stmt) : 0);
         if (astStepCount > maxAstSteps) {
             throw new RavlykErrorCtor(maxAstStepsErrorKey || 'COMMAND_QUEUE_OVERFLOW');
         }
@@ -67,7 +91,7 @@ export function createAstRuntime({
             if (topFrame.index >= topFrame.stmts.length) {
                 if (topFrame.type === 'while') {
                     try {
-                        consumeAstBudget();
+                        consumeAstBudget(topFrame.conditionStmt);
                         if (evaluateCondition(topFrame.condition, topFrame.env)) {
                             topFrame.index = 0;
                             continue;
@@ -93,7 +117,7 @@ export function createAstRuntime({
             try {
                 // Count every statement (assignments, control-flow, primitives)
                 // so maxAstSteps covers total AST work, not just primitive output.
-                consumeAstBudget();
+                consumeAstBudget(stmt);
 
                 if (stmt.type === 'AssignmentStmt') {
                     const value = evalAstNumberExpression(stmt.expr, topFrame.env);

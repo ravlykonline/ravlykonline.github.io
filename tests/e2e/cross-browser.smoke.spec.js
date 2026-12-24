@@ -76,6 +76,9 @@ test.describe('Cross-browser smoke', () => {
     const pixelsBeforeInvalidCode = await countDrawnPixels(page);
     expect(pixelsBeforeInvalidCode).toBeGreaterThan(0);
 
+    // On narrow screens a run switches to the canvas tab.
+    const editorTab = page.locator('#workspace-editor-tab');
+    if (await editorTab.isVisible()) await editorTab.click();
     await page.fill('#code-editor', 'вперед');
     await page.locator('#run-btn').click();
     await expect.poll(() => countDrawnPixels(page)).toBe(pixelsBeforeInvalidCode);

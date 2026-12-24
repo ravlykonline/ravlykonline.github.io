@@ -108,6 +108,25 @@ runTest('lessons controller updates prev/next button state by current lesson', (
     assert.equal(lessonContents[0].nextBtn.attributes['data-target-lesson'], 'lesson3');
 });
 
+runTest('lessons controller shows lesson progress next to the navigation buttons', () => {
+    const progress = { textContent: '' };
+    updateLessonNavigationButtons({
+        lessonContents: [{ querySelector: (selector) => (selector === '.lesson-progress' ? progress : null) }],
+        lessonsOrder: ['lesson0', 'lesson1', 'lesson2'],
+        currentLessonId: 'lesson1',
+    });
+    assert.equal(progress.textContent, 'Урок 1 з 2');
+});
+
+runTest('lessons page wires copy and open-in-editor actions to its code examples', () => {
+    const script = fs.readFileSync('js/lessonsPage.js', 'utf8');
+    const html = fs.readFileSync('lessons.html', 'utf8');
+
+    assert.match(script, /initCodeExampleActions\(\{[^}]*'pre\.code-example'/);
+    assert.equal((html.match(/class="lesson-progress"/g) ?? []).length, 10);
+    assert.match(html, /<nav aria-label="Навігація уроками">\s*<div class="tabs-container" role="tablist"/);
+});
+
 runTest('production lessons page keeps lesson0 structure and manual deep links', () => {
     const html = fs.readFileSync('lessons.html', 'utf8');
     const tabMatches = html.match(/class="tab-button/g) ?? [];

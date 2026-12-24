@@ -54,4 +54,10 @@ runTest('release token guard stays quiet for test-only and docs-only changes', (
     assert.deepEqual(result.governed, []);
 });
 
+runTest('release token guard requires a game/sw.js bump with game asset changes', () => {
+    assert.equal(evaluateReleaseTokenContract(['game/js/main.js']).ok, false);
+    assert.equal(evaluateReleaseTokenContract(['game/js/main.js', 'game/sw.js']).ok, true);
+    assert.equal(evaluateReleaseTokenContract(['game/README.md', 'game/tests/test-game.js']).ok, true);
+});
+
 console.log('Release token guard tests completed.');

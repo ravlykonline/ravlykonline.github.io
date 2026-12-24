@@ -175,6 +175,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { once: true });
 
 
+    let workspace = null;
+    const showWorkspace = (target) => {
+        workspace?.show(target);
+        if (target === 'canvas') lifecycleController.resizeNow();
+    };
+
     const executionController = createExecutionController({
         interpreter,
         codeEditor,
@@ -212,6 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showStopConfirmModal,
             hideStopConfirmModal,
             updateCommandIndicator,
+            showWorkspace,
         },
     });
 
@@ -336,11 +343,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (toLessonsBtnMain) toLessonsBtnMain.addEventListener('click', () => navigationPrefetch.openInNewTab('lessons.html'));
 
     editorInputController.setupExampleBlocks();
+    // An example goes into the editor, so phones must show it.
+    exampleBlocks.forEach((block) => block.addEventListener('click', () => workspace?.show('editor')));
     editorInputController.setupEditorInputListeners();
 
     lifecycleController.initialize();
     fileActions.loadCodeFromUrlHash();
-    setupWorkspaceTabs(workspaceTabs, workspacePanels, lifecycleController.scheduleResize);
+    workspace = setupWorkspaceTabs(workspaceTabs, workspacePanels, lifecycleController.scheduleResize);
     navigationPrefetch.scheduleSecondaryPagesPrefetch();
 
     editorInputController.setupPlaceholderBehavior();

@@ -474,6 +474,7 @@
     height: 2.75rem;
   }
 
+  .btn-hint,
   .btn-style,
   .editor-tab,
   .btn-more {
@@ -526,5 +527,18 @@
   .lesson-nav-toggle {
     padding: 0 var(--space-2);
     font-size: 0.9375rem;
+  }
+}
+
+/* Вузький телефон: назва гри у два рядки, щоб у шапці вмістились «дім» і меню рівнів. */
+@media (max-width: 25rem) {
+  #hdr .logo {
+    font-size: var(--font-size-md);
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  #hdr .logo-snail {
+    display: none;
   }
 }

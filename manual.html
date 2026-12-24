@@ -13,15 +13,15 @@
     <meta name="author" content="Равлик" />
     <meta name="robots" content="index, follow" />
     <title>Посібник з мови програмування РАВЛИК 🐌 — Як програмувати та малювати кодом</title>
-    <!-- Static deployment release token: 2026-11-22-7 -->
+    <!-- Static deployment release token: 2026-12-24-3 -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
-    <link rel="manifest" href="site.webmanifest?v=2026-11-22-7" />
+    <link rel="manifest" href="site.webmanifest?v=2026-12-24-3" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="stylesheet" href="css/global.css?v=2026-11-22-7" />
-    <link rel="stylesheet" href="css/manual.css?v=2026-11-22-7" />
-    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-11-22-7" />
+    <link rel="stylesheet" href="css/global.css?v=2026-12-24-3" />
+    <link rel="stylesheet" href="css/manual.css?v=2026-12-24-3" />
+    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-12-24-3" />
     <meta property="og:type" content="article" />
     <meta property="og:locale" content="uk_UA" />
     <meta property="og:site_name" content="Мова програмування РАВЛИК" />
@@ -85,7 +85,7 @@
     <a class="skip-link" href="#main-content">Перейти до основного вмісту</a>
     <div class="page-wrapper">
         <header class="main-header">
-            <h1>Посібник з мови програмування РАВЛИК 🐌</h1>
+            <h1>Посібник з мови програмування РАВЛИК <span aria-hidden="true">🐌</span></h1>
         </header>
         <section class="manual-mode-strip" aria-label="Режим читання">
             <p class="manual-mode-strip-label">Показувати теми:</p>
@@ -162,7 +162,7 @@
                     <section class="manual-subsection manual-concept-subsection" aria-label="Пояснення, що таке РАВЛИК">
                     <div class="concept-box" role="region" aria-label="Пояснення, що таке РАВЛИК">
                         <div class="concept-image">
-                            <img src="assets/images/ravlyk.png" alt="Зображення Равлик" loading="lazy" />
+                            <img src="assets/images/ravlyk.png" alt="Зображення Равлика" loading="lazy" />
                         </div>
                         <div class="concept-text">
                             <p>РАВЛИК — це спеціальна мова програмування для дітей, у якій всі команди пишуться українською.</p>
@@ -800,8 +800,10 @@ n = n + 1
                         <p>Змінні не скидаються щокроку, тому їх можна змінювати під час гри:</p>
                         <pre class="example-code-manual">створити крок = 2
 грати (
-  якщо клавіша "вгору" ( вперед крок )
-  крок = крок + 1
+  якщо клавіша "вгору" (
+    вперед крок
+    крок = крок + 1
+  )
 )</pre>
                         <div class="tips-box" role="region" aria-labelledby="manual-game-mode-safety-title">
                             <h4 id="manual-game-mode-safety-title">Безпека:</h4>
@@ -953,7 +955,7 @@ n = n + 1
                         <h3 id="manual-embroidery-start-title">Спробуй секретний режим</h3>
                         <pre class="example-code-manual">фон кремовий
 вишиванка
-колір темно-червоний
+колір бордовий
 повторити 4 (
   вперед 100
   праворуч 90
@@ -996,7 +998,7 @@ n = n + 1
                             <li>Кнопка «Стоп» зупиняє виконання навіть під час очікування.</li>
                             <li>Всередині <code>грати (...)</code> команда не дозволена.</li>
                         </ul>
-                        <p>Англійські псевдоніми: <code>wait</code>, <code>пауза</code>.</p>
+                        <p>Замість <code>чекати</code> можна написати <code>пауза</code>. Англійський псевдонім: <code>wait</code>.</p>
                     </section>
                 </article>
 
@@ -1493,6 +1495,20 @@ n = n + 1
                             Команда <code>створити</code> вжита вдруге для тієї ж змінної.<br><strong>Як виправити:</strong>
                             Щоб змінити значення існуючої змінної, просто напиши <code>ІМ'Я = нове_значення</code> без
                             слова <code>створити</code>.</p> <!-- VARIABLE_ALREADY_DECLARED -->
+                        <p><code>Після "КОМАНДА" бракує числа. Допиши його.</code><br><strong>Значення:</strong>
+                            Команді потрібне число, а його немає.<br><strong>Як виправити:</strong> Напиши число після команди, наприклад <code>вперед 50</code>.</p> <!-- NUMBER_EXPECTED -->
+                        <p><code>На нуль ділити не можна. Перевір обчислення.</code><br><strong>Значення:</strong>
+                            У виразі вийшло ділення на нуль.<br><strong>Як виправити:</strong> Перевір, чим дільник дорівнює під час виконання, і зміни обчислення.</p> <!-- DIVISION_BY_ZERO -->
+                        <p><code>Вийшло занадто велике число. Зменш значення в обчисленні.</code><br><strong>Значення:</strong>
+                            Результат обчислення надто великий.<br><strong>Як виправити:</strong> Використай менші числа.</p> <!-- NUMBER_NOT_FINITE -->
+                        <p><code>Веселка — це колір лише для олівця. Для фону обери інший колір, наприклад блакитний.</code><br><strong>Значення:</strong>
+                            Фон не може бути веселкою.<br><strong>Як виправити:</strong> Напиши, наприклад, <code>фон блакитний</code>.</p> <!-- BACKGROUND_RAINBOW -->
+                        <p><code>У команді "НАЗВА" перед командами потрібна дужка "(".</code><br><strong>Значення:</strong>
+                            Блок команд не відкрито.<br><strong>Як виправити:</strong> Постав <code>(</code> перед командами блоку.</p> <!-- BLOCK_EXPECT_OPEN_PAREN -->
+                        <p><code>У команді "НАЗВА" бракує закриваючої дужки ")".</code><br><strong>Значення:</strong>
+                            Блок команд не закрито.<br><strong>Як виправити:</strong> Постав <code>)</code> після останньої команди блоку.</p> <!-- BLOCK_EXPECT_CLOSE_PAREN -->
+                        <p><code>Змінну "ІМ'Я" створено і в "якщо", і в "інакше".</code><br><strong>Значення:</strong>
+                            Одну змінну створено двічі в різних гілках.<br><strong>Як виправити:</strong> Створи її один раз перед <code>якщо</code>, а всередині лише змінюй.</p> <!-- VARIABLE_DECLARED_IN_BOTH_BRANCHES -->
                     </div>
                     </section>
                     <p>Уважно читай повідомлення про помилки, вони часто підказують, де саме проблема. Перевіряй
@@ -1537,9 +1553,9 @@ n = n + 1
                     <div class="tips-box" role="region" aria-labelledby="manual-limitations-animation-title">
                         <h4 id="manual-limitations-animation-title">Швидкість анімації:</h4>
                         <p>Равлик виконує команди не миттєво, а з невеликою затримкою, щоб ти міг бачити процес
-                            малювання. Ти можеш налаштувати швидкість анімації в розділі "Налаштування доступності"
-                            (кнопка <span class="ui-icon icon-universal-access" aria-hidden="true"></span>), якщо ця панель доступна на сторінці. Режим
-                            "Зменшення анімації" може прискорити виконання.</p>
+                            малювання. Окремого налаштування швидкості немає. Якщо хочеш бачити результат одразу, без анімації, відкрий
+                            «Налаштування доступності» (кругла кнопка з фігуркою людини на цій сторінці чи в редакторі) і увімкни
+                            «Зменшення анімації».</p>
                         <p>Якщо написати кілька команд <code>фон ...</code> підряд без пауз, під час анімації ти зазвичай побачиш лише останній фон. Це не помилка синтаксису, а особливість відображення.</p>
                     </div>
                     </section>
@@ -1788,9 +1804,9 @@ n = n + 1
 
         <nav class="bottom-navigation site-links-uniform" aria-label="Нижня навігація посібника">
             <a href="index.html" id="manual-back-to-editor-footer" class="btn btn-success"><span class="ui-icon icon-paint-brush"
-                    aria-hidden="true"></span>До Редактора</a>
+                    aria-hidden="true"></span>Редактор</a>
             <a href="lessons.html" id="manual-to-lessons-footer" class="btn btn-primary"><span
-                    class="ui-icon icon-graduation-cap" aria-hidden="true"></span>До Уроків</a>
+                    class="ui-icon icon-graduation-cap" aria-hidden="true"></span>Уроки</a>
             <a href="about.html" class="btn btn-info"><span class="ui-icon icon-info-circle" aria-hidden="true"></span>Про проєкт</a>
         </nav>
 
@@ -1859,10 +1875,10 @@ n = n + 1
 </div>
 <!-- END shared:accessibility-panel -->
 
-    <script type="module" src="js/accessibility.js?v=2026-11-22-7"></script>
+    <script type="module" src="js/accessibility.js?v=2026-12-24-3"></script>
     <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "46477cad50284d57abdf0b005192f4c0"}'></script><!-- End Cloudflare Web Analytics -->
-    <script type="module" src="js/registerServiceWorker.js?v=2026-11-22-7"></script>
-    <script type="module" src="js/manualPage.js?v=2026-11-22-7"></script>
+    <script type="module" src="js/registerServiceWorker.js?v=2026-12-24-3"></script>
+    <script type="module" src="js/manualPage.js?v=2026-12-24-3"></script>
 </body>
 
 </html>

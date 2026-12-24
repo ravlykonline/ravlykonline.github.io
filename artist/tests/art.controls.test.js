@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { blk, withIds } from '../js/core/blockTree.js';
 import { buildProgramCode } from '../js/core/codegen.js';
@@ -183,4 +184,11 @@ runTest('stars: evaluateGoal feeds the modal (3 for best, fewer for longer progr
     expected,
   });
   assert.equal(long.stars, 1);
+});
+
+runTest('shortcuts use the physical key, support Cmd and stay off during drag or modals', () => {
+  const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /\(ctrlKey \|\| metaKey\) && !isInput && !isModalOpen\(\) && !dragController\?\.isDragging\(\)/);
+  assert.match(main, /code === 'KeyZ'/);
+  assert.match(main, /code === 'KeyY'/);
 });

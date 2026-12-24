@@ -45,6 +45,9 @@
     --radius-control: 8px;
     --radius-panel: 10px;
     --shadow-card-soft: 0 2px 4px rgba(0, 0, 0, 0.05);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --dur-fast: 150ms;
+    --dur-modal: 220ms;
 }
 
 html.a11y-high-contrast {
@@ -123,8 +126,7 @@ header.main-header { /* Змінено для уникнення конфлік�
 
 header.main-header h1 {
     font-size: clamp(2rem, 5vw, 3rem); /* Адаптивний розмір */
-    margin-bottom: 5px;
-    white-space: nowrap;
+    margin-bottom: 4px;
 }
 
 header.main-header h2 {
@@ -163,7 +165,7 @@ footer.main-footer {
     font-size: 1rem;
     font-family: inherit;
     text-decoration: none;
-    transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
@@ -297,9 +299,11 @@ footer.main-footer {
 }
 
 
-.btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+@media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
 }
 
 a.btn,
@@ -310,7 +314,7 @@ a.btn:active {
 }
 
 .btn:active {
-    transform: translateY(0px) scale(0.98);
+    transform: scale(0.97);
     box-shadow: 0 1px 2px rgba(0,0,0,0.1);
 }
 
@@ -385,9 +389,8 @@ a.btn:active {
 
 .site-links-uniform .btn {
     min-height: 52px;
-    padding: 12px 22px;
+    padding: 12px 24px;
     font-size: 1rem;
-    white-space: nowrap;
 }
 
 .footer-site-nav {
@@ -487,6 +490,16 @@ a.btn:active {
 /* --- Headings --- */
 h1, h2, h3, h4, h5, h6 {
     color: #4b0082; /* Фіолетовий за замовчуванням для заголовків */
+    overflow-wrap: anywhere;
+}
+
+h1, h2, h3 {
+    text-wrap: balance;
+}
+
+p, li {
+    text-wrap: pretty;
+    overflow-wrap: break-word;
 }
 
 /* --- Links --- */
@@ -496,7 +509,7 @@ a:not(.btn) {
     transition: color 0.2s;
 }
 a:not(.btn):hover {
-    color: #ff6347;
+    color: #c63d24;
     text-decoration: underline;
 }
 
@@ -693,7 +706,7 @@ body #global-message-display .message-close-btn-global {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    transition: all 0.2s ease !important;
+    transition: background-color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out) !important;
     padding: 0 !important;
     margin: 0 !important;
     opacity: 0.7 !important;
@@ -769,12 +782,12 @@ html.a11y-high-contrast body #global-message-display .message-close-btn-global:h
     padding: 15px;
     opacity: 0; /* Для анімації появи */
     visibility: hidden;
-    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+    transition: opacity var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast);
 }
 .modal-overlay:not(.hidden) {
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.3s ease;
+    transition: opacity var(--dur-modal) var(--ease-out);
 }
 
 .modal-content {
@@ -787,7 +800,7 @@ html.a11y-high-contrast body #global-message-display .message-close-btn-global:h
     box-shadow: 0 8px 30px rgba(0,0,0,0.2);
     text-align: left;
     transform: scale(0.95); /* Для анімації появи */
-    transition: transform 0.3s ease;
+    transition: transform var(--dur-modal) var(--ease-out);
 }
 .modal-overlay:not(.hidden) .modal-content {
     transform: scale(1);
@@ -887,5 +900,149 @@ html.a11y-high-contrast body #global-message-display .message-close-btn-global:h
 
     .footer-site-nav .btn {
         min-width: 0;
+    }
+}
+
+/* --- Дії над прикладами коду (посібник і уроки) --- */
+.manual-code-block {
+    position: relative;
+    margin: 24px auto;
+    width: min(100%, 560px);
+    max-width: 100%;
+    min-width: 0;
+}
+
+.manual-code-block > pre.example-code-manual,
+.manual-code-block > pre.code-example {
+    margin: 0;
+    padding-top: 64px;
+    width: 100%;
+}
+
+.manual-code-toolbar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    z-index: 1;
+}
+
+.manual-code-label {
+    margin-right: auto;
+    font-size: 0.875rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #a93226;
+}
+
+.manual-code-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 999px;
+    border: 1px solid #cfc8ee;
+    background: #fff;
+    color: #352d66;
+    font-family: inherit;
+    font-weight: 700;
+    box-shadow: var(--shadow-card-soft);
+    transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+a.manual-code-action,
+a.manual-code-action:hover {
+    color: #352d66;
+    text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .manual-code-action:hover {
+        background: #ede9f9;
+    }
+}
+
+.manual-code-action:focus-visible {
+    background: #ede9f9;
+}
+
+.manual-code-action:active {
+    transform: scale(0.97);
+}
+
+.manual-code-copy {
+    min-width: 44px;
+    padding: 0 12px;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.manual-code-copy-label {
+    display: none;
+    font-size: 0.875rem;
+    line-height: 1;
+}
+
+.manual-code-copy.is-copied {
+    color: #1b5e20;
+}
+
+.manual-code-copy.is-copied .manual-code-copy-label {
+    display: inline;
+}
+
+.manual-code-editor {
+    padding: 0 12px;
+    font-size: 0.92rem;
+    text-align: center;
+    line-height: 1.2;
+}
+
+@media (max-width: 767px) {
+    .manual-code-block {
+        width: 100%;
+    }
+
+    .manual-code-editor {
+        font-size: 0.875rem;
+    }
+}
+
+.a11y-high-contrast .manual-code-action {
+    background: var(--color-high-contrast-bg) !important;
+    color: var(--color-high-contrast-text) !important;
+    border-color: var(--color-high-contrast-text) !important;
+}
+
+.a11y-high-contrast .manual-code-label {
+    color: var(--color-high-contrast-accent);
+}
+
+/* Без скриптів перемикач доступності не працює, тож поважаємо системне налаштування.
+   Зі скриптами це робить js/accessibility.js, і явний вибір користувача лишається головним. */
+@media (prefers-reduced-motion: reduce) and (scripting: none) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* Вузькі телефони: жодної горизонтальної прокрутки сторінки. */
+@media (max-width: 480px) {
+    body {
+        padding-inline: 8px;
+    }
+
+    .site-links-uniform .btn,
+    .footer-site-nav .btn {
+        max-width: 100%;
     }
 }

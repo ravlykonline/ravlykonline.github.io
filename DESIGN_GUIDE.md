@@ -91,8 +91,8 @@ These are the closest thing to project-wide design tokens today.
 From `css/global.css`:
 - primary: `#6a5acd`
 - primary hover: `#5849a9`
-- success: `#32cd32`
-- success hover: `#28a428`
+- success: `#237a23`
+- success hover: `#1b601b`
 - warning: `#ffb300`
 - warning hover: `#e6a100`
 - danger: `#c0392b`
@@ -205,10 +205,9 @@ Rule:
 
 ## 7. Spacing
 
-Canonical spacing rhythm from current pages:
-- small internal spacing: `8px`
-- standard gap/padding: `10px`, `12px`, `15px`
-- section spacing: `20px`, `25px`, `30px`
+Spacing scale for new and changed rules: `4px`, `8px`, `12px`, `16px`, `24px`, `32px`, `48px`.
+Inside a group use less space than between groups. Older rules still use `10px`, `15px`, `25px`;
+move them to the scale when you touch them.
 
 Manual tokens already reflect this:
 - panel padding: `20px`
@@ -217,7 +216,7 @@ Manual tokens already reflect this:
 - section margin bottom: `30px`
 
 Rule:
-- Prefer these increments instead of inventing arbitrary values like `13px`, `17px`, `23px`.
+- Use the scale instead of arbitrary values like `13px`, `17px`, `23px`.
 
 ## 8. Component patterns to reuse
 
@@ -335,6 +334,24 @@ When creating or editing UI:
 6. Add high-contrast compatibility for any non-trivial new component.
 7. Preserve visible keyboard focus.
 8. Avoid inline styles unless content-specific color demonstration requires them.
+
+### 10.1 Focus, hover, motion
+
+- Keyboard focus is always visible. Never write `outline: none` without a replacement ring.
+- Hover effects go inside `@media (hover: hover) and (pointer: fine)`; every control also has `:active` (`scale(0.97)`).
+- Animate only `transform`, `opacity` and colours; no `transition: all`. Use `--ease-out`, `--dur-fast`, `--dur-modal` from `global.css`.
+- Respect both the accessibility switch and the system reduced-motion setting; an explicit user choice wins.
+- Touch targets: aim for `44px`.
+
+### 10.2 Contrast, type, text
+
+- Normal text 4.5:1; large text and control borders 3:1. Heading tomato for text is `#c63d24` (`#ff6347` is decoration only).
+- Body text on phones is at least `16px` in lessons; small UI labels at least `0.875rem`.
+- One action has one name everywhere; buttons use a verb, navigation links use the page name («Уроки», not «До Уроків»).
+- Dialog titles name the action («Зупинити програму?»); the safe button comes first.
+- Keep emoji for the snail in `h1` and rare rewards; decorative emoji are `aria-hidden`.
+- Every code example offers «Скопіювати» and «Відкрити в редакторі» (`js/modules/codeExampleActions.js`).
+- No root page scrolls horizontally at `320px`.
 
 ## 11. What not to do
 

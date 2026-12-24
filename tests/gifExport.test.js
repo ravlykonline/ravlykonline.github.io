@@ -37,14 +37,14 @@ runTest('gif export scales a tall canvas by its longest side and fixes dimension
     const canvas = { width: 80, height: 640 };
     const capture = createGifCapture({ canvas });
     capture.start();
-    assert.deepEqual(capture.getDimensions(), { w: 40, h: 320 });
-    capture.captureFrame(101);
+    assert.deepEqual(capture.getDimensions(), { w: 30, h: 240 });
+    capture.captureFrame(201);
     canvas.width = 1000;
     canvas.height = 100;
-    capture.captureFrame(101);
+    capture.captureFrame(201);
     capture.stop();
-    assert.deepEqual(capture.getDimensions(), { w: 40, h: 320 });
-    assert.ok(capture.getFrames().every((frame) => frame.pixels.length === 40 * 320 * 4));
+    assert.deepEqual(capture.getDimensions(), { w: 30, h: 240 });
+    assert.ok(capture.getFrames().every((frame) => frame.pixels.length === 30 * 240 * 4));
     restore();
 });
 
@@ -56,7 +56,7 @@ runTest('gif export reports the frame limit once and stop is idempotent', () => 
         onLimit: (reason) => limits.push(reason),
     });
     capture.start();
-    for (let index = 0; index < MAX_GIF_FRAMES + 5; index++) capture.captureFrame(101);
+    for (let index = 0; index < MAX_GIF_FRAMES + 5; index++) capture.captureFrame(201);
     capture.stop();
     const delays = capture.getFrames().map((frame) => frame.delay);
     capture.stop();
@@ -74,11 +74,11 @@ runTest('gif export keeps retained RGBA buffers within the 24 MiB raw-pixel budg
         onLimit: (reason) => limits.push(reason),
     });
     capture.start();
-    for (let index = 0; index < MAX_GIF_FRAMES; index++) capture.captureFrame(101);
+    for (let index = 0; index < MAX_GIF_FRAMES; index++) capture.captureFrame(201);
     capture.stop();
     assert.ok(capture.getRawBytes() <= MAX_GIF_RAW_BYTES);
     assert.deepEqual(limits, ['pixels']);
-    assert.equal(capture.getFrames().length, Math.floor(MAX_GIF_RAW_BYTES / (320 * 320 * 4)));
+    assert.equal(capture.getFrames().length, Math.floor(MAX_GIF_RAW_BYTES / (240 * 240 * 4)));
     capture.releaseFrames();
     assert.equal(capture.getRawBytes(), 0);
     assert.equal(capture.getFrames().length, 0);

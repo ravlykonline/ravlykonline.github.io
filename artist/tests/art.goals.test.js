@@ -353,3 +353,17 @@ runTest('color table has 9 unique named colors with hex values', () => {
   assert.equal(new Set(COLORS.map((c) => c.name)).size, 9);
   for (const { hex } of COLORS) assert.match(hex, /^#[0-9A-F]{6}$/);
 });
+
+runTest('required loop: only loops with n >= 2 and a non-empty body count', () => {
+  const level = L(6);
+  const steps = () => [blk('step'), blk('step'), blk('step'), blk('step')];
+  for (const workspace of [
+    [blk('repeat', 1, steps())],
+    [...steps(), blk('repeat', 4, [])],
+    [...steps(), blk('repeat', 0, [blk('step')])],
+    [...steps(), blk('repeat', 3, [blk('repeat', 3, [])])],
+  ]) {
+    assert.equal(play(level, workspace).reason, 'requireBlocks');
+  }
+  assert.equal(play(level, [blk('repeat', 4, [blk('step')])]).ok, true);
+});

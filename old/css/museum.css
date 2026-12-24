@@ -1,0 +1,17 @@
+/* Позначка музейного експоната: перша версія РАВЛИКа. */
+.museum-notice {
+    margin: 0 auto 10px;
+    padding: 6px 14px;
+    max-width: 900px;
+    border: 1px solid #c9b98a;
+    border-radius: 8px;
+    background: #fdf6e3;
+    color: #4a3f1f;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.museum-notice a {
+    color: #1f4e8c;
+    text-decoration: underline;
+}

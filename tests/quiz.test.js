@@ -43,4 +43,12 @@ runTest('coordinate syntax question has exactly one parser-valid answer', () => 
     );
 });
 
+runTest('square side question offers exactly one forward or backward move', () => {
+    const question = QUIZ_BANK.basic.find(({ q }) => q.startsWith('Для квадрата зі стороною 50'));
+    assert.ok(question, 'square question should exist');
+
+    const moves = question.options.filter((code) => /^(вперед|назад) 50$/.test(code));
+    assert.deepEqual(moves, [question.options[question.answer]]);
+});
+
 console.log('Quiz tests completed.');

@@ -1,4 +1,4 @@
-import { MIN_WAIT_SECONDS, MAX_WAIT_SECONDS } from './constants.js';
+import { COLOR_MAP, MIN_WAIT_SECONDS, MAX_WAIT_SECONDS } from './constants.js';
 
 export function handlePrimitiveAstStatement({
     stmt,
@@ -48,6 +48,12 @@ export function handlePrimitiveAstStatement({
             throw createError('UNKNOWN_COLOR', String(colorArg && colorArg.value ? colorArg.value : ''));
         }
         return colorArg.value;
+    };
+
+    const assertKnownColor = (colorName) => {
+        const key = String(colorName || '').toLowerCase();
+        if (!Object.hasOwn(COLOR_MAP, key)) throw createError('UNKNOWN_COLOR', colorName);
+        return key;
     };
 
     const resolveMoveDistance = (distanceArg, direction) => {
@@ -119,6 +125,7 @@ export function handlePrimitiveAstStatement({
 
     if (stmt.type === 'ColorStmt') {
         const colorName = resolveColorArg(stmt.colorArg, pickRandomColorName);
+        assertKnownColor(colorName);
         if (mode === 'queue') {
             outputQueue.push({ type: 'COLOR', value: colorName, original: 'колір' });
         } else {
@@ -129,6 +136,7 @@ export function handlePrimitiveAstStatement({
 
     if (stmt.type === 'BackgroundStmt') {
         const colorName = resolveColorArg(stmt.colorArg, pickRandomBackgroundColorName);
+        if (COLOR_MAP[assertKnownColor(colorName)] === 'RAINBOW') throw createError('BACKGROUND_RAINBOW');
         if (mode === 'queue') {
             outputQueue.push({ type: 'BACKGROUND', value: colorName, original: 'фон' });
         } else {

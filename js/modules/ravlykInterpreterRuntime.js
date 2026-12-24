@@ -13,8 +13,9 @@ import {
     RAVLYK_INITIAL_ANGLE,
 } from './constants.js';
 import { RavlykError } from './ravlykParser.js';
+import { attachAstErrorLocation } from './interpreterAstEval.js';
 import { Environment } from './environment.js';
-import { evaluateAstCondition } from './interpreterConditions.js';
+import { evaluateAstCondition, normalizeConditionKey } from './interpreterConditions.js';
 import { startGameLoopRuntime } from './interpreterGameLoop.js';
 import { createGameAstRunner } from './interpreterGameAstRunner.js';
 import { executeInterpreterCommand } from './interpreterCommandExecutor.js';
@@ -39,53 +40,59 @@ import { applyBackgroundLayer } from './backgroundLayer.js';
 import { runAstAnimationRuntime } from './interpreterAstAnimationRuntime.js';
 
 export function handlePrimitiveAstStatementRuntime(runtime, stmt, env, mode, outputQueue = null) {
-    const result = handlePrimitiveAstStatement({
-        stmt,
-        env,
-        mode,
-        outputQueue,
-        state: runtime.state,
-        evalAstNumberExpression: (expr, envRef) => runtime.evalAstNumberExpression(expr, envRef),
-        createError: (messageKey, ...params) => new RavlykError(messageKey, ...params),
-        performMove: (distance) => performMove({
-            distance,
+    let result;
+    try {
+        result = handlePrimitiveAstStatement({
+            stmt,
+            env,
+            mode,
+            outputQueue,
             state: runtime.state,
-            ctx: runtime.ctx,
-            clampToCanvasBounds: (x, y) => runtime.clampToCanvasBounds(x, y),
-            applyContextSettings: () => runtime.applyContextSettings(),
-        }),
-        performTurn: (angle) => performTurn({ angle, state: runtime.state }),
-        setColor: (colorName) => runtime.setColor(colorName),
-        setBackgroundColor: (colorName) => runtime.setBackgroundColor(colorName),
-        setThickness: (thickness) => {
-            runtime.state.penSize = thickness;
-            runtime.applyContextSettings();
-        },
-        pickRandomColorName: () => runtime.randomResolver.pickRandomColorName(),
-        pickRandomBackgroundColorName: () => runtime.randomResolver.pickRandomBackgroundColorName(),
-        pickSafeRandomDistance: (direction) => runtime.randomResolver.pickSafeRandomDistance({
-            canvasWidth: runtime.canvas.width,
-            canvasHeight: runtime.canvas.height,
-            x: runtime.state.x,
-            y: runtime.state.y,
-            angle: runtime.state.angle,
-            direction,
-        }),
-        pickSafeRandomPoint: () => {
-            const point = runtime.randomResolver.pickSafeRandomPoint({
+            evalAstNumberExpression: (expr, envRef) => runtime.evalAstNumberExpression(expr, envRef),
+            createError: (messageKey, ...params) => new RavlykError(messageKey, ...params),
+            performMove: (distance) => performMove({
+                distance,
+                state: runtime.state,
+                ctx: runtime.ctx,
+                clampToCanvasBounds: (x, y) => runtime.clampToCanvasBounds(x, y),
+                applyContextSettings: () => runtime.applyContextSettings(),
+            }),
+            performTurn: (angle) => performTurn({ angle, state: runtime.state }),
+            setColor: (colorName) => runtime.setColor(colorName),
+            setBackgroundColor: (colorName) => runtime.setBackgroundColor(colorName),
+            setThickness: (thickness) => {
+                runtime.state.penSize = thickness;
+                runtime.applyContextSettings();
+            },
+            pickRandomColorName: () => runtime.randomResolver.pickRandomColorName(),
+            pickRandomBackgroundColorName: () => runtime.randomResolver.pickRandomBackgroundColorName(),
+            pickSafeRandomDistance: (direction) => runtime.randomResolver.pickSafeRandomDistance({
                 canvasWidth: runtime.canvas.width,
                 canvasHeight: runtime.canvas.height,
-            });
-            return {
-                x: point.logicalX,
-                y: point.logicalY,
-            };
-        },
-        performGoto: (x, y) => runtime.performGoto(x, y),
-        performHome: () => runtime.performHome(),
-        clearToDefaultSheet: () => runtime.clearToDefaultSheet(),
-        setEmbroideryMode: (on) => setEmbroideryModeRuntime(runtime, on),
-    });
+                x: runtime.state.x,
+                y: runtime.state.y,
+                angle: runtime.state.angle,
+                direction,
+            }),
+            pickSafeRandomPoint: () => {
+                const point = runtime.randomResolver.pickSafeRandomPoint({
+                    canvasWidth: runtime.canvas.width,
+                    canvasHeight: runtime.canvas.height,
+                });
+                return {
+                    x: point.logicalX,
+                    y: point.logicalY,
+                };
+            },
+            performGoto: (x, y) => runtime.performGoto(x, y),
+            performHome: () => runtime.performHome(),
+            clearToDefaultSheet: () => runtime.clearToDefaultSheet(),
+            setEmbroideryMode: (on) => setEmbroideryModeRuntime(runtime, on),
+        });
+    } catch (error) {
+        attachAstErrorLocation(error, stmt);
+        throw error;
+    }
     if (mode === 'immediate') runtime.notifyPrimitiveCompleted?.(stmt);
     return result;
 }
@@ -95,6 +102,13 @@ export function validateGameProgramContractRuntime(programAst) {
         createError: (messageKey) => new RavlykError(messageKey),
         hasGameStatementFn: hasGameStatement,
     });
+}
+
+function collectConditionKeys(node, keys = new Set()) {
+    if (!node || typeof node !== 'object') return keys;
+    if (node.type === 'KeyCondition') keys.add(normalizeConditionKey(node.key));
+    Object.values(node).forEach((child) => collectConditionKeys(child, keys));
+    return keys;
 }
 
 export function executeGameProgramRuntime(runtime, programAst) {
@@ -116,6 +130,7 @@ export function executeGameProgramRuntime(runtime, programAst) {
         attachAstErrorLocation: (error, stmt) => runtime.attachAstErrorLocation(error, stmt),
     });
 
+    runtime.gameKeys = collectConditionKeys(programAst);
     runtime.commandIndicatorUpdater("грати (...)", 0);
     runtime.updateRavlykVisualState(true);
 
@@ -228,7 +243,6 @@ export function runAstAnimationWithRuntime(runtime, programAst) {
                 clearToDefaultSheet: () => runtime.clearToDefaultSheet(),
                 setEmbroideryMode: (on) => setEmbroideryModeRuntime(runtime, on),
                 resetStuckState: () => {
-                    runtime.state.isStuck = false;
                     runtime.boundaryWarningShown = false;
                 },
                 state: runtime.state,
@@ -405,7 +419,6 @@ export function performHomeRuntime(runtime) {
     runtime.state.x = (runtime.canvas.width / 2) + GRID_ALIGN_OFFSET_X;
     runtime.state.y = (runtime.canvas.height / 2) + GRID_ALIGN_OFFSET_Y;
     runtime.state.angle = RAVLYK_INITIAL_ANGLE;
-    runtime.state.isStuck = false;
     runtime.boundaryWarningShown = false;
 }
 

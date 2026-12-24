@@ -31,7 +31,6 @@
 - Навчальні зображення та `resources/Pre_CodingActivity_Ravlyk_UA.pdf`
 - Документація: `README.md`, `TECHNICAL_GUIDE.md`, `DESIGN_GUIDE.md`, `ARCHITECTURE.md`, `LANGUAGE_SPEC.md`, `SECURITY.md`, `TESTING.md`, `CONTRIBUTING.md`, `RELEASE_CHECKLIST.md`, `ACCESSIBILITY_CHECKLIST.md`, `BRAND_POLICY.md`, `LICENSE`, `LICENSE-CONTENT.md`
 - Окремі незалежні публічні підпроєкти: `artist/`, `game/`, `go/` — мають власну інфраструктуру і не є частиною основного редактора РАВЛИКА
-- `maisternia/` — експериментальна гра в розробці, не входить до production-артефакту
 - `old/` — публічний музей попередньої версії; backup-копії з нього не деплояться
 - Cloudflare Pages отримує тільки allowlist-артефакт зі `scripts/build-pages-artifact.mjs`; tests, logs, документація розробника й експерименти не публікуються
 
@@ -214,7 +213,7 @@ UI спочатку викликає `prepareProgram()` і лише після �
 
 ### 7.6. Межі GIF export
 
-GIF-запис використовує спільний execution lifecycle, але не підтримує нескінченний game mode. Захоплення фіксує розмір на старті, масштабує найдовшу сторону до максимум 320 px і обмежене 120 кадрами та 24 MiB сирих RGBA-буферів. Для кадру 320×320 потрібно 409600 bytes, тому byte budget дозволяє максимум 61 такий кадр. Це бюджет retained frame buffers, а не гарантія повного heap процесу. Кодування відбувається лише у Worker; cancel/error/timeout завершують сесію й звільняють буфери.
+GIF-запис використовує спільний execution lifecycle, але не підтримує нескінченний game mode. Захоплення фіксує розмір на старті, масштабує найдовшу сторону до максимум 240 px, пише 5 кадрів на секунду (до 20 с) і обмежене 120 кадрами та 24 MiB сирих RGBA-буферів. Кадр 240×240 займає 230400 bytes, тому 20 с запису вміщуються в byte budget. Це бюджет retained frame buffers, а не гарантія повного heap процесу. Кодування відбувається лише у Worker; cancel/error/timeout завершують сесію й звільняють буфери.
 
 ### 7.7. Свіжість неверсійних ES-модулів
 

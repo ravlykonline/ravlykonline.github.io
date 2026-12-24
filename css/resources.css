@@ -40,7 +40,7 @@
 }
 
 .resource-section h2 {
-    color: #ff6347;
+    color: #c63d24;
     font-size: clamp(1.5rem, 4.5vw, 2rem);
     margin-bottom: 18px;
     border-bottom: 2px dashed #ff6347;

@@ -87,10 +87,10 @@ const publicFooterAboutNavFiles = [
 ];
 
 const expectedSiteLinks = {
-    editor: '<a href="index.html" class="btn btn-success"><span class="ui-icon icon-paint-brush" aria-hidden="true"></span>До Редактора</a>',
-    lessons: '<a href="lessons.html" class="btn btn-primary"><span class="ui-icon icon-graduation-cap" aria-hidden="true"></span>До Уроків</a>',
-    manual: '<a href="manual.html" class="btn btn-primary"><span class="ui-icon icon-book-open" aria-hidden="true"></span>До Посібника</a>',
-    resources: '<a href="resources.html" class="btn btn-primary"><span class="ui-icon icon-puzzle-piece" aria-hidden="true"></span>До Ресурсів</a>',
+    editor: '<a href="index.html" class="btn btn-success"><span class="ui-icon icon-paint-brush" aria-hidden="true"></span>Редактор</a>',
+    lessons: '<a href="lessons.html" class="btn btn-primary"><span class="ui-icon icon-graduation-cap" aria-hidden="true"></span>Уроки</a>',
+    manual: '<a href="manual.html" class="btn btn-primary"><span class="ui-icon icon-book-open" aria-hidden="true"></span>Посібник</a>',
+    resources: '<a href="resources.html" class="btn btn-primary"><span class="ui-icon icon-puzzle-piece" aria-hidden="true"></span>Ресурси</a>',
     about: '<a href="about.html" class="btn btn-info"><span class="ui-icon icon-info-circle" aria-hidden="true"></span>Про проєкт</a>',
 };
 
@@ -209,11 +209,11 @@ runTest('index page keeps key Ukrainian UI strings intact', () => {
     const indexHtml = fs.readFileSync('index.html', 'utf8');
     const requiredSnippets = [
         '<meta charset="UTF-8" />',
-        '🐌 Малюй з Равликом! 🐌',
+        'Малюй з Равликом!',
         'Файли',
         'Крок',
         'Поділитися',
-        'Свайпни вліво або вправо, щоб побачити більше прикладів →',
+        'Гортай, щоб побачити інші приклади →',
     ];
     requiredSnippets.forEach((snippet) => {
         assert.equal(indexHtml.includes(snippet), true, `Missing snippet: ${snippet}`);
@@ -367,7 +367,7 @@ runTest('canonical metadata and sitemap use final extensionless production URLs'
     assert.equal(sitemapXml.includes('/zen'), false, 'noindex zen mode must stay out of sitemap.xml');
     assert.equal(sitemapXml.includes('/game'), false, 'game must stay out until it is index-ready');
     assert.equal(sitemapXml.includes('/go'), false, 'go must stay out until it is index-ready');
-    assert.equal(sitemapXml.includes('/artist'), false, 'artist must stay out until it is index-ready');
+    assert.equal(sitemapXml.includes('<loc>https://ravlyk.org/artist/</loc>'), true, 'published artist game should be listed');
 });
 
 runTest('public pages and client scripts do not hardcode the temporary /v4beta path', () => {

@@ -307,7 +307,7 @@ runTest('interpreter primitive-statement helper handles thickness statement in q
 });
 
 runTest('interpreter animation helper handles pen/move/turn completion paths', () => {
-    const state = { scale: 1, isStuck: false, isPenDown: true };
+    const state = { scale: 1, isPenDown: true };
     const penCmd = {};
     const penDone = animatePen({
         commandObject: penCmd,
@@ -336,7 +336,6 @@ runTest('interpreter animation helper handles pen/move/turn completion paths', (
         outOfBoundsMessage: 'out',
     });
     assert.equal(moveDone, true);
-    assert.equal(state.isStuck, true);
     assert.equal(notifyCalls, 0);
 
     const turnCmd = {};
@@ -574,7 +573,7 @@ runTest('interpreter lifecycle cleanup helper is idempotent and clears runtime s
     assert.equal(runtime.gameLoopTimerId, null);
     assert.deepEqual(cancelledFrames, [42]);
     assert.deepEqual(clearedTimers, [99]);
-    assert.deepEqual(removedEvents, ['keydown', 'keyup']);
+    assert.deepEqual(removedEvents, ['keydown', 'keyup', 'blur']);
     assert.equal(runtime.shouldStop, true);
     assert.equal(runtime.isPaused, false);
     assert.equal(runtime.isExecuting, false);
@@ -591,7 +590,7 @@ runTest('interpreter lifecycle cleanup helper is idempotent and clears runtime s
     assert.equal(secondRun, false);
     assert.deepEqual(cancelledFrames, [42]);
     assert.deepEqual(clearedTimers, [99]);
-    assert.deepEqual(removedEvents, ['keydown', 'keyup']);
+    assert.deepEqual(removedEvents, ['keydown', 'keyup', 'blur']);
 });
 
 runTest('interpreter runtime-state helper handles stop/pause/resume/status contracts', () => {
@@ -709,7 +708,7 @@ runTest('gif capture defers transient background frames and keeps the settled co
 
     assert.equal(capture.getFrames().length, 1);
     capture.getFrames().forEach((frame) => assert.equal(frame.pixels[0], 20));
-    assert.equal(capture.getFrames()[0].delay, 490);
+    assert.equal(capture.getFrames()[0].delay, 500);
 
     global.document = previousDocument;
 });
@@ -752,8 +751,8 @@ runTest('gif capture periodically records a background-only animation', () => {
     capture.stop();
 
     const animationFrames = capture.getFrames();
-    assert.ok(animationFrames.length >= 10 && animationFrames.length <= 20);
-    assert.ok(new Set(animationFrames.map((frame) => frame.pixels[0])).size >= 10);
+    assert.ok(animationFrames.length >= 5 && animationFrames.length <= 10);
+    assert.ok(new Set(animationFrames.map((frame) => frame.pixels[0])).size >= 5);
 
     global.document = previousDocument;
 });
@@ -1051,23 +1050,18 @@ runTest('performHomeRuntime returns to start position and initial heading withou
             isPenDown: false,
             color: '#ff0000',
             isVisible: false,
-            isStuck: true,
         },
         boundaryWarningShown: true,
     };
-
     performHomeRuntime(runtime);
-
     assert.equal(runtime.state.x, 200 + GRID_ALIGN_OFFSET_X);
     assert.equal(runtime.state.y, 150 + GRID_ALIGN_OFFSET_Y);
     assert.equal(runtime.state.angle, RAVLYK_INITIAL_ANGLE);
     assert.equal(runtime.state.isPenDown, false);
     assert.equal(runtime.state.color, '#ff0000');
     assert.equal(runtime.state.isVisible, false);
-    assert.equal(runtime.state.isStuck, false);
     assert.equal(runtime.boundaryWarningShown, false);
 });
-
 runTest('clearToDefaultSheetRuntime makes the ravlyk visible again', () => {
     const runtime = {
         state: {

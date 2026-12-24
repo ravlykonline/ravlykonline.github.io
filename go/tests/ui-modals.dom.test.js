@@ -390,3 +390,16 @@ test('openLevelMap changes level and reloads UI without intro', async () => {
   assert.equal(harness.calls.loadCurrentLevel[0], undefined);
   assert.equal(harness.document.body.querySelector('#map-close'), null);
 });
+
+test('winning the last level with skipped levels opens the map, not the final screen', async () => {
+  const harness = await createModalHarness({
+    currentLevel: { id: 3, name: 'three' },
+    completedLevelIds: [3]
+  });
+
+  harness.modalApi.showWin();
+  harness.document.body.querySelector('#mok').click();
+
+  assert.ok(harness.document.body.querySelector('#map-close'));
+  assert.equal(harness.document.body.querySelector('#restart-confirm'), null);
+});

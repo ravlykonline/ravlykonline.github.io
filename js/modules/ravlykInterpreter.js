@@ -79,7 +79,6 @@ export class RavlykInterpreter {
             penSize: DEFAULT_PEN_SIZE,
             isRainbow: false,
             rainbowHue: 0,
-            isStuck: false,
             isEmbroidery: false,
             isVisible: true,
             scale: 1.0 // Animation scale factor
@@ -108,12 +107,18 @@ export class RavlykInterpreter {
         this.parser = new RavlykParser();
         this.pressedKeys = new Set();
         this.scrollControlKeys = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "spacebar", "pageup", "pagedown", "home", "end"]);
+        this.gameKeys = new Set();
+        this.onBlur = () => this.pressedKeys.clear();
+        this.onVisibilityChange = () => this.pressedKeys.clear();
         this.onKeyDown = (event) => {
             if (!event || typeof event.key !== "string") return;
             const key = event.key.toLowerCase();
             this.pressedKeys.add(key);
             const isGameLoopActive = this.gameLoopTimerId !== null;
             if (isGameLoopActive && this.scrollControlKeys.has(key) && event.cancelable) {
+                // A focused button keeps Space/Home/End, unless the game itself uses that key.
+                const onControl = event.target?.closest?.('button, a[href], summary, [role="button"], [role="tab"]');
+                if (onControl && [' ', 'spacebar', 'home', 'end'].includes(key) && !this.gameKeys.has(key)) return;
                 event.preventDefault();
             }
         };
@@ -124,6 +129,10 @@ export class RavlykInterpreter {
         if (typeof window !== "undefined" && window.addEventListener) {
             window.addEventListener("keydown", this.onKeyDown);
             window.addEventListener("keyup", this.onKeyUp);
+            window.addEventListener("blur", this.onBlur);
+        }
+        if (typeof document !== "undefined" && document.addEventListener) {
+            document.addEventListener("visibilitychange", this.onVisibilityChange);
         }
 
         this.reset();
@@ -139,7 +148,6 @@ export class RavlykInterpreter {
         this.state.penSize = DEFAULT_PEN_SIZE;
         this.state.isRainbow = false;
         this.state.rainbowHue = 0;
-        this.state.isStuck = false;
         this.state.isEmbroidery = false;
         this.state.isVisible = true;
         this.state.scale = 1.0;

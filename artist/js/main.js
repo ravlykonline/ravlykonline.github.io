@@ -9,9 +9,9 @@ import { createLessonMenu } from './ui/lessonMenu.js';
 import { createMoreMenu } from './ui/moreMenu.js';
 import { createPopupToggle } from './ui/popupToggle.js';
 import { createTurtleForLesson } from './domain/turtle.js';
-import { appState, markLessonDone, resetRuntimeState, setActiveBlock, setLesson, setRunning, setSpeed, setView } from './core/state.js';
+import { appState, markLessonDone, resetRuntimeState, resetToStartingProgram, setActiveBlock, setLesson, setRunning, setSpeed, setView } from './core/state.js';
 import {
-  appendToTarget, attachAbove, clampBlockParam, clearWorkspace, cloneDoc, countBlocks, createBlock, findInDoc, getDoc,
+  appendToTarget, attachAbove, clampBlockParam, cloneDoc, countBlocks, createBlock, findInDoc, getDoc,
   liftTail, moveDownInDoc, moveOutInDoc, moveUpInDoc, placeLoose, placeTail, pruneLoose, removeFromDoc,
 } from './core/workspace.js';
 import { validateProgram } from './runtime/execution-limits.js';
@@ -65,9 +65,13 @@ function announce(message) {
   window.setTimeout(() => { dom.screenReaderAnnouncer.textContent = message; }, 30);
 }
 
+function isModalOpen() {
+  return MODAL_OVERLAY_IDS.some((id) => document.getElementById(id).classList.contains('show'));
+}
+
 /** Поки відкрита модалка, решта сторінки недоступна для Tab і читача екрана. */
 function syncModalInert() {
-  const open = MODAL_OVERLAY_IDS.some((id) => document.getElementById(id).classList.contains('show'));
+  const open = isModalOpen();
   for (const element of document.querySelectorAll(BACKGROUND_SELECTOR)) {
     element.inert = open;
   }
@@ -462,7 +466,7 @@ function restoreProgress() {
 
 function performResetLesson() {
   pushSnapshot(getDoc());
-  clearWorkspace();
+  resetToStartingProgram();
   resetRuntimeState();
   appState.insertTargetId = null;
   appState.errorBlockId = null;
@@ -480,6 +484,9 @@ function requestResetLesson() {
     performResetLesson();
     return;
   }
+  document.getElementById('reset-confirm-msg').textContent = appState.currentLesson.startBlocks
+    ? 'Програма стане такою, як на початку рівня, а равлик повернеться на старт.'
+    : 'Це видалить всі блоки з програми і поверне равлика на початок.';
   setResetConfirmOpen(true);
 }
 
@@ -824,7 +831,7 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (event) => {
-    const { key, ctrlKey } = event;
+    const { key, code, ctrlKey, metaKey, shiftKey } = event;
     const isInput = document.activeElement?.tagName === 'INPUT';
 
     if (key === 'Escape' && !event.defaultPrevented) {
@@ -847,11 +854,13 @@ function bindEvents() {
       }
     }
 
-    if (ctrlKey && !isInput) {
-      if (key === 'z' || key === 'Z') {
+    // Під час перетягування чи відкритої модалки скорочення не чіпають програму.
+    if ((ctrlKey || metaKey) && !isInput && !isModalOpen() && !dragController?.isDragging()) {
+      // event.code — фізична клавіша: працює і з українською розкладкою.
+      if (code === 'KeyZ' && !shiftKey) {
         event.preventDefault();
         performUndo();
-      } else if (key === 'y' || key === 'Y') {
+      } else if (code === 'KeyY' || code === 'KeyZ') {
         event.preventDefault();
         performRedo();
       } else if (key === 'Enter') {

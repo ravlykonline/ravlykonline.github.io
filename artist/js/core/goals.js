@@ -208,6 +208,20 @@ export function getStars(blockCount, bestBlocks) {
 }
 
 /**
+ * Лишає тільки справжні цикли (≥ 2 повторення й непорожнє тіло): «повторити 0/1»
+ * замінюється своїм вмістом, порожній цикл зникає. Інакше обов’язковий блок
+ * «повторити» можна було б додати для вигляду.
+ */
+function keepRealLoops(list) {
+  return list.flatMap((block) => {
+    if (block.type !== 'repeat') return [block];
+    const body = keepRealLoops(block.blocks ?? []);
+    if (body.length === 0) return [];
+    return block.n >= 2 ? [{ ...block, blocks: body }] : body;
+  });
+}
+
+/**
  * @param {object} lesson
  * @param {{ segments: object[], workspace: object[], expected?: object[], bestBlocks?: number }} run
  *   expected — відрізки еталона (будуються з `lesson.solution` рушієм);
@@ -237,8 +251,9 @@ export function evaluateGoal(lesson, run) {
     const comparison = compareShapes(segments, run.expected ?? [], { checkColor: Boolean(success.checkColor), start: lesson.start });
     if (!comparison.ok) return comparison;
 
+    const effective = keepRealLoops(workspace);
     for (const type of lesson.constraints?.requireBlocks ?? []) {
-      if (!containsBlockType(workspace, type)) {
+      if (!containsBlockType(effective, type)) {
         return {
           ok: false,
           partial: true,
@@ -248,7 +263,7 @@ export function evaluateGoal(lesson, run) {
       }
     }
 
-    if (lesson.constraints?.requireNestedRepeat && !hasNestedRepeat(workspace)) {
+    if (lesson.constraints?.requireNestedRepeat && !hasNestedRepeat(effective)) {
       return {
         ok: false,
         partial: true,

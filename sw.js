@@ -1,9 +1,13 @@
-const CACHE_VERSION = '2026-11-22-7';
+const CACHE_VERSION = '2026-12-24-3';
 // Precache (install-time assets) and runtime cache are kept separate so that
 // trimRuntimeCache() can evict dynamic entries without touching precache URLs.
 const APP_CACHE = `ravlyk-app-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `ravlyk-runtime-${CACHE_VERSION}`;
 const OFFLINE_FALLBACK_URL = '/index.html';
+
+// Sub-applications published beside the root site. The root shell must never
+// stand in for them: it would render broken under their URL.
+const SUB_APP_PATHS = ['/artist', '/old', '/go', '/game'];
 
 // Maximum number of dynamically cached entries in RUNTIME_CACHE.
 // Prevents unbounded cache growth if new URLs are fetched at runtime.
@@ -41,6 +45,7 @@ const CRITICAL_PRECACHE_URLS = [
     '/js/modules/accessibilitySettings.js',
     '/js/modules/backgroundLayer.js',
     '/js/modules/canvasStateController.js',
+    '/js/modules/codeExampleActions.js',
     '/js/modules/constants.js',
     '/js/modules/editorInputController.js',
     '/js/modules/editorUi.js',
@@ -105,25 +110,25 @@ const CRITICAL_PRECACHE_URLS = [
     '/resources.html',
     '/teacher_guidelines.html',
     '/zen.html',
-    '/css/about-project.css?v=2026-11-22-7',
-    '/css/accessibility.css?v=2026-11-22-7',
-    '/css/global.css?v=2026-11-22-7',
-    '/css/lessons.css?v=2026-11-22-7',
-    '/css/main-editor.css?v=2026-11-22-7',
-    '/css/manual.css?v=2026-11-22-7',
-    '/css/parents.css?v=2026-11-22-7',
-    '/css/quiz.css?v=2026-11-22-7',
-    '/css/resources.css?v=2026-11-22-7',
-    '/css/teacher-guidelines.css?v=2026-11-22-7',
-    '/css/zen.css?v=2026-11-22-7',
-    '/js/accessibility.js?v=2026-11-22-7',
-    '/js/lessonsPage.js?v=2026-11-22-7',
-    '/js/main.js?v=2026-11-22-7',
-    '/js/manualPage.js?v=2026-11-22-7',
-    '/js/printPage.js?v=2026-11-22-7',
-    '/js/quizPage.js?v=2026-11-22-7',
-    '/js/registerServiceWorker.js?v=2026-11-22-7',
-    '/js/zenPage.js?v=2026-11-22-7',
+    '/css/about-project.css?v=2026-12-24-3',
+    '/css/accessibility.css?v=2026-12-24-3',
+    '/css/global.css?v=2026-12-24-3',
+    '/css/lessons.css?v=2026-12-24-3',
+    '/css/main-editor.css?v=2026-12-24-3',
+    '/css/manual.css?v=2026-12-24-3',
+    '/css/parents.css?v=2026-12-24-3',
+    '/css/quiz.css?v=2026-12-24-3',
+    '/css/resources.css?v=2026-12-24-3',
+    '/css/teacher-guidelines.css?v=2026-12-24-3',
+    '/css/zen.css?v=2026-12-24-3',
+    '/js/accessibility.js?v=2026-12-24-3',
+    '/js/lessonsPage.js?v=2026-12-24-3',
+    '/js/main.js?v=2026-12-24-3',
+    '/js/manualPage.js?v=2026-12-24-3',
+    '/js/printPage.js?v=2026-12-24-3',
+    '/js/quizPage.js?v=2026-12-24-3',
+    '/js/registerServiceWorker.js?v=2026-12-24-3',
+    '/js/zenPage.js?v=2026-12-24-3',
 ];
 
 const OPTIONAL_PRECACHE_URLS = [
@@ -168,13 +173,14 @@ const OPTIONAL_PRECACHE_URLS = [
     '/assets/images/manual_06.jpg',
     '/assets/images/manual_07.jpg',
     '/assets/images/ravlyk.png',
+    '/assets/images/resources/artist-screenshot.png',
     '/assets/images/resources/game-screenshot.png',
     '/assets/images/resources/go-screenshot.png',
     '/favicon-16x16.png',
     '/favicon-32x32.png',
     '/favicon.ico',
     '/ravlyk.jpg',
-    '/site.webmanifest?v=2026-11-22-7',
+    '/site.webmanifest?v=2026-12-24-3',
 ];
 // END GENERATED PRECACHE MANIFEST
 
@@ -287,7 +293,46 @@ async function matchNavigationFallback(request) {
     const pathnameResponse = await matchExactCurrentCache(pathname, currentCaches);
     if (pathnameResponse) return pathnameResponse;
 
+    if (!isRootPage(pathname)) return offlinePageResponse();
+
     return await matchExactCurrentCache(OFFLINE_FALLBACK_URL, currentCaches) || Response.error();
+}
+
+// Root pages are single-segment paths; anything nested would also break the
+// shell's relative asset URLs.
+function isRootPage(pathname) {
+    return !pathname.slice(1).includes('/') && !SUB_APP_PATHS.includes(pathname);
+}
+
+function offlinePageResponse() {
+    return new Response(
+        '<!doctype html><html lang="uk"><meta charset="utf-8">'
+        + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        + '<title>Немає з’єднання</title><h1>Немає з’єднання</h1>'
+        + '<p>Перевір інтернет і онови сторінку. <a href="/">На головну</a></p>',
+        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+    );
+}
+
+// Modules imported as './modules/x.js' keep one URL across releases, so a cached
+// copy may be older than the page and entry point that import it.
+function isUnversionedCode(url) {
+    return url.search === '' && /\.(?:m?js|css)$/i.test(url.pathname);
+}
+
+async function handleUnversionedCode(request) {
+    try {
+        // 'no-cache' revalidates the browser HTTP cache (usually a cheap 304).
+        const networkResponse = await fetch(request, { cache: 'no-cache' });
+        if (networkResponse.status >= 500) {
+            return await matchExactCurrentCache(request) || networkResponse;
+        }
+        return updateRuntimeCache(request, networkResponse);
+    } catch {
+        const cachedResponse = await matchExactCurrentCache(request);
+        if (cachedResponse) return cachedResponse;
+        throw new Error(`Offline cache miss for ${request.url}`);
+    }
 }
 
 async function handleNavigation(request) {
@@ -334,5 +379,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    event.respondWith(handleStaticRequest(request));
+    event.respondWith(isUnversionedCode(url)
+        ? handleUnversionedCode(request)
+        : handleStaticRequest(request));
 });

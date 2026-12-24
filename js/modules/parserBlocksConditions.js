@@ -11,6 +11,19 @@ export function findClosingParenIndex(tokens, openParenIndex) {
     return -1;
 }
 
+const BLOCK_OWNERS = new Set([
+    'повторити', 'повтори', 'repeat', 'якщо', 'if', 'інакше', 'else',
+    'поки', 'while', 'грати', 'game', 'створити', 'create',
+]);
+
+export function createBlockError(createError, kind, tokens, openParenIndex) {
+    let index = Math.min(openParenIndex, tokens.length) - 1;
+    while (index >= 0 && !BLOCK_OWNERS.has(tokens[index].toLowerCase())) index--;
+    const owner = (tokens[index] || '').toLowerCase();
+    if (['повторити', 'повтори', 'repeat'].includes(owner)) return createError(`REPEAT_EXPECT_${kind}_PAREN`);
+    return createError(`BLOCK_EXPECT_${kind}_PAREN`, owner);
+}
+
 export function parseAstBlockOrThrow({
     tokens,
     tokenMeta,
@@ -21,9 +34,9 @@ export function parseAstBlockOrThrow({
     createError,
     depth = 0,
 }) {
-    if (openParenIndex >= tokens.length || tokens[openParenIndex] !== '(') throw createError('REPEAT_EXPECT_OPEN_PAREN');
+    if (openParenIndex >= tokens.length || tokens[openParenIndex] !== '(') throw createBlockError(createError, 'OPEN', tokens, openParenIndex);
     const closeParenIndex = findClosingParenIndexFn(tokens, openParenIndex);
-    if (closeParenIndex === -1) throw createError('REPEAT_EXPECT_CLOSE_PAREN');
+    if (closeParenIndex === -1) throw createBlockError(createError, 'CLOSE', tokens, openParenIndex);
     const innerTokens = tokens.slice(openParenIndex + 1, closeParenIndex);
     const innerMeta = tokenMeta ? tokenMeta.slice(openParenIndex + 1, closeParenIndex) : null;
     const body = parseTokensToAst(innerTokens, depth + 1, {}, innerMeta).body;

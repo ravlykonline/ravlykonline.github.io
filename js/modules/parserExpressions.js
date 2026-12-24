@@ -46,6 +46,8 @@ export function parseAstExpressionOrThrow(tokens, tokenMeta, startIndex, helpers
         }
     };
 
+    const numberExpected = (index) => makeError('NUMBER_EXPECTED', tokens[index - 1]);
+
     const parseFunctionArguments = (openParenIndex) => {
         const args = [];
         let nextIndex = openParenIndex + 1;
@@ -72,7 +74,7 @@ export function parseAstExpressionOrThrow(tokens, tokenMeta, startIndex, helpers
     };
 
     const parsePrimary = (index) => {
-        if (index >= tokens.length) throw createUnknownCommandError('expression');
+        if (index >= tokens.length) throw numberExpected(index);
         const token = tokens[index];
         if (token === '(') {
             return withinExpressionDepth(() => {
@@ -138,11 +140,11 @@ export function parseAstExpressionOrThrow(tokens, tokenMeta, startIndex, helpers
                 startIndex: index,
             };
         }
-        throw createUnknownCommandError(token);
+        throw numberExpected(index);
     };
 
     const parseUnary = (index) => {
-        if (index >= tokens.length) throw createUnknownCommandError('expression');
+        if (index >= tokens.length) throw numberExpected(index);
         const token = tokens[index];
         if (token === '+' || token === '-') {
             return withinExpressionDepth(() => {

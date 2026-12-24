@@ -26,25 +26,25 @@ const siteLinks = {
         href: 'index.html',
         buttonClass: 'btn-success',
         iconClass: 'icon-paint-brush',
-        label: 'До Редактора',
+        label: 'Редактор',
     },
     lessons: {
         href: 'lessons.html',
         buttonClass: 'btn-primary',
         iconClass: 'icon-graduation-cap',
-        label: 'До Уроків',
+        label: 'Уроки',
     },
     manual: {
         href: 'manual.html',
         buttonClass: 'btn-primary',
         iconClass: 'icon-book-open',
-        label: 'До Посібника',
+        label: 'Посібник',
     },
     resources: {
         href: 'resources.html',
         buttonClass: 'btn-primary',
         iconClass: 'icon-puzzle-piece',
-        label: 'До Ресурсів',
+        label: 'Ресурси',
     },
     about: {
         href: 'about.html',
@@ -103,7 +103,7 @@ const partials = [
         legacyNames: ['support-quick-links'],
         render: () => renderSiteNavLinks(['editor', 'lessons', 'manual', 'resources']),
         fallbackStart: '<a class="btn btn-success" href="index.html">',
-        fallbackEnd: '<a class="btn btn-primary" href="resources.html"><span class="ui-icon icon-puzzle-piece" aria-hidden="true"></span>До Ресурсів</a>',
+        fallbackEnd: '<a class="btn btn-primary" href="resources.html"><span class="ui-icon icon-puzzle-piece" aria-hidden="true"></span>Ресурси</a>',
         files: {
             'quiz.html': {},
             'teacher_guidelines.html': {},

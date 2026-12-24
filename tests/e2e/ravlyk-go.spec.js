@@ -322,7 +322,7 @@ test('@desktop-chromium-only Ravlyk moves a placed arrow by dragging it and remo
   await expect(first.locator('.cell-arrow')).toHaveCount(0);
 });
 
-test('@desktop-chromium-only Ravlyk deletes an arrow with a tap and keeps the board in place when zoom is requested', async ({ page }) => {
+test('@desktop-chromium-only Ravlyk deletes an arrow with a tap and still allows page zoom', async ({ page }) => {
   await openGame(page);
   const first = page.locator('.cell[data-r="2"][data-c="3"]');
   await page.locator('#palette button').click();
@@ -335,7 +335,7 @@ test('@desktop-chromium-only Ravlyk deletes an arrow with a tap and keeps the bo
   await expect(first.locator('.cell-arrow')).toHaveCount(0);
 
   const viewport = await page.locator('meta[name="viewport"]').getAttribute('content');
-  expect(viewport).toContain('user-scalable=no');
+  expect(viewport).not.toContain('user-scalable=no');
   expect(await page.evaluate(() => getComputedStyle(document.body).userSelect)).toBe('none');
 });
 

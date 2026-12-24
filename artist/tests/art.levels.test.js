@@ -5,7 +5,7 @@ import { evaluateGoal } from '../js/core/goals.js';
 import { getStepMarks, shouldShowStepMarks, getBestBlocks, getGhostSegments } from '../js/core/ghost.js';
 import { lessons } from '../js/data/lessons.js';
 import { runProgram } from '../js/runtime/runner.js';
-import { appState, clearLevelMemory, markLessonDone, setLesson } from '../js/core/state.js';
+import { appState, clearLevelMemory, markLessonDone, resetToStartingProgram, setLesson } from '../js/core/state.js';
 import { mergeSegments } from '../js/core/goals.js';
 import { pushSnapshot, undo, redo, clearHistory } from '../js/state/history.js';
 import { createStepController } from '../js/runtime/stepController.js';
@@ -431,4 +431,15 @@ runTest('chapter 1 tasks state the goal; the step-by-step answer is in a hidden 
     assert.ok(lesson.hint.length > 0, lesson.id);
     assert.doesNotMatch(lesson.hint, /[<>]/, `${lesson.id}: підказка без HTML`);
   }
+});
+
+runTest('clear on a find-the-bug level restores the starting program', () => {
+  const index = lessons.findIndex((lesson) => lesson.startBlocks);
+  clearLevelMemory();
+  setLesson(index);
+  appState.workspace = [];
+  resetToStartingProgram();
+  assert.equal(appState.workspace.length, lessons[index].startBlocks.length);
+  assert.deepEqual(appState.workspace.map((b) => b.type), lessons[index].startBlocks.map((b) => b.type));
+  clearLevelMemory();
 });

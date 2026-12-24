@@ -34,6 +34,13 @@ function initialWorkspace(lesson) {
   return blocks;
 }
 
+/** «Очистити»: порожня програма, а на рівнях «знайди помилку» — початкова. */
+export function resetToStartingProgram() {
+  appState.workspace = initialWorkspace(appState.currentLesson);
+  appState.loose = [];
+  appState.activeBlockId = null;
+}
+
 // Програма кожного рівня в пам’яті сесії: при поверненні на рівень вона не губиться.
 // Лише в оперативній пам’яті — не в localStorage/sessionStorage (див. AGENTS.md).
 const deepClone = (value) => JSON.parse(JSON.stringify(value)); // дерево блоків — звичайний JSON
