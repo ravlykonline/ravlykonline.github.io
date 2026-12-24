@@ -59,7 +59,11 @@ export function createStage({ box, canvas, backgroundCanvas, onNotice }) {
             try {
                 await interpreter.executeCommands(code);
             } catch (error) {
-                if (timedOut) throw Object.assign(new Error(ERROR_MESSAGES.EXECUTION_TIMEOUT), { name: 'RavlykError' });
+                if (timedOut) {
+                    throw Object.assign(new Error(ERROR_MESSAGES.EXECUTION_TIMEOUT), {
+                        name: 'RavlykError', messageKey: 'EXECUTION_TIMEOUT',
+                    });
+                }
                 throw error;
             } finally {
                 clearInterval(timer);

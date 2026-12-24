@@ -9,7 +9,8 @@ const INDENT = '  ';
 /**
  * @returns {{ code: string, lineByBlockId: Map<number, number>, blockIdByLine: Map<number, number> }}
  *   Номери рядків — з 1, як у повідомленнях парсера й у span вузлів AST.
- *   Для контейнера lineByBlockId вказує на заголовок, а blockIdByLine — ще й на «)».
+ *   Для контейнера lineByBlockId вказує на заголовок, а blockIdByLine — ще й на
+ *   «) інакше (» та «)».
  */
 export function buildProgramCode(blocks) {
     const lines = [];
@@ -26,10 +27,12 @@ export function buildProgramCode(blocks) {
             const definition = blockDefinitions[block.type];
             push(definition.code(block), depth, block.id);
             lineByBlockId.set(block.id, lines.length);
-            if (definition.container) {
-                walk(block.blocks, depth + 1);
-                push(')', depth, block.id);
+            if (!definition.lists) continue;
+            for (const { key, title } of definition.lists) {
+                if (title) push(`) ${title} (`, depth, block.id);
+                walk(block[key], depth + 1);
             }
+            push(')', depth, block.id);
         }
     };
 

@@ -26,15 +26,15 @@ function colorDot(name) {
 export function updateShape(el) {
     const parts = partsByBlock.get(el);
     if (!parts) return;
-    const { kind, head, mouth, foot, svg, path } = parts;
+    const { kind, sections, foot, svg, path } = parts;
     let width = el.offsetWidth;
     let height = el.offsetHeight;
     if (width === 0 || height === 0) return;
     let d;
     if (kind === 'loop') {
-        width = Math.max(head.offsetWidth, SHAPE.minWidth + SHAPE.arm);
-        height = head.offsetHeight + mouth.offsetHeight + foot.offsetHeight;
-        d = loopPath(width, head.offsetHeight, mouth.offsetHeight, foot.offsetHeight);
+        width = Math.max(...sections.map(({ head }) => head.offsetWidth), SHAPE.minWidth + SHAPE.arm);
+        const sizes = sections.map(({ head, mouth }) => ({ head: head.offsetHeight, mouth: mouth.offsetHeight }));
+        d = loopPath(width, sizes, foot.offsetHeight);
     } else {
         d = kind === 'hat' ? hatPath(width, height) : stackPath(width, height);
     }
@@ -50,7 +50,8 @@ export function syncShapes(root) {
     for (let i = list.length - 1; i >= 0; i -= 1) updateShape(list[i]);
 }
 
-function attachShape(el, kind, head, mouth = null, foot = null) {
+/** @param sections [{ head, mouth? }] — шапки та їхні вкладені списки */
+function attachShape(el, kind, sections, foot = null) {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'blk-shape');
     svg.setAttribute('aria-hidden', 'true');
@@ -58,12 +59,14 @@ function attachShape(el, kind, head, mouth = null, foot = null) {
     const path = document.createElementNS(SVG_NS, 'path');
     svg.appendChild(path);
     el.insertBefore(svg, el.firstChild);
-    partsByBlock.set(el, { kind, head, mouth, foot, svg, path });
+    partsByBlock.set(el, { kind, sections, foot, svg, path });
     resizeObserver ??= new ResizeObserver((entries) => {
         for (const entry of entries) updateShape(entry.target.closest('.blk') ?? entry.target);
     });
-    for (const target of [el, head, mouth]) {
-        if (target) resizeObserver.observe(target);
+    resizeObserver.observe(el);
+    for (const { head, mouth } of sections) {
+        resizeObserver.observe(head);
+        if (mouth) resizeObserver.observe(mouth);
     }
 }
 
@@ -262,7 +265,7 @@ function staticField(block, key, field) {
     return span;
 }
 
-const FIELD_BUILDERS = { number: numberField, color: colorField, name: nameField };
+const FIELD_BUILDERS = { number: numberField, condition: valueField, color: colorField, name: nameField };
 
 function phrase(block, definition, context) {
     return definition.parts.map((part) => {
@@ -275,17 +278,20 @@ function phrase(block, definition, context) {
     });
 }
 
-/** «вперед 50», «перейти в x 0 y 0» — для читачів екрана. */
+/** «вперед 50», «якщо край … інакше» — для читачів екрана й повідомлень. */
 export function describeBlock(block) {
-    return blockDefinitions[block.type].parts
-        .map((part) => (typeof part === 'string' ? part : valueToCode(block[part.field])))
-        .join(' ');
+    const { parts, lists = [] } = blockDefinitions[block.type];
+    return [
+        ...parts.map((part) => (typeof part === 'string' ? part : valueToCode(block[part.field]))),
+        ...lists.filter((list) => list.title).map((list) => `… ${list.title}`),
+    ].join(' ');
 }
 
 // ── Блоки ───────────────────────────────────────────────────────────────────
 
 /**
  * @param tag 'button' для палітри; інакше блок програми або «привид»
+ * @param renderChildren (mouth, block, listKey) заповнює вкладений список
  * @param context { onChange, variablesFor, canEdit } для полів програми; null — статичні поля
  */
 export function buildBlock(block, { context = null, renderChildren = null, tag = 'div' } = {}) {
@@ -299,21 +305,37 @@ export function buildBlock(block, { context = null, renderChildren = null, tag =
     head.append(...phrase(block, definition, context));
     el.appendChild(head);
 
-    if (!definition.container) {
-        attachShape(el, 'stack', head);
+    if (!definition.lists) {
+        attachShape(el, 'stack', [{ head }]);
         return el;
     }
     el.classList.add('blk-loop');
-    const mouth = document.createElement(inner);
-    mouth.className = renderChildren ? 'blk-mouth blk-list' : 'blk-mouth blk-mouth-static';
-    if (renderChildren) {
-        mouth.dataset.parent = String(block.id);
-        renderChildren(mouth, block);
-    }
+    const sections = definition.lists.map(({ key, title }) => {
+        const section = { head, mouth: document.createElement(inner) };
+        if (title) {
+            section.head = document.createElement(inner);
+            section.head.className = 'blk-head blk-head-next';
+            section.head.append(textSpan(title));
+            el.appendChild(section.head);
+        }
+        const { mouth } = section;
+        mouth.className = renderChildren ? 'blk-mouth blk-list' : 'blk-mouth blk-mouth-static';
+        if (renderChildren) {
+            mouth.dataset.parent = String(block.id);
+            mouth.dataset.listKey = key;
+            if (definition.lists.length > 1) {
+                mouth.setAttribute('role', 'group');
+                mouth.setAttribute('aria-label', title ?? definition.parts[0]);
+            }
+            renderChildren(mouth, block, key);
+        }
+        el.appendChild(mouth);
+        return section;
+    });
     const foot = document.createElement(inner);
     foot.className = 'blk-foot';
-    el.append(mouth, foot);
-    attachShape(el, 'loop', head, mouth, foot);
+    el.append(foot);
+    attachShape(el, 'loop', sections, foot);
     return el;
 }
 
@@ -326,6 +348,6 @@ export function buildHat() {
     head.className = 'blk-head';
     head.append(textSpan('коли натиснуто «Старт»'));
     el.appendChild(head);
-    attachShape(el, 'hat', head);
+    attachShape(el, 'hat', [{ head }]);
     return el;
 }

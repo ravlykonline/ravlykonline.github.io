@@ -4,6 +4,7 @@
  *   { kind: 'var', name }
  *   { kind: 'op', op, left, right }   — op з OPERATORS
  *   { kind: 'random', from, to }      — випадково(від, до)
+ * У полі умови — { kind: 'compare', op, left, right } з op з COMPARISONS або { kind: 'edge' }.
  * Вкладені значення адресує шлях із ключів: ['left', 'to'].
  */
 import { getOperatorPrecedence } from '../../../js/modules/parserExpressions.js';
@@ -15,10 +16,21 @@ export const OPERATORS = Object.freeze({
     '/': 'поділити',
 });
 
+export const COMPARISONS = Object.freeze({
+    '=': 'дорівнює',
+    '!=': 'не дорівнює',
+    '<': 'менше',
+    '>': 'більше',
+    '<=': 'менше або дорівнює',
+    '>=': 'більше або дорівнює',
+});
+
 /** Глибші вирази дитині вже не прочитати, тому редактор їх не пропонує. */
 export const MAX_VALUE_DEPTH = 5;
 
-const CHILD_KEYS = { var: [], op: ['left', 'right'], random: ['from', 'to'] };
+const CHILD_KEYS = {
+    var: [], op: ['left', 'right'], random: ['from', 'to'], compare: ['left', 'right'], edge: [],
+};
 
 export const isExpression = (value) => typeof value === 'object' && value !== null;
 
@@ -47,6 +59,14 @@ export function valueParts(value, path = []) {
             { text: 'випадково', path }, { text: '(' },
             ...valueParts(value.from, [...path, 'from']), { text: ', ' },
             ...valueParts(value.to, [...path, 'to']), { text: ')' },
+        ];
+    }
+    if (value.kind === 'edge') return [{ text: 'край', path }];
+    if (value.kind === 'compare') {
+        return [
+            ...valueParts(value.left, [...path, 'left']),
+            { text: ' ' }, { text: value.op, path }, { text: ' ' },
+            ...valueParts(value.right, [...path, 'right']),
         ];
     }
     const precedence = getOperatorPrecedence(value.op);

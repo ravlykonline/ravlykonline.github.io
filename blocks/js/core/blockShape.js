@@ -7,7 +7,8 @@
  *  - знизу — виступ (tab) такої самої форми, що виступає за нижню межу
  *    на NOTCH_H і заходить у виріз наступного блока;
  *  - hat-блок має заокруглений верх і не має верхнього вирізу;
- *  - C-блок (цикл) = шапка + ліва «рука» + «рот» + підошва в одному контурі.
+ *  - C-блок (цикл, умова) = шапка + ліва «рука» + «рот» + підошва в одному
+ *    контурі; «інакше» додає ще одну шапку з «ротом».
  */
 export const SHAPE = Object.freeze({
   radius: 4,
@@ -77,28 +78,32 @@ export function hatPath(width, height) {
 }
 
 /**
- * C-блок. `width` — ширина шапки й підошви; `mouthHeight` — висота «рота»
- * (вкладені блоки), `arm` — ширина лівої «руки».
+ * C-блок. `width` — ширина шапок і підошви; `sections` — [{ head, mouth }], висоти
+ * кожної шапки та її «рота» (вкладених блоків); `arm` — ширина лівої «руки».
  */
-export function loopPath(width, headHeight, mouthHeight, footHeight, arm = SHAPE.arm) {
+export function loopPath(width, sections, footHeight, arm = SHAPE.arm) {
   const w = size(width, SHAPE.minWidth + arm);
-  const head = size(headHeight, 2 * R + 2);
-  const mouth = size(mouthHeight, 8);
   const foot = size(footHeight, 2 * R + 2);
   const ri = SHAPE.innerRadius;
-  const mouthEnd = head + mouth;
-  const total = mouthEnd + foot;
+  const parts = [`M${R} 0`, notchDown(NX)];
+  let y = 0;
+  for (const section of sections) {
+    const headEnd = y + size(section.head, 2 * R + 2);
+    y = headEnd + size(section.mouth, 8);
+    parts.push(
+      `H${num(w - R)} a${R} ${R} 0 0 1 ${R} ${R}`,
+      `V${num(headEnd - R)} a${R} ${R} 0 0 1 ${-R} ${R}`,
+      // верхній край «рота»: виступ, у який входить виріз першого вкладеного блока
+      tabDown(arm + NX),
+      `H${arm + ri} a${ri} ${ri} 0 0 0 ${-ri} ${ri}`,
+      `V${num(y - ri)} a${ri} ${ri} 0 0 0 ${ri} ${ri}`,
+      // нижній край «рота»: виріз, у який входить виступ останнього вкладеного
+      notchDown(arm + NX),
+    );
+  }
+  const total = y + foot;
   return [
-    `M${R} 0`,
-    notchDown(NX),
-    `H${num(w - R)} a${R} ${R} 0 0 1 ${R} ${R}`,
-    `V${num(head - R)} a${R} ${R} 0 0 1 ${-R} ${R}`,
-    // верхній край «рота»: виступ, у який входить виріз першого вкладеного блока
-    tabDown(arm + NX),
-    `H${arm + ri} a${ri} ${ri} 0 0 0 ${-ri} ${ri}`,
-    `V${num(mouthEnd - ri)} a${ri} ${ri} 0 0 0 ${ri} ${ri}`,
-    // нижній край «рота»: виріз, у який входить виступ останнього вкладеного
-    notchDown(arm + NX),
+    ...parts,
     `H${num(w - R)} a${R} ${R} 0 0 1 ${R} ${R}`,
     `V${num(total - R)} a${R} ${R} 0 0 1 ${-R} ${R}`,
     tabDown(NX),

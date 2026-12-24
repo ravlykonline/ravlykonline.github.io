@@ -140,7 +140,7 @@ button.blk-field {
   box-shadow: 0 0 0 1.5px var(--blk-field-border);
 }
 
-/* ── C-блок «повторити» ────────────────────────────────────────────────────── */
+/* ── C-блоки: цикли й умови ────────────────────────────────────────────────────── */
 .blk-mouth {
   position: relative;
   z-index: 1;
@@ -182,7 +182,7 @@ button.blk-field {
 
 /* Крапка стоїть там, куди стане наступний блок: під останнім вкладеним
    або поруч із порожнім місцем. */
-.blk-loop.is-target > .blk-mouth::before {
+.blk-mouth.is-target::before {
   content: '';
   position: absolute;
   bottom: 5px;
@@ -194,7 +194,7 @@ button.blk-field {
   background: var(--blk-target-ring);
 }
 
-.blk-loop.is-target > .blk-mouth > .blk-slot {
+.blk-mouth.is-target > .blk-slot {
   border: 2px solid var(--blk-target-ring);
 }
 
