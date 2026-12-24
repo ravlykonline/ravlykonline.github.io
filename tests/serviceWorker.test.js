@@ -122,6 +122,21 @@ runTest('sw: generated critical and optional manifests match publication policy'
     assert.equal(new Set(expected.urls).size, expected.urls.length);
 });
 
+runTest('sw: the artist game is precached as optional files with the versions it requests', () => {
+    const { criticalUrls, optionalUrls } = buildPrecacheManifest();
+    const artistIndex = fs.readFileSync('artist/index.html', 'utf8');
+    const version = artistIndex.match(/js\/main\.js\?v=([^"]+)"/)[1];
+    assert.ok(optionalUrls.includes('/artist/'));
+    assert.ok(optionalUrls.includes(`/artist/js/main.js?v=${version}`));
+    assert.ok(optionalUrls.includes(`/artist/css/base.css?v=${version}`));
+    // Every module the import map redirects to must be available offline.
+    for (const [, specifier] of artistIndex.matchAll(/"\.\/(js\/[^"]+)\?v=/g)) {
+        assert.ok(optionalUrls.includes(`/artist/${specifier}?v=${version}`), specifier);
+    }
+    assert.equal(criticalUrls.some((url) => url.startsWith('/artist/')), false, 'the game must not block the root install');
+    assert.match(artistIndex, /src="\/js\/registerServiceWorker\.js"/);
+});
+
 runTest('sw: runtime cache policy stays same-origin, extension-allowlisted and bounded', () => {
     assert.match(swSource, /function shouldRuntimeCache\(url\)/);
     assert.match(swSource, /url\.origin !== self\.location\.origin/);

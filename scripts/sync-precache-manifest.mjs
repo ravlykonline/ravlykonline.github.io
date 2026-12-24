@@ -6,6 +6,7 @@ import { PAGES_PUBLICATION_MANIFEST } from './build-pages-artifact.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const defaultProjectRoot = path.resolve(__dirname, '..');
+const ARTIST_DIRECTORY = 'artist';
 const START_MARKER = '// BEGIN GENERATED PRECACHE MANIFEST';
 const END_MARKER = '// END GENERATED PRECACHE MANIFEST';
 
@@ -71,6 +72,26 @@ function collectVersionedHtmlAssets(projectRoot, publicationFiles, precacheExten
     return [...versionedUrls].sort();
 }
 
+// «Художник» is served by this worker too. Its files are optional, so a problem
+// there never blocks the root site from installing. index.html is cached as the
+// directory URL, and CSS and modules carry the same ?v= the page requests them with.
+function listArtistUrls(projectRoot) {
+    const indexPath = path.join(projectRoot, ARTIST_DIRECTORY, 'index.html');
+    if (!fs.existsSync(indexPath)) return [];
+
+    const version = fs.readFileSync(indexPath, 'utf8').match(/src="js\/main\.js\?v=([^"]+)"/)?.[1];
+    if (!version) throw new Error('artist/index.html has no versioned js/main.js entry point.');
+
+    const assets = PAGES_PUBLICATION_MANIFEST.artist.directories
+        .flatMap((directory) => listFilesRecursively(projectRoot, path.join(ARTIST_DIRECTORY, directory)))
+        .filter((relativePath) => /\.(?:css|js)$/i.test(relativePath))
+        .sort()
+        .map((relativePath) => `/${relativePath}?v=${version}`);
+
+    // The game page loads the registration script by its unversioned URL.
+    return [`/${ARTIST_DIRECTORY}/`, '/js/registerServiceWorker.js', ...assets];
+}
+
 export function buildPrecacheManifest({ projectRoot = defaultProjectRoot } = {}) {
     const rootManifest = PAGES_PUBLICATION_MANIFEST.root;
     const config = rootManifest.precache;
@@ -98,6 +119,7 @@ export function buildPrecacheManifest({ projectRoot = defaultProjectRoot } = {})
         ...unversionedUrls,
         ...versionedUrls,
     ])];
+    const artistUrls = listArtistUrls(projectRoot);
     const routeAliases = new Set(config.routeAliases || []);
     const criticalExtensions = new Set(config.criticalExtensions || []);
     const criticalUrls = urls.filter((url) => {
@@ -108,9 +130,9 @@ export function buildPrecacheManifest({ projectRoot = defaultProjectRoot } = {})
 
     return {
         extensions: [...precacheExtensions],
-        urls,
+        urls: [...urls, ...artistUrls],
         criticalUrls,
-        optionalUrls: urls.filter((url) => !criticalUrlSet.has(url)),
+        optionalUrls: [...urls.filter((url) => !criticalUrlSet.has(url)), ...artistUrls],
     };
 }
 
