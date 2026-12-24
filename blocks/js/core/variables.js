@@ -11,7 +11,7 @@ import { renameInValue } from './values.js';
 
 /** @returns {{ name: string, error: string }} error порожній, якщо назва підходить */
 export function checkVariableName(raw) {
-    const name = normalizeParserIdentifier(String(raw ?? '').normalize('NFC').trim());
+    const name = normalizeParserIdentifier((typeof raw === 'string' ? raw : '').normalize('NFC').trim());
     let error = '';
     if (!name) error = 'Напиши назву змінної.';
     else if (!isValidParserIdentifier(name)) error = ERROR_MESSAGES.VARIABLE_NAME_INVALID(name);
