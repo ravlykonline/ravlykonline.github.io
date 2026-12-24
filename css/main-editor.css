@@ -924,6 +924,52 @@
     justify-content: flex-end;
 }
 
+/* Phones and tablets: «Крок» sits in the canvas header. Reversed row keeps it in place
+   when «Виконати все» appears next to it. */
+.canvas-header .editor-actions {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    margin-right: auto;
+    min-width: 0;
+}
+
+@media (max-width: 767px) {
+    /* The selected tab already says «Полотно»; the heading stays for screen readers. */
+    .canvas-header h2 {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .canvas-header .area-actions:not(.editor-actions) .toolbar-label {
+        display: none;
+    }
+}
+
+/* Narrow phones: all four canvas controls must fit in one row. */
+@media (max-width: 430px) {
+    .canvas-header {
+        padding-inline: 6px;
+        gap: 4px;
+    }
+
+    .canvas-header .area-actions {
+        gap: 4px;
+    }
+
+    .canvas-header .btn {
+        padding-inline: 8px;
+        font-size: 0.875rem;
+    }
+
+    .canvas-header #continue-btn .ui-icon {
+        display: none;
+    }
+}
+
 #code-editor {
     padding-bottom: 68px;
 }

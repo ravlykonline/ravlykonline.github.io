@@ -136,7 +136,7 @@ const publicExtendedFooterNavSlots = {
         begin: '<!-- BEGIN shared:site-nav-links:index-footer -->',
         end: '<!-- END shared:site-nav-links:index-footer -->',
         expected: renderExpectedWrappedSiteNavLinks(
-            ['resources', 'about'],
+            ['about'],
             'footer-site-nav site-links-uniform',
             'Нижня навігація сайтом'
         ),
