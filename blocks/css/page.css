@@ -1,4 +1,4 @@
-/* Розмітка сторінки «Равлик у блоках». Палітра кольорів — DESIGN_GUIDE.md. */
+/* Розмітка сторінки «РАВЛИК Блоки». Палітра кольорів — DESIGN_GUIDE.md. */
 @font-face {
   font-family: 'Nunito';
   font-style: normal;
@@ -75,7 +75,7 @@ body {
 .header {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 0.4rem;
   height: 3.5rem;
   padding: 0 var(--space-3);
   background: var(--color-surface);
@@ -94,7 +94,8 @@ body {
 .header h1 {
   margin: 0;
   color: var(--color-heading);
-  font-size: 1.125rem;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .layout {
@@ -140,6 +141,11 @@ body {
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
+}
+
+.program-tools {
+  display: flex;
+  gap: var(--space-2);
 }
 
 .tabs {
@@ -275,68 +281,214 @@ body {
   touch-action: pan-y;
 }
 
-/* Вузький екран: полотно зверху, далі палітра й програма. */
+.palette-nav,
+#tab-stage {
+  display: none;
+}
+
+/* Планшет вертикально: усе на одному екрані, редактор зверху, полотно під ним. */
 @media (max-width: 62rem) {
   .layout {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-  }
-
-  .stage {
-    order: -1;
-    height: 45vh;
-    min-height: 20rem;
-  }
-
-  .editor {
-    height: 60vh;
-    min-height: 24rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 5fr) minmax(0, 4fr);
   }
 }
 
-/* Телефон: палітра-стрічка гортається вбік, вертикальний рух тягне блок. */
-@media (max-width: 40rem) {
-  .editor {
+/* Телефон (і телефон набік): один екран, полотно — окрема вкладка,
+   «Старт» завжди внизу, скасування й очищення — у шапці. */
+@media (max-width: 40rem), (max-width: 62rem) and (max-height: 30rem) {
+  .header {
+    height: 2.75rem;
+  }
+
+  .layout {
     display: flex;
     flex-direction: column;
-    height: auto;
+    gap: 0;
+    height: calc(100vh - 2.75rem);
+    height: calc(100dvh - 2.75rem);
+    min-height: 0;
+    padding: 0;
+    background: var(--color-surface);
+  }
+
+  .editor {
+    flex: 1;
+    gap: 0;
+  }
+
+  .palette,
+  .program,
+  .stage {
+    border-radius: 0;
   }
 
   .program {
-    height: 55vh;
-    min-height: 20rem;
+    padding-bottom: 0;
+  }
+
+  .program-tools {
+    position: absolute;
+    top: 0;
+    right: var(--space-2);
+    gap: 0;
+  }
+
+  .program-tools .btn {
+    border-color: transparent;
+    background: none;
+  }
+
+  #tab-stage {
+    display: inline-flex;
+  }
+
+  .ws-canvas {
+    min-height: 0;
+    padding: 12px 12px 40px;
+  }
+
+  .stage {
+    flex: none;
+  }
+
+  .stage-actions {
+    margin-bottom: 0;
+  }
+
+  .status {
+    order: -1;
+    min-height: 0;
+    font-size: var(--font-size-sm);
+  }
+
+  .status:not(:empty) {
+    margin-bottom: 4px;
+  }
+
+  body:not([data-view="stage"]) .canvas-box,
+  body:not([data-view="blocks"]) .palette,
+  [data-view="stage"] .ws-canvas,
+  [data-view="stage"] .program-tools {
+    display: none;
+  }
+
+  body:not([data-view="blocks"]) .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-view="stage"] .editor {
+    flex: none;
+  }
+
+  [data-view="stage"] .stage {
+    flex: 1;
+  }
+
+  [data-view="stage"] .canvas-box {
+    min-height: 0;
+  }
+}
+
+/* Телефон вертикально: палітра — стрічка під програмою, групи — кнопки. */
+@media (max-width: 40rem) and (min-height: 30.01rem) {
+  .editor {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .program {
+    flex: 1;
+    order: -1;
+  }
+
+  .palette {
+    flex: none;
+    padding-bottom: 0;
+  }
+
+  .palette .panel-title,
+  .pal-heading {
+    display: none;
+  }
+
+  .palette-nav {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .pal-chip {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 0.7rem;
+    border: 1px solid var(--blk-stroke);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    box-shadow: inset 0 -4px 0 var(--blk-fill);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 800;
   }
 
   .palette .palette-list,
   .pal-group {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-  }
-
-  .palette .palette-list {
-    padding: 2px 2px 10px;
-    overflow: auto hidden;
-  }
-
-  .pal-group,
-  .pal-heading {
     flex: none;
+    align-items: flex-start;
+    gap: 10px;
     margin: 0;
   }
 
-  .pal-heading {
-    min-height: 40px;
+  .palette .palette-list {
+    padding: 2px 2px 0;
+    overflow: auto hidden;
+    scrollbar-width: none;
   }
 
   .blk-palette {
     flex: none;
+    margin-bottom: 6px;
     touch-action: pan-x;
   }
 
-  .tabs button,
-  .btn {
-    padding: 0 0.6rem;
+  .palette .blk-mouth-static {
+    min-height: 8px;
+  }
+
+  .palette .blk-mouth-static + .blk-foot {
+    height: 10px;
+  }
+}
+
+/* Телефон набік: мало висоти, тож повідомлення поруч із кнопками. */
+@media (max-width: 62rem) and (max-height: 30rem) {
+  .stage {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .stage-actions {
+    flex: 1;
+  }
+
+  .stage .status {
+    max-width: 50%;
+    margin: 0;
+  }
+
+  .canvas-box {
+    flex: 1 0 100%;
+    height: calc(100% - 3.5rem);
+    margin: 0;
+    order: -2;
+  }
+
+  .program-header {
+    margin-bottom: 4px;
   }
 }
