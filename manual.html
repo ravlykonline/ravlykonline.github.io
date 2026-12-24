@@ -13,15 +13,15 @@
     <meta name="author" content="Равлик" />
     <meta name="robots" content="index, follow" />
     <title>Посібник з мови програмування РАВЛИК 🐌 — Як програмувати та малювати кодом</title>
-    <!-- Static deployment release token: 2026-12-24-18 -->
+    <!-- Static deployment release token: 2026-12-24-19 -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
-    <link rel="manifest" href="site.webmanifest?v=2026-12-24-18" />
+    <link rel="manifest" href="site.webmanifest?v=2026-12-24-19" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="stylesheet" href="css/global.css?v=2026-12-24-18" />
-    <link rel="stylesheet" href="css/manual.css?v=2026-12-24-18" />
-    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-12-24-18" />
+    <link rel="stylesheet" href="css/global.css?v=2026-12-24-19" />
+    <link rel="stylesheet" href="css/manual.css?v=2026-12-24-19" />
+    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-12-24-19" />
     <meta property="og:type" content="article" />
     <meta property="og:locale" content="uk_UA" />
     <meta property="og:site_name" content="Мова програмування РАВЛИК" />
@@ -127,6 +127,7 @@
                     <li><a href="#colors">Кольори</a></li>
                     <li><a href="#randomness">Випадковість</a></li>
                     <li><a href="#drawing-shapes">Форми</a></li>
+                    <li><a href="#blocks">РАВЛИК Блоки</a></li>
                     <li><a href="#errors">Помилки</a></li>
                     <li><a href="#limitations">Обмеження</a></li>
                     <li><a href="#challenges">Цікаві завдання</a></li>
@@ -197,6 +198,7 @@
                         <details>
                             <summary id="manual-intro-next-title">Що читати далі</summary>
                             <p>Рекомендований маршрут: <a href="#basic-commands">базові команди</a> → <a href="#colors">колір</a> → <a href="#repetition">повторення</a> → <a href="#pen-control">перо</a> → <a href="#errors">помилки</a>.</p>
+                            <p><strong>Не хочеш набирати текст?</strong> Почни з розділу <a href="#blocks">РАВЛИК Блоки</a>: там програму складають із готових блоків.</p>
                             <p><strong>Далі, коли готовий:</strong> змінні й функції, умови, <code>поки</code>, <code>стоп</code> та ігровий режим.</p>
                         </details>
                     </section>
@@ -1145,6 +1147,116 @@ n = n + 1
                     </section>
                 </article>
 
+                <article id="blocks" class="guide-section" data-keywords="блоки блок блоковий редактор скласти перетягнути палітра художник scratch файл" aria-labelledby="manual-section-blocks">
+                    <h2 id="manual-section-blocks">РАВЛИК Блоки</h2>
+                    <p>У редакторі <a href="/blocks/" target="_blank" rel="noopener noreferrer">РАВЛИК Блоки</a> програму не набирають, а складають із блоків. Кожен блок — це команда мови РАВЛИК, тому поруч завжди є справжній код.</p>
+                    <p>У «<a href="/artist/" target="_blank" rel="noopener noreferrer">Равлику Художнику</a>» теж є блоки, але то гра з рівнями й завданнями. А тут рівнів немає: малюй, що хочеш.</p>
+                    <section class="manual-subsection" aria-labelledby="manual-blocks-first-title">
+                        <h3 id="manual-blocks-first-title">Перша програма</h3>
+                        <p>Намалюймо квадрат. Блок можна торкнути (або клацнути мишею) чи перетягнути.</p>
+                        <ol>
+                            <li>У групі «Керування» торкнись блока <code>повторити</code>. Він стане в програму.</li>
+                            <li>Торкнись слова <code>повторити</code> вже у програмі. Усередині з’явиться напис «Нові блоки додаються сюди».</li>
+                            <li>У групі «Рух» торкнись <code>вперед</code>, а потім <code>праворуч</code>.</li>
+                            <li>Натисни «Старт».</li>
+                        </ol>
+                        <p>На вкладці «Код» буде така програма:</p>
+                        <pre class="example-code-manual" data-example-id="manual-blocks-square" data-example-kind="runnable">повторити 4 (
+  вперед 50
+  праворуч 90
+)</pre>
+                    </section>
+                    <section class="manual-subsection" aria-labelledby="manual-blocks-nesting-title">
+                        <h3 id="manual-blocks-nesting-title">Куди стане наступний блок</h3>
+                        <ul>
+                            <li>Зазвичай новий блок стає в кінець програми.</li>
+                            <li>Щоб додавати блоки всередину, торкнись <code>повторити</code>, <code>якщо</code>, <code>поки</code> або <code>функція</code> у програмі. У блоці з <code>інакше</code> торкнись тієї частини, яка потрібна.</li>
+                            <li>Щоб знову додавати в кінець, торкнись порожнього місця або верхнього блока «коли натиснуто “Старт”».</li>
+                            <li>Блок можна перетягнути на інше місце. Разом із ним рухаються й усі блоки, що стоять під ним.</li>
+                            <li>Щоб вилучити блок, перетягни його назад до команд. Блоки під ним зникнуть теж. Помилково вилучене поверне стрілка ↶.</li>
+                        </ul>
+                    </section>
+                    <section class="manual-subsection" aria-labelledby="manual-blocks-run-title">
+                        <h3 id="manual-blocks-run-title">«Старт», «Крок» і «Стоп»</h3>
+                        <ul>
+                            <li><strong>«Старт»</strong> виконує всю програму. Щоразу Равлик починає на чистому полотні.</li>
+                            <li><strong>«Крок»</strong> виконує одну команду й чекає. Натискай його далі, щоб побачити, що робить кожен блок. Кнопка «До кінця» виконає решту без зупинок.</li>
+                            <li><strong>«Стоп»</strong> зупиняє Равлика. Поки програма працює, блоки змінювати не можна.</li>
+                        </ul>
+                        <p>На телефоні малюнок відкривається на окремій вкладці «Малюнок». Щоб повернутися до програми, торкнись «Блоки».</p>
+                        <p>Якщо в програмі є помилка, з’явиться червоне пояснення, а потрібний блок буде позначено.</p>
+                    </section>
+                    <section class="manual-subsection" aria-labelledby="manual-blocks-values-title">
+                        <h3 id="manual-blocks-values-title">Числа, змінні та дії</h3>
+                        <p>Торкнись числа в блоці, щоб його змінити. Поруч з’являться кнопки <code>−</code> і <code>+</code>, а майже для всіх чисел ще й «змінна» та «дія». «Дія» — це додавання, віднімання, множення або ділення.</p>
+                        <p>Змінна — це число з назвою. Блок <code>створити</code> дає їй назву й перше значення, а блок зі знаком <code>=</code> без слова «створити» змінює його. Обидва є в групі «Змінні й функції». <code>створити</code> має стояти вище від блоків, які беруть цю змінну.</p>
+                        <p>Ось спіраль: щоразу крок довший на 10. У блоці <code>вперед</code> торкнись числа, вибери «змінна» і натисни «Готово».</p>
+                        <pre class="example-code-manual" data-example-id="manual-blocks-spiral" data-example-kind="runnable">створити крок = 10
+повторити 12 (
+  вперед крок
+  праворуч 90
+  крок = крок + 10
+)</pre>
+                    </section>
+                    <section class="manual-subsection" aria-labelledby="manual-blocks-conditions-title">
+                        <h3 id="manual-blocks-conditions-title">Умови та «поки»</h3>
+                        <p>Блок <code>якщо</code> виконує команди всередині лише тоді, коли умова справджується. У блоці з <code>інакше</code> є ще й команди на випадок, коли ні. Торкнись умови, щоб вибрати «Порівняння» двох чисел або «Край» — чи торкається Равлик краю полотна.</p>
+                        <p>Блок <code>поки</code> повторює команди, доки умова справджується. Усередині щось має змінюватися, інакше цикл не закінчиться сам. Блок <code>стоп</code> виходить із циклу раніше.</p>
+                        <p>Та сама спіраль, але тепер Равлик зупиниться, коли крок стане 100:</p>
+                        <pre class="example-code-manual" data-example-id="manual-blocks-while" data-example-kind="runnable">створити крок = 10
+поки крок &lt; 100 (
+  вперед крок
+  праворуч 90
+  крок = крок + 10
+)</pre>
+                    </section>
+                    <section class="manual-subsection" aria-labelledby="manual-blocks-functions-title">
+                        <h3 id="manual-blocks-functions-title">Функції</h3>
+                        <p>Функція — це твоя власна команда. Блок <code>функція</code> пояснює, що вона робить, а блок <code>викликати</code> її виконує. Доки функцію не викликати, вона нічого не малює.</p>
+                        <ol>
+                            <li>Додай блок <code>функція</code> і торкнись назви в ньому.</li>
+                            <li>Натисни «Додати параметр», а потім «Готово». Параметр — це число, яке ти вкажеш під час виклику.</li>
+                            <li>Торкнись слова <code>функція</code> і додай усередину команди. У числі вибери «змінна», а тоді <code>розмір</code>.</li>
+                            <li>Торкнись порожнього місця, додай два блоки <code>викликати</code> і дай їм різні числа.</li>
+                        </ol>
+                        <pre class="example-code-manual" data-example-id="manual-blocks-function" data-example-kind="runnable">створити фігура(розмір) (
+  повторити 4 (
+    вперед розмір
+    праворуч 90
+  )
+)
+фігура(50)
+фігура(100)</pre>
+                        <p>У коді замість слова «функція» стоїть <code>створити</code>, а виклик — це просто назва з дужками.</p>
+                    </section>
+                    <section class="manual-subsection" aria-labelledby="manual-blocks-files-title">
+                        <h3 id="manual-blocks-files-title">Зберегти програму</h3>
+                        <p>Натисни «Файли» → «Зберегти у файл». Щоб продовжити іншим разом, вибери «Файли» → «Відкрити з файлу». Сам редактор програму не запам’ятовує, тож збережи її, перш ніж закрити сторінку.</p>
+                    </section>
+                    <section class="manual-subsection" aria-labelledby="manual-blocks-text-title">
+                        <h3 id="manual-blocks-text-title">Від блоків до тексту</h3>
+                        <p>На вкладці «Код» натисни «Відкрити в редакторі». Програма відкриється текстом у головному редакторі. Там можна далі писати її самостійно, зберегти малюнок або поділитися посиланням.</p>
+                        <p>Назад текст у блоки не перетворюється: твоя програма з блоків лишиться такою, якою була.</p>
+                    </section>
+                    <section class="manual-subsection manual-callout-subsection" aria-labelledby="manual-blocks-limits-title">
+                    <div class="tips-box" role="region" aria-labelledby="manual-blocks-limits-title">
+                        <h4 id="manual-blocks-limits-title">Чого в блоках немає</h4>
+                        <ul>
+                            <li>Гри з клавішами: <code>грати</code> і <code>клавіша</code>.</li>
+                            <li>Слів <code>не</code>, <code>кут</code>, <code>модуль</code> і <code>корінь</code>.</li>
+                        </ul>
+                        <p>Усе це можна дописати текстом у головному редакторі. Правила ті самі, що й для тексту: наприклад, <code>повторити</code> працює не більше ніж 500 разів.</p>
+                    </div>
+                    </section>
+                    <section class="manual-subsection" aria-labelledby="manual-blocks-teacher-title">
+                        <details>
+                            <summary id="manual-blocks-teacher-title">Для вчителя</summary>
+                            <p>Файл програми має назву на зразок <code>равлик-блоки-2026-12-24-14-35.json</code>. Його можна роздати як заготовку або зібрати як виконану роботу; відкривати його треба в «РАВЛИК Блоки», а не в головному редакторі. Облікові записи не потрібні, програма нікуди не надсилається.</p>
+                            <p>З клавіатури: <kbd>Tab</kbd> переходить між блоками, <kbd>↑</kbd> і <kbd>↓</kbd> пересувають блок, <kbd>Enter</kbd> відкриває його поле або вибирає місце всередині, <kbd>Delete</kbd> вилучає.</p>
+                        </details>
+                    </section>
+                </article>
+
                 <article id="errors" class="guide-section" data-keywords="помилки не працює відлагодження синтаксис дужки команда" aria-labelledby="manual-section-errors">
                     <h2 id="manual-section-errors">Типи повідомлень та їх значення</h2>
                     <section class="manual-subsection manual-example-subsection" aria-labelledby="manual-errors-start-title">
@@ -1875,10 +1987,10 @@ n = n + 1
 </div>
 <!-- END shared:accessibility-panel -->
 
-    <script type="module" src="js/accessibility.js?v=2026-12-24-18"></script>
+    <script type="module" src="js/accessibility.js?v=2026-12-24-19"></script>
     <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "46477cad50284d57abdf0b005192f4c0"}'></script><!-- End Cloudflare Web Analytics -->
-    <script type="module" src="js/registerServiceWorker.js?v=2026-12-24-18"></script>
-    <script type="module" src="js/manualPage.js?v=2026-12-24-18"></script>
+    <script type="module" src="js/registerServiceWorker.js?v=2026-12-24-19"></script>
+    <script type="module" src="js/manualPage.js?v=2026-12-24-19"></script>
 </body>
 
 </html>

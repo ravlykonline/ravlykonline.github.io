@@ -368,6 +368,18 @@ runTest('canonical metadata and sitemap use final extensionless production URLs'
     assert.equal(sitemapXml.includes('/game'), false, 'game must stay out until it is index-ready');
     assert.equal(sitemapXml.includes('/go'), false, 'go must stay out until it is index-ready');
     assert.equal(sitemapXml.includes('<loc>https://ravlyk.org/artist/</loc>'), true, 'published artist game should be listed');
+    assert.equal(sitemapXml.includes('<loc>https://ravlyk.org/blocks/</loc>'), true, 'published block editor should be listed');
+});
+
+runTest('the block editor is open to search engines and linked from the site', () => {
+    const html = fs.readFileSync('blocks/index.html', 'utf8');
+    assert.doesNotMatch(html, /noindex/);
+    assert.match(html, /<link rel="canonical" href="https:\/\/ravlyk\.org\/blocks\/">/);
+    assert.match(html, /<meta property="og:url" content="https:\/\/ravlyk\.org\/blocks\/">/);
+    assert.match(fs.readFileSync('llms.txt', 'utf8'), /https:\/\/ravlyk\.org\/blocks\//);
+    for (const page of ['index.html', 'resources.html', 'manual.html']) {
+        assert.match(fs.readFileSync(page, 'utf8'), /href="\/blocks\/"/, page);
+    }
 });
 
 runTest('public pages and client scripts do not hardcode the temporary /v4beta path', () => {

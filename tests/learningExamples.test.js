@@ -59,6 +59,10 @@ const EXPECTATIONS = [
     { id: 'manual-math-functions', file: 'manual.html', kind: 'runnable', primitiveCount: 3, variables: { крок: 20 } },
     { id: 'manual-game-color-after20', file: 'manual.html', kind: 'runnable', gameTicks: 5, pressedKeys: ['arrowup'], primitiveCount: 5, variables: { кроки: 5 } },
     { id: 'manual-while', file: 'manual.html', kind: 'runnable', primitiveCount: 5, variables: { x: 5 } },
+    { id: 'manual-blocks-square', file: 'manual.html', kind: 'runnable', primitiveCount: 8, closesPath: true },
+    { id: 'manual-blocks-spiral', file: 'manual.html', kind: 'runnable', primitiveCount: 24, variables: { крок: 130 } },
+    { id: 'manual-blocks-while', file: 'manual.html', kind: 'runnable', primitiveCount: 18, variables: { крок: 100 } },
+    { id: 'manual-blocks-function', file: 'manual.html', kind: 'runnable', primitiveCount: 16, closesPath: true },
 ];
 
 function decodeHtmlCode(raw) {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { RavlykParser } from '../js/modules/ravlykParser.js';
 import { RESERVED_NAMES } from '../js/modules/semanticValidator.js';
 import { blockDefinitions, BLOCK_CATEGORIES, BLOCK_TYPES, RANDOM } from '../blocks/js/data/blocks.js';
@@ -125,4 +126,29 @@ runTest('field values are clamped and arbitrary text never reaches the code', ()
     assert.equal(normalizeFieldValue(blockDefinitions.background.fields.color, 'веселка'), 'блакитний');
     assert.equal(normalizeFieldValue(blockDefinitions.goto.fields.x, '-0'), 0);
     assert.throws(() => createBlock('nope', 1));
+});
+
+runTest('the block examples in the manual are exactly what the editor generates', () => {
+    const html = fs.readFileSync('manual.html', 'utf8').replaceAll('\r\n', '\n');
+    const example = (id) => html.match(new RegExp(`data-example-id="manual-blocks-${id}"[^>]*>([^]*?)</pre>`))[1].replaceAll('&lt;', '<');
+    let id = 0;
+    const block = (type, values) => createBlock(type, id += 1, values);
+    const variable = (name) => ({ kind: 'var', name });
+    const spiral = () => [block('forward', { distance: variable('крок') }), block('right'), block('assign')];
+    const programs = {
+        square: [block('repeat', { blocks: [block('forward'), block('right')] })],
+        spiral: [block('create'), block('repeat', { count: 12, blocks: spiral() })],
+        while: [block('create'), block('while', { blocks: spiral() })],
+        function: [
+            block('function', {
+                params: ['розмір'],
+                blocks: [block('repeat', { blocks: [block('forward', { distance: variable('розмір') }), block('right')] })],
+            }),
+            block('call', { args: [50] }),
+            block('call', { args: [100] }),
+        ],
+    };
+    for (const [name, program] of Object.entries(programs)) {
+        assert.equal(example(name), buildProgramCode(program).code, name);
+    }
 });

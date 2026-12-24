@@ -513,6 +513,8 @@ test('Step names the block with its variable and stops at a mistake', async ({ p
     await page.locator('#step-btn').click();
     await expect(status).toContainText('Я не знайшов змінну "крок"');
     await expect(page.locator('#workspace .blk.is-error')).toHaveCount(1);
+    await expect(status).toHaveClass(/is-error/);
+    await expect(status).toHaveCSS('color', 'rgb(192, 57, 43)');
     await expect(page.locator('#run-btn')).toHaveText('▶ Старт');
 
     await page.locator('#clear-btn').click();
@@ -631,6 +633,44 @@ test('the editor link opens the same code in the main editor', async ({ page, co
     await page.locator('#tab-code').click();
     const [editor] = await Promise.all([context.waitForEvent('page'), page.locator('#open-link').click()]);
     await expect(editor.locator('#code-editor')).toHaveValue('вперед 50');
+});
+
+test('the site leads to the block editor, and it leads back to the site and the manual', async ({ page, context }) => {
+    // Зовнішній скрипт аналітики цій перевірці не потрібен.
+    await context.route('https://static.cloudflareinsights.com/**', (route) => route.abort());
+    const openNew = async (link) => {
+        const [opened] = await Promise.all([context.waitForEvent('page'), link.click()]);
+        return opened;
+    };
+    for (const [path, name] of [['/', 'склади програму з блоків'], ['/resources.html', 'Відкрити «РАВЛИК Блоки»']]) {
+        await page.goto(path);
+        const blocks = await openNew(page.getByRole('link', { name }));
+        await expect(palette(blocks, 'forward')).toBeVisible();
+        await blocks.close();
+    }
+
+    await page.goto('/blocks/');
+    await palette(page, 'repeat').click();
+    const manual = await openNew(page.getByRole('link', { name: 'Як користуватися' }));
+    await expect(manual.locator('#blocks')).toBeVisible();
+    await expect(manual.locator('#manual-section-blocks')).toHaveText('РАВЛИК Блоки');
+    // Посібник відкрився окремо, програма лишилася.
+    await expect(programBlocks(page)).toHaveCount(1);
+
+    await page.locator('#clear-btn').click();
+    await page.getByRole('link', { name: 'На головну' }).click();
+    await expect(page.locator('#code-editor')).toBeVisible();
+    page.errors = page.errors.filter((message) => !message.includes('ERR_FAILED'));
+});
+
+test('the group dots in the phone palette stay round', async ({ page }) => {
+    test.skip(page.viewportSize().width > 640, 'phone layout only');
+    await page.setViewportSize({ width: 360, height: 640 });
+    const dots = await page.locator('.pal-chip .pal-heading-dot').evaluateAll((nodes) => nodes.map((node) => {
+        const { width, height } = node.getBoundingClientRect();
+        return [width, height];
+    }));
+    expect(dots).toEqual(Array(5).fill([8, 8]));
 });
 
 test('the editor fits one screen and its controls are not cut off', async ({ page }) => {
