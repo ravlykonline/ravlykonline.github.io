@@ -1,4 +1,4 @@
-const CACHE_VERSION = '2026-12-24-5';
+const CACHE_VERSION = '2026-12-24-7';
 // Precache (install-time assets) and runtime cache are kept separate so that
 // trimRuntimeCache() can evict dynamic entries without touching precache URLs.
 const APP_CACHE = `ravlyk-app-${CACHE_VERSION}`;
@@ -110,25 +110,25 @@ const CRITICAL_PRECACHE_URLS = [
     '/resources.html',
     '/teacher_guidelines.html',
     '/zen.html',
-    '/css/about-project.css?v=2026-12-24-5',
-    '/css/accessibility.css?v=2026-12-24-5',
-    '/css/global.css?v=2026-12-24-5',
-    '/css/lessons.css?v=2026-12-24-5',
-    '/css/main-editor.css?v=2026-12-24-5',
-    '/css/manual.css?v=2026-12-24-5',
-    '/css/parents.css?v=2026-12-24-5',
-    '/css/quiz.css?v=2026-12-24-5',
-    '/css/resources.css?v=2026-12-24-5',
-    '/css/teacher-guidelines.css?v=2026-12-24-5',
-    '/css/zen.css?v=2026-12-24-5',
-    '/js/accessibility.js?v=2026-12-24-5',
-    '/js/lessonsPage.js?v=2026-12-24-5',
-    '/js/main.js?v=2026-12-24-5',
-    '/js/manualPage.js?v=2026-12-24-5',
-    '/js/printPage.js?v=2026-12-24-5',
-    '/js/quizPage.js?v=2026-12-24-5',
-    '/js/registerServiceWorker.js?v=2026-12-24-5',
-    '/js/zenPage.js?v=2026-12-24-5',
+    '/css/about-project.css?v=2026-12-24-7',
+    '/css/accessibility.css?v=2026-12-24-7',
+    '/css/global.css?v=2026-12-24-7',
+    '/css/lessons.css?v=2026-12-24-7',
+    '/css/main-editor.css?v=2026-12-24-7',
+    '/css/manual.css?v=2026-12-24-7',
+    '/css/parents.css?v=2026-12-24-7',
+    '/css/quiz.css?v=2026-12-24-7',
+    '/css/resources.css?v=2026-12-24-7',
+    '/css/teacher-guidelines.css?v=2026-12-24-7',
+    '/css/zen.css?v=2026-12-24-7',
+    '/js/accessibility.js?v=2026-12-24-7',
+    '/js/lessonsPage.js?v=2026-12-24-7',
+    '/js/main.js?v=2026-12-24-7',
+    '/js/manualPage.js?v=2026-12-24-7',
+    '/js/printPage.js?v=2026-12-24-7',
+    '/js/quizPage.js?v=2026-12-24-7',
+    '/js/registerServiceWorker.js?v=2026-12-24-7',
+    '/js/zenPage.js?v=2026-12-24-7',
 ];
 
 const OPTIONAL_PRECACHE_URLS = [
@@ -172,6 +172,7 @@ const OPTIONAL_PRECACHE_URLS = [
     '/assets/images/manual_05.jpg',
     '/assets/images/manual_06.jpg',
     '/assets/images/manual_07.jpg',
+    '/assets/images/ravlyk-snail.svg',
     '/assets/images/ravlyk.png',
     '/assets/images/resources/artist-screenshot.png',
     '/assets/images/resources/game-screenshot.png',
@@ -180,7 +181,7 @@ const OPTIONAL_PRECACHE_URLS = [
     '/favicon-32x32.png',
     '/favicon.ico',
     '/ravlyk.jpg',
-    '/site.webmanifest?v=2026-12-24-5',
+    '/site.webmanifest?v=2026-12-24-7',
 ];
 // END GENERATED PRECACHE MANIFEST
 

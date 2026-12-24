@@ -40,6 +40,9 @@
 
 .logo-snail {
   font-size: 1.5rem;
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: middle;
 }
 
 /* Назва поточного рівня — праворуч, лише коли вона вміщається (див. responsive.css). */

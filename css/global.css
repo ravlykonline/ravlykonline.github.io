@@ -1046,3 +1046,11 @@ a.manual-code-action:hover {
         max-width: 100%;
     }
 }
+
+/* The project snail: one drawing on every system instead of the platform emoji. */
+.snail-icon {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    vertical-align: -0.2em;
+}
