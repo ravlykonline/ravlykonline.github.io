@@ -433,6 +433,20 @@ body {
     font-weight: 700;
   }
 
+  /* П'ять груп мають уміститися на екрані 360 px. */
+  .pal-chip .pal-heading-dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  @media (max-width: 25rem) {
+    .pal-chip {
+      gap: 3px;
+      padding: 0 1px;
+      font-size: 0.8125rem;
+    }
+  }
+
   .pal-chip[aria-current] {
     border-bottom-color: var(--blk-fill);
     color: var(--color-text);

@@ -62,13 +62,17 @@ function row(className) {
     return element;
 }
 
-/** actions: [{ text, label, run }] — кнопки під числовим полем. */
-export function openNumberPopover({ anchor, label, steps, quick = [] }) {
+/** steps, quick, kinds: [{ text, label, run }] — рядки кнопок під числовим полем. */
+export function openNumberPopover({ anchor, label, steps, quick = [], kinds = [] }) {
     open(anchor, 'group', `${label}: змінити`);
     row('blk-popover-row').append(...steps.map((item) => makeButton(item.text, 'blk-pop-step', item.label, item.run)));
     if (quick.length) {
         row('blk-popover-row blk-popover-quick')
             .append(...quick.map((item) => makeButton(item.text, 'blk-pop-quick', item.label, item.run)));
+    }
+    if (kinds.length) {
+        row('blk-popover-row blk-popover-kinds')
+            .append(...kinds.map((item) => makeButton(item.text, 'blk-pop-kind', item.label, item.run)));
     }
     place(anchor);
 }

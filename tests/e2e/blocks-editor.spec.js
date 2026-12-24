@@ -73,6 +73,93 @@ test('field values reach the code and are limited', async ({ page }) => {
     expect(await code(page)).toBe('вперед випадково\nколір темно-синій');
 });
 
+const field = (page, name) => page.locator(`#workspace [data-field="${name}"]`);
+const inDialog = (page, name) => page.getByRole('dialog').getByRole('button', { name, exact: true });
+
+test('@cross-browser-smoke a program with a variable is built by tapping and draws', async ({ page }) => {
+    const { width } = page.viewportSize();
+    if (width <= 640) await page.setViewportSize({ width: 360, height: 640 });
+    await palette(page, 'create').click();
+    await palette(page, 'repeat').click();
+    await page.locator('#workspace .blk-loop > .blk-head').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'forward').click();
+
+    // (крок + 10) * випадково(2, 100) — без клавіатури, крім однієї межі.
+    await field(page, 'distance').click();
+    await page.locator('.blk-pop-kind', { hasText: 'змінна' }).click();
+    await inDialog(page, 'Дія').click();
+    await inDialog(page, 'Додати ще одну дію').click();
+    await inDialog(page, '* помножити').click();
+    await page.locator('.value-part').last().click();
+    await inDialog(page, 'Випадково').click();
+    await page.locator('.value-part').nth(-2).click();
+    await page.getByRole('dialog').getByRole('textbox').fill('2');
+    const viewport = page.viewportSize();
+    const done = await inDialog(page, 'Готово').boundingBox();
+    expect(done.x >= 0 && done.x + done.width <= viewport.width && done.y + done.height <= viewport.height).toBe(true);
+    await inDialog(page, 'Готово').click();
+
+    await palette(page, 'assign').click();
+    await field(page, 'name').first().click();
+    await page.getByRole('dialog').getByRole('textbox').fill('бік');
+    await page.keyboard.press('Enter');
+    expect(await code(page)).toBe([
+        'створити бік = 10', 'повторити 4 (', '  вперед (бік + 10) * випадково(2, 100)', '  бік = бік + 10', ')',
+    ].join('\n'));
+
+    // Простіше значення, щоб малюнок був швидким.
+    await field(page, 'distance').click();
+    await page.locator('.value-part', { hasText: '*' }).click();
+    await inDialog(page, 'Змінна').click();
+    await inDialog(page, 'Готово').click();
+    expect(await code(page)).toContain('  вперед бік\n');
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#status')).toHaveText('Готово!', { timeout: 15_000 });
+    expect(await hasDrawing(page)).toBe(true);
+});
+
+test('variable mistakes are explained and their block is highlighted', async ({ page }) => {
+    await palette(page, 'assign').click();
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#status')).toContainText('Я не знайшов змінну "крок"');
+    await expect(page.locator('#workspace .blk.is-error')).toHaveAttribute('data-block-id', '1');
+    await page.locator('#clear-btn').click();
+
+    await palette(page, 'create').click();
+    await palette(page, 'create').click();
+    await field(page, 'name').nth(1).click();
+    const name = page.getByRole('dialog').getByRole('textbox');
+    await name.fill('кут');
+    await inDialog(page, 'Готово').click();
+    await expect(page.getByRole('alert')).toContainText('вже зайнята командою');
+    await name.fill('крок');
+    await inDialog(page, 'Готово').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#status')).toContainText('Змінна "крок" вже створена');
+    await expect(page.locator('#workspace .blk.is-error')).toHaveCount(1);
+    await expect(programBlocks(page).nth(1)).toHaveClass(/is-error/);
+});
+
+test('the value window can be cancelled and is undone in one step', async ({ page }) => {
+    await palette(page, 'right').click();
+    await field(page, 'angle').click();
+    await page.locator('.blk-pop-kind', { hasText: 'змінна' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Вище ще немає змінних');
+    await inDialog(page, 'Дія').click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await code(page)).toBe('праворуч 90');
+
+    await field(page, 'angle').click();
+    await page.locator('.blk-pop-kind', { hasText: 'дія' }).click();
+    await inDialog(page, '/ поділити').click();
+    await page.mouse.click(5, 5); // повз вікно — зберегти
+    expect(await code(page)).toBe('праворуч 90 / 10');
+    await page.locator('#undo-btn').click();
+    expect(await code(page)).toBe('праворуч 90');
+});
+
 test('undo, redo, clear and keyboard editing', async ({ page }) => {
     await palette(page, 'forward').click();
     await palette(page, 'right').click();
@@ -139,6 +226,7 @@ test('on a phone the drawing has its own tab and Start opens it', async ({ page 
     await page.getByRole('button', { name: 'Керування', exact: true }).click();
     await expect(palette(page, 'wait')).toBeInViewport();
     await expect(page.locator('.pal-chip[aria-current]')).toHaveText('Керування');
+    await page.setViewportSize({ width: 360, height: 640 });
     expect(await page.locator('#palette-nav').evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true);
     await palette(page, 'forward').click();
     await page.locator('#run-btn').click();

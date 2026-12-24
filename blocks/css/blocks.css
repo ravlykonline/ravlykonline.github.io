@@ -4,6 +4,7 @@
 .cat-pen { --blk-fill: #00796b; --blk-stroke: #00564c; --blk-text: #ffffff; }
 .cat-canvas { --blk-fill: #6a5acd; --blk-stroke: #4a3da0; --blk-text: #ffffff; }
 .cat-control { --blk-fill: #ffb300; --blk-stroke: #b37d00; --blk-text: #332400; }
+.cat-data { --blk-fill: #a13a6b; --blk-stroke: #74264b; --blk-text: #ffffff; }
 .cat-start { --blk-fill: #237a23; --blk-stroke: #175217; --blk-text: #ffffff; }
 
 /* ── Блок ──────────────────────────────────────────────────────────────────── */
@@ -121,6 +122,14 @@ button.blk-field {
 .blk-field:focus-visible {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 1px;
+}
+
+/* Довгий вираз повністю видно у вікні, що відкривається дотиком. */
+.blk-field-value .blk-text {
+  max-width: 18rem;
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
 }
 
 .blk-color-dot {
@@ -403,6 +412,7 @@ button.blk-field {
 
 .blk-pop-step,
 .blk-pop-quick,
+.blk-pop-kind,
 .blk-pop-item {
   border: 0;
   border-radius: var(--radius-md);
@@ -419,6 +429,17 @@ button.blk-field {
   height: 44px;
   font-size: 1.5rem;
   line-height: 1;
+}
+
+.blk-popover-kinds {
+  flex-wrap: nowrap;
+  max-width: none;
+}
+
+.blk-pop-kind {
+  min-height: 44px;
+  padding: 0 10px;
+  white-space: nowrap;
 }
 
 .blk-pop-quick {
@@ -442,6 +463,7 @@ button.blk-field {
 .blk-pop-item:hover,
 .blk-pop-item:focus-visible,
 .blk-pop-step:hover,
+.blk-pop-kind:hover,
 .blk-pop-quick:hover {
   background: var(--popover-hover);
   outline: 2px solid var(--color-focus-ring);
@@ -451,6 +473,176 @@ button.blk-field {
 .blk-pop-item[aria-selected="true"] {
   font-weight: 900;
   text-decoration: underline;
+}
+
+/* ── Вікно значення й назви змінної ────────────────────────────────────────── */
+.value-dialog {
+  position: fixed;
+  width: 23rem;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 0.75rem;
+  overflow: auto;
+  border: 1px solid var(--popover-border);
+  border-radius: var(--radius-lg);
+  background: var(--popover-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-3);
+}
+
+.value-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.value-title {
+  margin: 0 0 8px;
+  color: var(--color-heading);
+  font-weight: 800;
+}
+
+.value-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 2px;
+  max-height: 9rem;
+  margin-bottom: 10px;
+  overflow: auto;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--ws-bg);
+}
+
+.value-text {
+  color: var(--color-text-soft);
+  font-weight: 800;
+  white-space: pre;
+}
+
+.value-part,
+.value-kind,
+.value-option {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--color-workspace-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.value-part.is-inside {
+  background: var(--popover-hover);
+}
+
+.value-part[aria-pressed="true"] {
+  border: 2px solid var(--color-primary);
+}
+
+.value-kinds {
+  display: flex;
+  margin-bottom: 10px;
+}
+
+.value-kind {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  border-radius: 0;
+}
+
+.value-kind + .value-kind {
+  margin-left: -1px;
+}
+
+.value-kind:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.value-kind:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.value-kind[aria-pressed="true"],
+.value-option[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.value-kind:focus-visible {
+  z-index: 1;
+}
+
+.value-kind:disabled,
+.value-option:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.value-body {
+  min-height: 9.5rem;
+}
+
+.value-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.value-operators {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.value-input {
+  flex: 1;
+  min-width: 4rem;
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--color-workspace-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+}
+
+.value-input-name {
+  width: 100%;
+  text-align: left;
+}
+
+.value-hint {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-sm);
+}
+
+.value-error {
+  min-height: 2.6rem;
+  color: var(--blk-error-ring);
+  font-weight: 700;
+}
+
+.value-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.value-actions .btn-done {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
 }
 
 @media (prefers-contrast: more) {
