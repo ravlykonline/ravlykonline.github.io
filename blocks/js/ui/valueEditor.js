@@ -1,12 +1,12 @@
 /**
  * Вікна для полів, яким замало рядка введення: значення (число, змінна, дія,
- * випадково) і назва змінної. Зміни накопичуються у вікні й потрапляють у блок
+ * випадково), умова (порівняння двох значень або край) і назва змінної. Зміни накопичуються у вікні й потрапляють у блок
  * одним кроком, коли його закрито; Esc і «Скасувати» нічого не змінюють.
  */
-import { RANDOM, VALUE_FIELD } from '../data/blocks.js';
+import { COMPARE_DEFAULT, RANDOM, VALUE_FIELD } from '../data/blocks.js';
 import { normalizeFieldValue } from '../core/blockTree.js';
 import {
-    MAX_VALUE_DEPTH, OPERATORS, isExpression, replaceAt, valueAt, valueDepth, valueParts,
+    COMPARISONS, MAX_VALUE_DEPTH, OPERATORS, isExpression, replaceAt, valueAt, valueDepth, valueParts,
 } from '../core/values.js';
 import { checkVariableName } from '../core/variables.js';
 
@@ -101,6 +101,10 @@ const kindOf = (value) => {
  */
 export function openValueEditor({ anchor, field, value, variables, startKind = null, onSave }) {
     let draft = value;
+    // Порівняння, до якого можна повернутися після «Край»; для нового беремо найближчу змінну.
+    let comparison = value.kind === 'compare' ? value : {
+        ...COMPARE_DEFAULT, left: variables.length ? { kind: 'var', name: variables.at(-1) } : VALUE_FIELD.default,
+    };
     let path = [];
     let view = kindOf(value); // «змінна» можна відкрити й тоді, коли вибрати ще нічого
 
@@ -137,7 +141,7 @@ export function openValueEditor({ anchor, field, value, variables, startKind = n
                 view = kindOf(node());
                 render();
                 focusSelected();
-            }, { label: OPERATORS[part.text] ?? '', pressed: part.path.join('.') === selected });
+            }, { label: OPERATORS[part.text] ?? COMPARISONS[part.text] ?? '', pressed: part.path.join('.') === selected });
             const inside = path.every((key, index) => part.path[index] === key);
             button.classList.toggle('is-inside', inside);
             return button;
@@ -164,6 +168,14 @@ export function openValueEditor({ anchor, field, value, variables, startKind = n
             const [from, to] = nodeField().range;
             put({ kind: 'random', from, to });
         },
+        compare() {
+            if (kindOf(node()) !== 'compare') put(comparison);
+        },
+        edge() {
+            if (kindOf(node()) === 'edge') return;
+            comparison = node();
+            put({ kind: 'edge' });
+        },
     };
 
     function addOperation() {
@@ -181,8 +193,10 @@ export function openValueEditor({ anchor, field, value, variables, startKind = n
     function renderKinds() {
         const current = kindOf(node());
         const full = path.length >= MAX_VALUE_DEPTH - 1;
-        const options = [['number', 'Число'], ['var', 'Змінна'], ['op', 'Дія']];
-        if (!field.integer) options.push(['random', 'Випадково']);
+        const options = nodeField().kind === 'condition'
+            ? [['compare', 'Порівняння'], ['edge', 'Край']]
+            : [['number', 'Число'], ['var', 'Змінна'], ['op', 'Дія']];
+        if (!field.integer && options.length > 2) options.push(['random', 'Випадково']);
         kinds.replaceChildren(...options.map(([kind, text]) => {
             const button = makeButton(text, 'value-kind', () => choose(kind), {
                 pressed: view === kind,
@@ -238,19 +252,23 @@ export function openValueEditor({ anchor, field, value, variables, startKind = n
         return [row];
     }
 
-    function operationBody() {
+    function signButtons(signs) {
         const row = make('div', 'value-row value-operators');
-        row.append(...Object.entries(OPERATORS).map(([op, word]) => makeButton(`${op} ${word}`, 'value-option', () => {
+        row.append(...Object.entries(signs).map(([op, word]) => makeButton(`${op} ${word}`, 'value-option', () => {
             put({ ...node(), op });
             render();
             body.querySelector('[aria-pressed="true"]')?.focus();
         }, { pressed: node().op === op })));
+        return row;
+    }
+
+    function operationBody() {
         const more = makeButton('Додати ще одну дію', 'value-option', () => {
             addOperation();
             render();
             focusSelected();
         }, { disabled: !canGrow() });
-        return [row, more, make('p', 'value-hint', 'Торкнись числа вгорі, щоб його змінити.')];
+        return [signButtons(OPERATORS), more, make('p', 'value-hint', 'Торкнись числа вгорі, щоб його змінити.')];
     }
 
     function randomBody() {
@@ -272,7 +290,15 @@ export function openValueEditor({ anchor, field, value, variables, startKind = n
         return [row, make('p', 'value-hint', hint)];
     }
 
-    const bodies = { number: numberBody, var: variableBody, op: operationBody, random: randomBody };
+    const compareBody = () => [
+        signButtons(COMPARISONS),
+        make('p', 'value-hint', 'Торкнись значення ліворуч чи праворуч від знака, щоб його змінити.'),
+    ];
+    const edgeBody = () => [make('p', 'value-hint', 'Умова справджується, коли Равлик торкається краю полотна.')];
+
+    const bodies = {
+        number: numberBody, var: variableBody, op: operationBody, random: randomBody, compare: compareBody, edge: edgeBody,
+    };
 
     function render() {
         renderLine();

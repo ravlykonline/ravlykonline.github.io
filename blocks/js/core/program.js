@@ -3,13 +3,19 @@
  * Усі функції змінюють переданий масив на місці.
  */
 
-/** Шукає блок і повертає { block, list, index, parentId } або null. */
-export function locate(list, id, parentId = null) {
+/** Назви властивостей блока, у яких лежать вкладені списки, у порядку рядків коду. */
+const LIST_KEYS = ['blocks', 'elseBlocks'];
+
+/** Вкладені списки блока: [{ key, list }]. */
+export const childLists = (block) => LIST_KEYS.filter((key) => block[key]).map((key) => ({ key, list: block[key] }));
+
+/** Шукає блок і повертає { block, list, index, parentId, listKey } або null. */
+export function locate(list, id, parentId = null, listKey = null) {
     for (let index = 0; index < list.length; index += 1) {
         const block = list[index];
-        if (block.id === id) return { block, list, index, parentId };
-        if (block.blocks) {
-            const found = locate(block.blocks, id, block.id);
+        if (block.id === id) return { block, list, index, parentId, listKey };
+        for (const child of childLists(block)) {
+            const found = locate(child.list, id, block.id, child.key);
             if (found) return found;
         }
     }
@@ -22,9 +28,9 @@ export function liftTail(program, id) {
     return found ? found.list.splice(found.index) : [];
 }
 
-/** Вставляє блоки в точку { parentId, index }. false — такої точки немає. */
-export function insertAt(program, blocks, { parentId = null, index } = {}) {
-    const target = parentId === null ? program : locate(program, parentId)?.block.blocks;
+/** Вставляє блоки в точку { parentId, listKey, index }. false — такої точки немає. */
+export function insertAt(program, blocks, { parentId = null, listKey = 'blocks', index } = {}) {
+    const target = parentId === null ? program : locate(program, parentId)?.block[listKey];
     if (!target) return false;
     const position = Number.isInteger(index) ? Math.max(0, Math.min(target.length, index)) : target.length;
     target.splice(position, 0, ...blocks);
@@ -47,7 +53,7 @@ export function shiftBlock(program, id, delta) {
     return true;
 }
 
-/** Виносить блок із циклу одразу після цього циклу. */
+/** Виносить блок із циклу чи умови одразу після них. */
 export function moveOut(program, id) {
     const found = locate(program, id);
     if (!found || found.parentId === null) return false;
@@ -57,6 +63,13 @@ export function moveOut(program, id) {
     return true;
 }
 
+/** Найближчий цикл «поки», у якому стоїть блок (або сам блок); null — такого немає. */
+export function whileAround(program, id) {
+    let found = locate(program, id);
+    while (found && found.block.type !== 'while') found = locate(program, found.parentId);
+    return found?.block ?? null;
+}
+
 export function maxId(list) {
-    return list.reduce((max, block) => Math.max(max, block.id, block.blocks ? maxId(block.blocks) : 0), 0);
+    return list.reduce((max, block) => Math.max(max, block.id, ...childLists(block).map((child) => maxId(child.list))), 0);
 }

@@ -2,7 +2,7 @@
  * «Магнітне» зчеплення блоків: чиста математика без DOM.
  *
  * Точка зчеплення — місце, куди можна вставити хвіст (перетягнуті блоки):
- *   { owner, parentId, index, x, y, anchor }
+ *   { owner, parentId, listKey, index, x, y, anchor }
  *  - (x, y) — де має опинитися верхній лівий кут першого вставленого блока;
  *  - anchor 'top'    — із цією точкою порівнюється верхній лівий кут хвоста
  *    (нижня виїмка попереднього блока, вхід у порожній цикл, місце під «коли ▶»);
@@ -23,29 +23,29 @@ export const SNAP_HYSTERESIS = 10;
 /** Стабільний ключ точки (для гістерезису й порівняння). */
 export function snapKey(point) {
   if (!point) return '';
-  return `${point.owner}|${point.parentId ?? ''}|${point.index}|${point.anchor ?? 'top'}`;
+  return `${point.owner}|${point.parentId ?? ''}|${point.listKey ?? ''}|${point.index}|${point.anchor ?? 'top'}`;
 }
 
 /**
  * Перетворює виміряні списки на точки зчеплення.
- * lists: [{ owner, parentId, looseRoot?, rect: { left, top }, kids: [{ left, top, bottom }] }]
+ * lists: [{ owner, parentId, listKey?, looseRoot?, rect: { left, top }, kids: [{ left, top, bottom }] }]
  * Усі координати — в одній системі (вміст полотна).
  * looseRoot — верхній список вільного стосу: індекс 0 там «прикріплюється знизу».
  */
 export function connectionPointsFromLists(lists) {
   const points = [];
   for (const list of lists) {
-    const { owner, parentId = null, kids = [] } = list;
+    const { owner, parentId = null, listKey, kids = [] } = list;
     if (kids.length === 0) {
-      points.push({ owner, parentId, index: 0, x: list.rect.left, y: list.rect.top, anchor: 'top' });
+      points.push({ owner, parentId, listKey, index: 0, x: list.rect.left, y: list.rect.top, anchor: 'top' });
       continue;
     }
     kids.forEach((kid, index) => {
       const anchor = index === 0 && list.looseRoot ? 'bottom' : 'top';
-      points.push({ owner, parentId, index, x: kid.left, y: kid.top, anchor });
+      points.push({ owner, parentId, listKey, index, x: kid.left, y: kid.top, anchor });
     });
     const last = kids[kids.length - 1];
-    points.push({ owner, parentId, index: kids.length, x: last.left, y: last.bottom, anchor: 'top' });
+    points.push({ owner, parentId, listKey, index: kids.length, x: last.left, y: last.bottom, anchor: 'top' });
   }
   return points;
 }

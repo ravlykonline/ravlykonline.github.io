@@ -77,6 +77,7 @@ export function createDragController({
       lists.push({
         owner,
         parentId,
+        listKey: list.dataset.listKey,
         rect: { left: toX(rect.left), top: toY(rect.top) },
         kids,
       });

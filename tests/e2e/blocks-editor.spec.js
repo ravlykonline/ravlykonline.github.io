@@ -19,10 +19,11 @@ async function code(page) {
 async function dragTo(page, source, target, position) {
     await source.scrollIntoViewIfNeeded();
     const from = await source.boundingBox();
-    const to = await target.boundingBox();
     await page.mouse.move(from.x + 14, from.y + 14);
     await page.mouse.down();
     await page.mouse.move(from.x + 30, from.y + 30);
+    // Узяті блоки зникли з програми, тож решта вже могла зсунутися.
+    const to = await target.boundingBox();
     await page.mouse.move(to.x + 14 + (position?.x ?? 0), to.y + 14 + (position?.y ?? 0), { steps: 5 });
     await page.mouse.up();
 }
@@ -166,6 +167,102 @@ test('the value window can be cancelled and is undone in one step', async ({ pag
     expect(await code(page)).toBe('праворуч 90');
 });
 
+const head = (page, name) => page.locator('#workspace .blk-head', { hasText: name });
+
+test('@cross-browser-smoke a program with conditions is built by tapping and draws', async ({ page }) => {
+    if (page.viewportSize().width <= 640) await page.setViewportSize({ width: 360, height: 640 });
+    await palette(page, 'create').click();
+    await palette(page, 'while').click();
+    await head(page, 'поки').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'if_else').click();
+    await palette(page, 'assign').click();
+    await head(page, 'якщо').click({ position: { x: 4, y: 4 } });
+    await expect(page.locator('#status')).toHaveText('Нові блоки додаються в «якщо».');
+    await palette(page, 'right').click();
+    await head(page, 'інакше').click({ position: { x: 4, y: 4 } });
+    await expect(page.locator('#status')).toHaveText('Нові блоки додаються в «інакше».');
+    await palette(page, 'forward').click();
+
+    // якщо край → якщо крок >= крок / 2 + 10: без клавіатури, крім чисел.
+    await field(page, 'condition').nth(1).click();
+    await inDialog(page, 'Порівняння').click();
+    await expect(page.locator('.value-line')).toHaveText('крок < 100');
+    await inDialog(page, '>= більше або дорівнює').click();
+    const viewport = page.viewportSize();
+    const dialog = page.getByRole('dialog');
+    const box = await dialog.boundingBox();
+    expect(box.x >= 0 && box.x + box.width <= viewport.width && box.y >= 0 && box.y + box.height <= viewport.height).toBe(true);
+    expect(await dialog.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.locator('.value-part').last().click();
+    await dialog.getByRole('textbox').fill('30');
+    // «Край» і назад: порівняння не губиться.
+    await page.locator('.value-part', { hasText: '>=' }).click();
+    await inDialog(page, 'Край').click();
+    await inDialog(page, 'Порівняння').click();
+    await inDialog(page, 'Готово').click();
+
+    await field(page, 'condition').first().click();
+    await page.locator('.value-part').last().click();
+    await dialog.getByRole('textbox').fill('50');
+    await page.keyboard.press('Enter');
+    expect(await code(page)).toBe([
+        'створити крок = 10', 'поки крок < 50 (', '  якщо крок >= 30 (', '    праворуч 90', '  ) інакше (',
+        '    вперед 50', '  )', '  крок = крок + 10', ')',
+    ].join('\n'));
+    await page.locator('#undo-btn').click();
+    expect(await code(page)).toContain('поки крок < 100 (');
+    await page.locator('#redo-btn').click();
+
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#status')).toHaveText('Готово!', { timeout: 15_000 });
+    expect(await hasDrawing(page)).toBe(true);
+});
+
+test('mistakes with loops and conditions are explained at their block', async ({ page }) => {
+    const status = page.locator('#status');
+    const failed = page.locator('#workspace .blk.is-error');
+    await palette(page, 'stop').click();
+    await page.locator('#run-btn').click();
+    await expect(status).toContainText('"стоп" працює тільки всередині циклу');
+    await expect(failed).toHaveAttribute('aria-label', 'стоп');
+    await page.locator('#clear-btn').click();
+
+    // Нескінченний цикл без малювання завершується сам.
+    await palette(page, 'create').click();
+    await palette(page, 'while').click();
+    await head(page, 'поки').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'if').click();
+    await page.locator('#run-btn').click();
+    await expect(status).toContainText('Цикл «поки крок < 100» повторюється надто довго');
+    await expect(failed).toHaveAttribute('aria-label', 'поки крок < 100');
+    await expect(page.locator('#run-btn')).toBeEnabled();
+
+    // А цикл, що нічого не малює, але чекає, зупиняє «Стоп».
+    await palette(page, 'wait').click();
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#workspace .is-active')).toHaveAttribute('aria-label', 'чекати 1 с');
+    await page.locator('#stop-btn').click();
+    await expect(status).toHaveText('Виконання зупинено.');
+});
+
+test('Step goes through a condition and highlights the branch that runs', async ({ page }) => {
+    const status = page.locator('#status');
+    await palette(page, 'repeat').click();
+    await field(page, 'count').fill('2');
+    await head(page, 'повторити').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'if_else').click();
+    await head(page, 'якщо').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'home').click();
+    await head(page, 'інакше').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'right').click();
+    await page.locator('#step-btn').click();
+    await expect(status).toHaveText('Виконано «праворуч 90 °». Далі — «Крок».');
+    await expect(page.locator('#workspace .is-active')).toHaveAttribute('aria-label', 'праворуч 90 °');
+    await page.locator('#run-btn').click();
+    await expect(status).toHaveText('Готово!');
+    await expect(page.locator('#workspace .is-active')).toHaveCount(0);
+});
+
 test('undo, redo, clear and keyboard editing', async ({ page }) => {
     await palette(page, 'forward').click();
     await palette(page, 'right').click();
@@ -182,6 +279,26 @@ test('undo, redo, clear and keyboard editing', async ({ page }) => {
     await page.locator('#undo-btn').click();
     await page.locator('#redo-btn').click();
     await expect(programBlocks(page)).toHaveCount(0);
+});
+
+test('the keyboard reaches both branches of a condition', async ({ page }) => {
+    await palette(page, 'if_else').click();
+    const branch = programBlocks(page).first();
+    await branch.focus();
+    await page.keyboard.press('Enter');
+    await palette(page, 'forward').click();
+    await branch.focus();
+    await page.keyboard.press('Enter');
+    await palette(page, 'right').click();
+    await palette(page, 'left').click();
+    await page.locator('#workspace [aria-label="ліворуч 90 °"]').focus();
+    await page.keyboard.press('ArrowUp');
+    expect(await code(page)).toBe('якщо край (\n  вперед 50\n) інакше (\n  ліворуч 90\n  праворуч 90\n)');
+    await page.locator('#workspace [aria-label="ліворуч 90 °"]').focus();
+    await page.keyboard.press('Escape');
+    await page.locator('#workspace [aria-label="праворуч 90 °"]').focus();
+    await page.keyboard.press('Delete');
+    expect(await code(page)).toBe('якщо край (\n  вперед 50\n) інакше (\n)\nліворуч 90');
 });
 
 test('stop interrupts a running program and editing is locked meanwhile', async ({ page }) => {
@@ -289,7 +406,7 @@ test('on a phone the drawing has its own tab and Start opens it', async ({ page 
     test.skip(!phone, 'phone layout only');
     await expect(page.locator('#canvas-box')).toBeHidden();
     await page.getByRole('button', { name: 'Керування', exact: true }).click();
-    await expect(palette(page, 'wait')).toBeInViewport();
+    await expect(palette(page, 'repeat')).toBeInViewport();
     await expect(page.locator('.pal-chip[aria-current]')).toHaveText('Керування');
     await page.setViewportSize({ width: 360, height: 640 });
     expect(await page.locator('#palette-nav').evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true);
@@ -319,4 +436,22 @@ test('@desktop-chromium-only dragging inserts, nests and deletes blocks', async 
     expect(await code(page)).toBe('повторити 4 (\n)');
     await page.locator('#undo-btn').click();
     expect(await code(page)).toBe('повторити 4 (\n  вперед 50\n)');
+});
+
+test('@desktop-chromium-only dragging works in the «інакше» branch', async ({ page }) => {
+    await palette(page, 'if_else').click();
+    const [thenList, elseList] = ['blocks', 'elseBlocks'].map((key) => page.locator(`#workspace [data-list-key="${key}"]`));
+    await dragTo(page, palette(page, 'forward'), elseList);
+    await dragTo(page, palette(page, 'right'), thenList);
+    expect(await code(page)).toBe('якщо край (\n  праворуч 90\n) інакше (\n  вперед 50\n)');
+    await dragTo(page, page.locator('#workspace [aria-label="вперед 50"]'), thenList);
+    expect(await code(page)).toBe('якщо край (\n  вперед 50\n  праворуч 90\n) інакше (\n)');
+    await dragTo(page, page.locator('#workspace [aria-label="вперед 50"]'), elseList);
+    expect(await code(page)).toBe('якщо край (\n) інакше (\n  вперед 50\n  праворуч 90\n)');
+
+    // За шапку «інакше» тягнеться весь блок.
+    await dragTo(page, page.locator('#workspace .blk-head-next'), page.locator('#palette-title'));
+    await expect(programBlocks(page)).toHaveCount(0);
+    await page.locator('#undo-btn').click();
+    await expect(programBlocks(page)).toHaveCount(3);
 });

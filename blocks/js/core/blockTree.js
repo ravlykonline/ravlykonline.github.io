@@ -1,9 +1,9 @@
 /**
  * Чисті функції моделі блоків (без DOM).
- * Блок: { id, type, ...значення полів, blocks? }.
+ * Блок: { id, type, ...значення полів, ...вкладені списки (core/program.js) }.
  */
 import { RANDOM, VALUE_FIELD, blockDefinitions } from '../data/blocks.js';
-import { OPERATORS, isExpression } from './values.js';
+import { COMPARISONS, OPERATORS, isExpression } from './values.js';
 import { checkVariableName } from './variables.js';
 
 function definitionOf(type) {
@@ -29,6 +29,13 @@ function normalizeExpression(value) {
     return VALUE_FIELD.default;
 }
 
+function normalizeCondition(field, value) {
+    if (value?.kind === 'edge') return { kind: 'edge' };
+    if (value?.kind !== 'compare' || !Object.hasOwn(COMPARISONS, value.op)) return field.default;
+    const { op, left, right } = value;
+    return { kind: 'compare', op, left: normalizeExpression(left), right: normalizeExpression(right) };
+}
+
 /**
  * Зводить введене значення поля до допустимого. Усе незрозуміле стає
  * значенням за замовчуванням, тож у код не потрапляє довільний текст.
@@ -38,6 +45,7 @@ export function normalizeFieldValue(field, raw) {
         const { name, error } = checkVariableName(raw);
         return error ? field.default : name;
     }
+    if (field.kind === 'condition') return normalizeCondition(field, raw);
     if (field.kind === 'number' && isExpression(raw)) {
         return field.literal ? field.default : normalizeExpression(raw);
     }
@@ -61,6 +69,6 @@ export function createBlock(type, id, values = {}) {
     for (const [key, field] of Object.entries(definition.fields)) {
         block[key] = normalizeFieldValue(field, values[key] ?? field.default);
     }
-    if (definition.container) block.blocks = values.blocks ?? [];
+    for (const { key } of definition.lists ?? []) block[key] = values[key] ?? [];
     return block;
 }

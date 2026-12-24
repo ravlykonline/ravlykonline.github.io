@@ -44,7 +44,8 @@ const compact = window.matchMedia('(max-width: 40rem), (max-width: 62rem) and (m
 
 let program = [];
 let nextId = 1;
-let targetId = null; // цикл, у який додаються нові блоки з палітри
+/** Вкладений список { parentId, listKey }, куди палітра додає блоки; null — кінець програми. */
+let target = null;
 let running = false;
 /** Програма йде по одній команді («Крок»). */
 let stepping = false;
@@ -90,7 +91,7 @@ function insertNew(type, slot) {
 }
 
 function addBlock(type) {
-    const block = insertNew(type, { parentId: targetId });
+    const block = insertNew(type, target ?? {});
     if (!block) return;
     revealInside(dom.canvas, blockElement(block.id));
     setStatus(`Додано блок «${describeBlock(block)}».`);
@@ -133,22 +134,24 @@ function fillList(listEl, blocks, emptyText) {
                 variablesFor: (id) => variablesAbove(program, id),
                 canEdit: () => !running,
             },
-            renderChildren: (mouth, loop) => fillList(mouth, loop.blocks,
-                loop.id === targetId ? 'Нові блоки додаються сюди' : 'Перетягни блок сюди'),
+            renderChildren: (mouth, parent, listKey) => {
+                const isTarget = target?.parentId === parent.id && target.listKey === listKey;
+                mouth.classList.toggle('is-target', isTarget);
+                fillList(mouth, parent[listKey], isTarget ? 'Нові блоки додаються сюди' : 'Перетягни блок сюди');
+            },
         });
         el.dataset.blockId = String(block.id);
         el.tabIndex = 0;
         el.setAttribute('role', 'group');
         el.setAttribute('aria-roledescription', 'блок');
         el.setAttribute('aria-label', describeBlock(block));
-        if (block.id === targetId) el.classList.add('is-target');
         listEl.appendChild(el);
     }
 }
 
 function render() {
     closePopover();
-    if (targetId !== null && !tree.locate(program, targetId)) targetId = null;
+    if (target && !tree.locate(program, target.parentId)) target = null;
     const { scrollLeft, scrollTop } = dom.canvas;
     const list = document.createElement('div');
     list.className = 'blk-list';
@@ -237,7 +240,7 @@ function step() {
 }
 
 async function run({ byStep = false } = {}) {
-    const { code, blockIdByLine } = buildProgramCode(program);
+    const { code, blockIdByLine, lineByBlockId } = buildProgramCode(program);
     if (!code) {
         setStatus('Спочатку додай хоча б один блок.');
         return;
@@ -249,11 +252,13 @@ async function run({ byStep = false } = {}) {
     running = true;
     stepping = byStep;
     let current = '';
+    let lastLine;
     dom.canvas.classList.add('is-running');
     updateOutput();
     setStatus('Равлик малює…');
     try {
         await stage.run(code, (line) => {
+            lastLine = line;
             const id = blockIdByLine.get(line);
             mark('is-active', id, line);
             if (!stepping) return;
@@ -268,9 +273,17 @@ async function run({ byStep = false } = {}) {
             setStatus(error.message);
         } else {
             const friendly = error.name === 'RavlykError';
-            setStatus(friendly ? error.message : 'Щось пішло не так. Спробуй ще раз.', true);
+            const isEndless = ['COMMAND_QUEUE_OVERFLOW', 'EXECUTION_TIMEOUT'].includes(error.messageKey);
+            const loop = isEndless ? tree.whileAround(program, blockIdByLine.get(error.line ?? lastLine)) : null;
+            const line = loop ? lineByBlockId.get(loop.id) : error.line;
+            let message = friendly ? error.message : 'Щось пішло не так. Спробуй ще раз.';
+            if (loop) {
+                message = `Цикл «${describeBlock(loop)}» повторюється надто довго. `
+                    + 'Перевір, чи змінюється всередині те, що стоїть в умові, або додай «стоп».';
+            }
+            setStatus(message, true);
             if (compact.matches) showView('blocks');
-            mark('is-error', blockIdByLine.get(error.line), error.line);
+            mark('is-error', blockIdByLine.get(line), line);
         }
     } finally {
         running = false;
@@ -364,13 +377,23 @@ dragController = createDragController({
     },
 });
 
+/** Нові блоки з палітри йтимуть у вкладений список блока id; null — у кінець програми. */
+function setTarget(id, index = 0) {
+    const lists = id === null ? [] : blockDefinitions[tree.locate(program, id).block.type].lists;
+    const next = id === null ? null : { parentId: id, listKey: lists[index].key };
+    if (target?.parentId === next?.parentId && target?.listKey === next?.listKey) return;
+    target = next;
+    render();
+    if (lists.length > 1) setStatus(`Нові блоки додаються ${index === 0 ? 'в «якщо»' : 'в «інакше»'}.`);
+}
+
 dom.canvas.addEventListener('click', (event) => {
     if (running || dragController.shouldSuppressClick() || event.target.closest('input, button')) return;
-    const loop = event.target.closest('.blk-loop');
-    const id = loop ? Number(loop.dataset.blockId) : null;
-    if (id === targetId) return;
-    targetId = id;
-    render();
+    const el = event.target.closest('.blk-loop');
+    // Список вибирає остання шапка блока («якщо» чи «інакше»), вище від якої не торкнулися.
+    const index = el ? [...el.children].filter((child) => child.classList.contains('blk-head'))
+        .findLastIndex((head) => head.getBoundingClientRect().top <= event.clientY) : -1;
+    setTarget(el ? Number(el.dataset.blockId) : null, Math.max(0, index));
 });
 
 dom.canvas.addEventListener('keydown', (event) => {
@@ -385,9 +408,11 @@ dom.canvas.addEventListener('keydown', (event) => {
         Backspace: () => commit(() => tree.removeBlock(program, id)),
         Escape: () => commit(() => tree.moveOut(program, id)),
         Enter: () => {
-            if (el.classList.contains('blk-loop')) {
-                targetId = id;
-                render();
+            const { lists } = blockDefinitions[tree.locate(program, id).block.type];
+            if (lists) {
+                // Повторний Enter переходить до наступної гілки: «якщо» → «інакше» → «якщо».
+                const current = target?.parentId === id ? lists.findIndex(({ key }) => key === target.listKey) : -1;
+                setTarget(id, (current + 1) % lists.length);
             } else el.querySelector('.blk-field')?.focus();
         },
     };

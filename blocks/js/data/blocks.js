@@ -7,9 +7,10 @@
  * Визначення блока:
  *   category — id з BLOCK_CATEGORIES
  *   parts    — фраза блока: рядки тексту й { field: 'назва' } для полів
- *   fields   — { назва: { kind: 'number' | 'color' | 'name', label, default, ... } }
+ *   fields   — { назва: { kind: 'number' | 'condition' | 'color' | 'name', label, default, ... } }
  *              у числове поле можна вставити вираз (core/values.js), крім полів literal
- *   container — блок із вкладеними командами (block.blocks)
+ *   lists    — вкладені списки команд: [{ key, title? }]; key — з LIST_KEYS (core/program.js),
+ *              title — слово між списками («інакше»)
  *   code(block) — рядок коду РАВЛИК (для контейнера — заголовок, «)» додає codegen)
  */
 import {
@@ -49,6 +50,11 @@ const color = (label, defaultValue, options) => ({
 
 /** Число всередині виразу та значення змінної: межі команди тут ще не відомі. */
 export const VALUE_FIELD = number('Число', 10, -10000, 10000, { decimals: 2 });
+
+/** Те, що стоїть після «якщо» й «поки». */
+export const COMPARE_DEFAULT = { kind: 'compare', op: '<', left: { kind: 'var', name: DEFAULT_VARIABLE }, right: 100 };
+const condition = (defaultValue) => ({ kind: 'condition', label: 'Умова', default: defaultValue });
+const conditionCode = (word) => (block) => `${word} ${valueToCode(block.condition)} (`;
 
 const variableName = (label, declares) => ({ kind: 'name', label, default: DEFAULT_VARIABLE, declares });
 
@@ -133,9 +139,31 @@ export const blockDefinitions = {
         parts: ['повторити', { field: 'count' }, 'разів'],
         // «випадково(від, до)» дає дробові числа, а кількість повторів має бути цілою.
         fields: { count: number('Кількість повторів', 4, 0, MAX_REPEATS_IN_LOOP, { integer: true }) },
-        container: true,
+        lists: [{ key: 'blocks' }],
         code: (block) => `повторити ${valueToCode(block.count)} (`,
     },
+    if: {
+        category: 'control',
+        parts: ['якщо', { field: 'condition' }],
+        fields: { condition: condition({ kind: 'edge' }) },
+        lists: [{ key: 'blocks' }],
+        code: conditionCode('якщо'),
+    },
+    if_else: {
+        category: 'control',
+        parts: ['якщо', { field: 'condition' }],
+        fields: { condition: condition({ kind: 'edge' }) },
+        lists: [{ key: 'blocks' }, { key: 'elseBlocks', title: 'інакше' }],
+        code: conditionCode('якщо'),
+    },
+    while: {
+        category: 'control',
+        parts: ['поки', { field: 'condition' }],
+        fields: { condition: condition(COMPARE_DEFAULT) },
+        lists: [{ key: 'blocks' }],
+        code: conditionCode('поки'),
+    },
+    stop: command('control', 'стоп'),
     wait: {
         category: 'control',
         parts: ['чекати', { field: 'seconds' }, 'с'],
