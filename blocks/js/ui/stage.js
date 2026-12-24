@@ -50,6 +50,8 @@ export function createStage({ box, canvas, backgroundCanvas, onNotice }) {
                 interpreter.stepControl = null;
             }
         },
+        /** Одразу після показу полотна, не чекаючи ResizeObserver. */
+        resize,
         stop: () => interpreter.stopExecution(),
         reset: () => interpreter.reset(),
     };

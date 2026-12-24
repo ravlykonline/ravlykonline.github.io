@@ -1,5 +1,5 @@
 /**
- * «Равлик у блоках»: стан програми, палітра, редагування й запуск.
+ * «РАВЛИК Блоки»: стан програми, палітра, редагування й запуск.
  * Програма живе лише в пам'яті сторінки (без localStorage).
  */
 import { buildShareLink, copyTextToClipboard } from '../../js/modules/share.js';
@@ -20,6 +20,7 @@ const byId = (id) => document.getElementById(id);
 const dom = {
     editor: byId('editor'),
     palette: byId('palette'),
+    paletteNav: byId('palette-nav'),
     paletteList: byId('palette-list'),
     canvas: byId('workspace'),
     code: byId('code-view'),
@@ -31,9 +32,13 @@ const dom = {
     clear: byId('clear-btn'),
     tabBlocks: byId('tab-blocks'),
     tabCode: byId('tab-code'),
+    tabStage: byId('tab-stage'),
     copy: byId('copy-btn'),
     open: byId('open-link'),
 };
+
+/** Телефон: полотно — окрема вкладка (той самий запит, що й у css/page.css). */
+const compact = window.matchMedia('(max-width: 40rem), (max-width: 62rem) and (max-height: 30rem)');
 
 let program = [];
 let nextId = 1;
@@ -178,6 +183,8 @@ async function run() {
         return;
     }
     document.activeElement?.blur?.();
+    if (compact.matches) showView('stage');
+    stage.resize();
     mark('is-error');
     running = true;
     dom.canvas.classList.add('is-running');
@@ -192,6 +199,7 @@ async function run() {
         } else {
             const friendly = error.name === 'RavlykError';
             setStatus(friendly ? error.message : 'Щось пішло не так. Спробуй ще раз.', true);
+            if (compact.matches) showView('blocks');
             mark('is-error', blockIdByLine.get(error.line), error.line);
         }
     } finally {
@@ -244,6 +252,15 @@ function buildPalette() {
             group.appendChild(button);
         }
         dom.paletteList.appendChild(group);
+
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `pal-chip cat-${category.id}`;
+        chip.textContent = category.title;
+        chip.addEventListener('click', () => {
+            dom.paletteList.scrollLeft = group.offsetLeft - dom.paletteList.offsetLeft;
+        });
+        dom.paletteNav.appendChild(chip);
     }
     syncShapes(dom.paletteList);
 }
@@ -322,16 +339,23 @@ dom.clear.addEventListener('click', () => {
     }
 });
 
-function showTab(showCode) {
+/** 'stage' існує лише на телефоні; на ширшому екрані полотно видно завжди. */
+function showView(view) {
     closePopover();
-    dom.canvas.hidden = showCode;
-    byId('code-panel').hidden = !showCode;
-    dom.tabBlocks.setAttribute('aria-selected', String(!showCode));
-    dom.tabCode.setAttribute('aria-selected', String(showCode));
-    if (!showCode) syncShapes(dom.canvas);
+    document.body.dataset.view = view;
+    dom.canvas.hidden = view === 'code';
+    byId('code-panel').hidden = view !== 'code';
+    for (const [name, tab] of [['blocks', dom.tabBlocks], ['code', dom.tabCode], ['stage', dom.tabStage]]) {
+        tab.setAttribute('aria-selected', String(name === view));
+    }
+    if (view === 'blocks') syncShapes(dom.canvas);
 }
-dom.tabBlocks.addEventListener('click', () => showTab(false));
-dom.tabCode.addEventListener('click', () => showTab(true));
+dom.tabBlocks.addEventListener('click', () => showView('blocks'));
+dom.tabCode.addEventListener('click', () => showView('code'));
+dom.tabStage.addEventListener('click', () => showView('stage'));
+compact.addEventListener('change', () => {
+    if (!compact.matches && document.body.dataset.view === 'stage') showView('blocks');
+});
 
 dom.copy.addEventListener('click', async () => {
     try {

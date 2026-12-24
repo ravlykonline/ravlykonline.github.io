@@ -50,6 +50,7 @@ test('@cross-browser-smoke blocks build a program that draws with the main inter
 
     expect(await hasDrawing(page)).toBe(false);
     await page.locator('#run-btn').click();
+    await expect(page.locator('#canvas-box')).toBeVisible();
     await expect(page.locator('#workspace .is-active')).toHaveCount(1);
     await expect(page.locator('#status')).toHaveText('Готово!', { timeout: 15_000 });
     expect(await hasDrawing(page)).toBe(true);
@@ -95,6 +96,8 @@ test('stop interrupts a running program and editing is locked meanwhile', async 
     await page.locator('#workspace .blk-field').fill('60');
     await page.locator('#run-btn').click();
     await expect(page.locator('#stop-btn')).toBeEnabled();
+    // На телефоні «Старт» відкриває вкладку «Малюнок».
+    await page.locator('#tab-blocks').click();
     await palette(page, 'forward').click();
     await expect(programBlocks(page)).toHaveCount(1);
     await page.locator('#stop-btn').click();
@@ -110,9 +113,39 @@ test('the editor link opens the same code in the main editor', async ({ page, co
     await expect(editor.locator('#code-editor')).toHaveValue('вперед 50');
 });
 
-test('the page has no horizontal scroll', async ({ page }) => {
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+test('the editor fits one screen and its controls are not cut off', async ({ page }) => {
+    const { width, height } = page.viewportSize();
+    const phone = width <= 640;
+    const sizes = phone ? [{ width: 360, height: 640 }, { width: 800, height: 360 }] : [{ width, height }];
+    for (const size of sizes) {
+        await page.setViewportSize(size);
+        const overflow = await page.evaluate(() => {
+            const { scrollWidth, scrollHeight } = document.documentElement;
+            return [scrollWidth - window.innerWidth, scrollHeight - window.innerHeight];
+        });
+        expect(Math.max(...overflow), JSON.stringify(size)).toBeLessThanOrEqual(0);
+        for (const id of ['tab-blocks', 'tab-code', 'undo-btn', 'redo-btn', 'clear-btn', 'run-btn', 'stop-btn']) {
+            const box = await page.locator(`#${id}`).boundingBox();
+            expect(box.x >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height, id).toBe(true);
+        }
+        expect((await page.locator('#workspace').boundingBox()).height).toBeGreaterThan(120);
+    }
+});
+
+test('on a phone the drawing has its own tab and Start opens it', async ({ page }) => {
+    const phone = page.viewportSize().width <= 640;
+    test.skip(!phone, 'phone layout only');
+    await expect(page.locator('#canvas-box')).toBeHidden();
+    await page.getByRole('button', { name: 'Керування', exact: true }).click();
+    await expect(palette(page, 'wait')).toBeInViewport();
+    await palette(page, 'forward').click();
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#tab-stage')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#workspace')).toBeHidden();
+    await expect(page.locator('#status')).toHaveText('Готово!');
+    expect(await hasDrawing(page)).toBe(true);
+    await page.locator('#tab-blocks').click();
+    await expect(programBlocks(page)).toBeVisible();
 });
 
 test('@desktop-chromium-only dragging inserts, nests and deletes blocks', async ({ page }) => {
