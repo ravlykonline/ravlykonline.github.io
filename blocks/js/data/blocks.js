@@ -8,9 +8,11 @@
  *   category — id з BLOCK_CATEGORIES
  *   parts    — фраза блока: рядки тексту й { field: 'назва' } для полів
  *   fields   — { назва: { kind: 'number' | 'condition' | 'color' | 'name', label, default, ... } }
- *              у числове поле можна вставити вираз (core/values.js), крім полів literal
+ *              у числове поле можна вставити вираз (core/values.js), крім полів literal;
+ *              для функцій: 'signature' (назва) і 'params', для викликів: 'function' і 'args'
  *   lists    — вкладені списки команд: [{ key, title? }]; key — з LIST_KEYS (core/program.js),
  *              title — слово між списками («інакше»)
+ *   describe(block) — фраза для читача екрана, якщо її не можна скласти з parts
  *   code(block) — рядок коду РАВЛИК (для контейнера — заголовок, «)» додає codegen)
  */
 import {
@@ -29,6 +31,10 @@ export const RAINBOW = 'веселка';
 /** Назва першої змінної: кирилиця, щоб не плутати латинську «x» з українською «х». */
 export const DEFAULT_VARIABLE = 'крок';
 
+/** Назви першої функції та першого параметра. */
+export const DEFAULT_FUNCTION = 'фігура';
+export const DEFAULT_PARAMETER = 'розмір';
+
 export const PEN_COLORS = COLOR_REGISTRY.map((color) => color.name);
 export const BACKGROUND_COLORS = PEN_COLORS.filter((name) => name !== RAINBOW);
 
@@ -37,7 +43,7 @@ export const BLOCK_CATEGORIES = [
     { id: 'pen', title: 'Олівець' },
     { id: 'canvas', title: 'Полотно й Равлик', short: 'Полотно' },
     { id: 'control', title: 'Керування' },
-    { id: 'data', title: 'Змінні' },
+    { id: 'data', title: 'Змінні й функції', short: 'Змінні, функції' },
 ];
 
 const number = (label, defaultValue, min, max, extra = {}) => ({
@@ -50,6 +56,13 @@ const color = (label, defaultValue, options) => ({
 
 /** Число всередині виразу та значення змінної: межі команди тут ще не відомі. */
 export const VALUE_FIELD = number('Число', 10, -10000, 10000, { decimals: 2 });
+
+/** Значення параметра у виклику функції. */
+export const ARGUMENT_FIELD = { ...VALUE_FIELD, label: 'Значення параметра', default: 50 };
+
+/** «фігура(розмір)» — так функцію видно і в блоці, і в коді. */
+export const signatureOf = ({ name, params }) => `${name}(${params.join(', ')})`;
+const callCode = (block) => `${block.name}(${block.args.map(valueToCode).join(', ')})`;
 
 /** Те, що стоїть після «якщо» й «поки». */
 export const COMPARE_DEFAULT = { kind: 'compare', op: '<', left: { kind: 'var', name: DEFAULT_VARIABLE }, right: 100 };
@@ -191,6 +204,29 @@ export const blockDefinitions = {
             },
         },
         code: (block) => `${block.name} = ${valueToCode(block.value)}`,
+    },
+
+    function: {
+        category: 'data',
+        parts: ['функція', { field: 'name' }],
+        // Поле назви відкриває вікно, у якому змінюють і параметри.
+        fields: {
+            name: { kind: 'signature', label: 'Назва й параметри', default: DEFAULT_FUNCTION },
+            params: { kind: 'params', label: 'Параметри', default: [] },
+        },
+        lists: [{ key: 'blocks' }],
+        describe: (block) => `функція ${signatureOf(block)}`,
+        code: (block) => `створити ${signatureOf(block)} (`,
+    },
+    call: {
+        category: 'data',
+        parts: ['викликати', { field: 'name' }, { field: 'args' }],
+        fields: {
+            name: { kind: 'function', label: 'Функція', default: DEFAULT_FUNCTION },
+            args: { kind: 'args', label: 'Значення', default: [] },
+        },
+        describe: (block) => `викликати ${callCode(block)}`,
+        code: callCode,
     },
 };
 

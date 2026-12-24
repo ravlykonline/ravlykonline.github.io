@@ -132,6 +132,34 @@ button.blk-field {
   text-overflow: ellipsis;
 }
 
+/* Виклик із кількома параметрами переносить їх у новий рядок, а не за край телефона. */
+.ws-canvas .type-call > .blk-head,
+.blk-ghost .type-call > .blk-head {
+  flex-wrap: wrap;
+  max-width: 17.5rem;
+}
+
+.blk-args {
+  display: contents;
+}
+
+.blk-arg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.blk-arg > .blk-text {
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
+.blk-arg .blk-field-value .blk-text {
+  max-width: 10rem;
+}
+
 .blk-color-dot {
   flex: none;
   width: 14px;
@@ -617,6 +645,26 @@ button.blk-field {
 
 .value-input-name {
   width: 100%;
+  text-align: left;
+}
+
+.value-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.value-params {
+  margin-top: 10px;
+}
+
+.value-params .value-row {
+  flex-wrap: nowrap;
+}
+
+.value-params .value-input {
+  min-width: 0;
   text-align: left;
 }
 

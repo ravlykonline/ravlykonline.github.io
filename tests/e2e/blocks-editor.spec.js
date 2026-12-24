@@ -290,6 +290,140 @@ test('Step goes through a condition and highlights the branch that runs', async 
     await expect(page.locator('#workspace .is-active')).toHaveCount(0);
 });
 
+/** Функція з вікном: назва й параметри — однією зміною. */
+async function setFunction(page, name, params) {
+    await page.locator('#workspace .type-function [data-field="name"]').click();
+    const dialog = page.getByRole('dialog');
+    if (name) await dialog.getByLabel('Назва функції').fill(name);
+    for (const [index, param] of params.entries()) {
+        const input = dialog.getByLabel(`Параметр ${index + 1}`, { exact: true });
+        if (await input.count() === 0) await dialog.getByRole('button', { name: 'Додати параметр' }).click();
+        await input.fill(param);
+    }
+    await dialog.getByRole('button', { name: 'Готово' }).click();
+}
+
+test('@cross-browser-smoke a function with a parameter is built by tapping, called twice, saved and opened', async ({ page }) => {
+    const { width } = page.viewportSize();
+    if (width <= 640) await page.setViewportSize({ width: 360, height: 640 });
+    await palette(page, 'function').click();
+    await setFunction(page, 'квадрат', ['сторона']);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.locator('#workspace .type-function > .blk-head').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'repeat').click();
+    await page.locator('#workspace .type-repeat > .blk-head').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'forward').click();
+    await palette(page, 'right').click();
+    // Параметр є серед змінних у тілі.
+    await field(page, 'distance').click();
+    await page.locator('.blk-pop-kind', { hasText: 'змінна' }).click();
+    await expect(inDialog(page, 'сторона').last()).toHaveAttribute('aria-pressed', 'true');
+    await inDialog(page, 'Готово').click();
+
+    await page.locator('#workspace .blk-hat').click();
+    await palette(page, 'call').click();
+    await palette(page, 'call').click();
+    const second = field(page, 'args.0').nth(1);
+    await expect(second).toHaveAccessibleName('сторона');
+    await second.fill('30');
+    await second.press('Enter');
+    const expected = [
+        'створити квадрат(сторона) (', '  повторити 4 (', '    вперед сторона', '    праворуч 90', '  )', ')',
+        'квадрат(50)', 'квадрат(30)',
+    ].join('\n');
+    expect(await code(page)).toBe(expected);
+
+    const { text } = await saveFile(page);
+    expect(JSON.parse(text).version).toBe(2);
+    await page.locator('#clear-btn').click();
+    await openFile(page, jsonFile(text));
+    await expect(page.locator('#status')).toHaveText('Програму відкрито.');
+    expect(await code(page)).toBe(expected);
+
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#workspace .type-forward.is-active')).toHaveCount(1);
+    await expect(page.locator('#status')).toHaveText('Готово!', { timeout: 15_000 });
+    expect(await hasDrawing(page)).toBe(true);
+});
+
+test('renaming a function and changing its parameters updates the calls in one undo step', async ({ page }) => {
+    await palette(page, 'function').click();
+    await setFunction(page, 'дім', ['ширина', 'висота']);
+    await page.locator('#workspace .type-function > .blk-head').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'home').click();
+    await page.locator('#workspace .blk-hat').click();
+    await palette(page, 'call').click();
+    await field(page, 'args.0').fill('20');
+    await field(page, 'args.1').fill('70');
+    await field(page, 'args.1').press('Enter');
+    const before = 'створити дім(ширина, висота) (\n  додому\n)\nдім(20, 70)';
+    expect(await code(page)).toBe(before);
+
+    // Помилку пояснено, вікно лишається відкритим.
+    await field(page, 'name').first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Параметр 2', { exact: true }).fill('ширина');
+    await dialog.getByRole('button', { name: 'Готово' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('зустрічається двічі');
+    await expect(dialog.getByLabel('Параметр 2', { exact: true })).toBeFocused();
+    await dialog.getByLabel('Параметр 2', { exact: true }).fill('висота');
+    await dialog.getByRole('button', { name: 'Вилучити параметр 1' }).click();
+    await dialog.getByLabel('Назва функції').fill('вежа');
+    await dialog.getByRole('button', { name: 'Готово' }).click();
+    await expect(field(page, 'name').first()).toBeFocused();
+    expect(await code(page)).toBe('створити вежа(висота) (\n  додому\n)\nвежа(70)');
+    await page.locator('#undo-btn').click();
+    expect(await code(page)).toBe(before);
+
+    // Esc нічого не змінює.
+    await field(page, 'name').first().click();
+    await dialog.getByLabel('Назва функції').fill('інша');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect(await code(page)).toBe(before);
+});
+
+test('mistakes with functions are explained at their block', async ({ page }) => {
+    const status = page.locator('#status');
+    await palette(page, 'call').click();
+    await expect(status).toContainText('Самої функції ще немає');
+    await page.locator('#run-btn').click();
+    await expect(status).toContainText('Функції «фігура» у програмі немає');
+    await expect(page.locator('#workspace .type-call')).toHaveClass(/is-error/);
+
+    await palette(page, 'function').click();
+    await page.locator('#run-btn').click();
+    await expect(status).toContainText('порожня');
+    await expect(page.locator('#workspace .type-function')).toHaveClass(/is-error/);
+
+    // Єдина функція викликає саму себе.
+    await page.locator('#workspace .type-function > .blk-head').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'call').click();
+    await page.locator('#run-btn').click();
+    await expect(status).toContainText('Функції викликають одна одну без зупинки');
+    await expect(page.locator('#workspace .type-function .type-call')).toHaveClass(/is-error/);
+    await expect(page.locator('.is-error[data-block-id]')).toHaveCount(1);
+});
+
+test('Step, Start and Stop work inside a function', async ({ page }) => {
+    await palette(page, 'function').click();
+    await page.locator('#workspace .type-function > .blk-head').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'forward').click();
+    await palette(page, 'wait').click();
+    await field(page, 'seconds').fill('20');
+    await field(page, 'seconds').press('Enter');
+    await page.locator('#workspace .blk-hat').click();
+    await palette(page, 'call').click();
+    await page.locator('#step-btn').click();
+    await expect(page.locator('#status')).toHaveText('Виконано «вперед 50». Далі — «Крок».');
+    await expect(page.locator('#workspace .type-forward')).toHaveClass(/is-active/);
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#workspace .type-wait')).toHaveClass(/is-active/);
+    await page.locator('#stop-btn').click();
+    await expect(page.locator('#status')).toHaveText('Виконання зупинено.');
+});
+
 test('undo, redo, clear and keyboard editing', async ({ page }) => {
     await palette(page, 'forward').click();
     await palette(page, 'right').click();
@@ -580,4 +714,17 @@ test('@desktop-chromium-only dragging works in the «інакше» branch', asy
     await expect(programBlocks(page)).toHaveCount(0);
     await page.locator('#undo-btn').click();
     await expect(programBlocks(page)).toHaveCount(3);
+});
+
+test('@desktop-chromium-only blocks are dragged into a function and it is dragged whole', async ({ page }) => {
+    await dragTo(page, palette(page, 'function'), page.locator('#workspace .blk-slot'));
+    const body = page.locator('#workspace .type-function > .blk-mouth');
+    await dragTo(page, palette(page, 'forward'), body);
+    await dragTo(page, palette(page, 'call'), page.locator('#workspace .type-function > .blk-foot'), { x: -14, y: 10 });
+    expect(await code(page)).toBe('створити фігура() (\n  вперед 50\n)\nфігура()');
+    // Виклик після перетягування в тіло й назад лишається викликом тієї самої функції.
+    await dragTo(page, page.locator('#workspace .type-call .blk-text').first(), page.locator('#workspace .type-forward'));
+    expect(await code(page)).toBe('створити фігура() (\n  фігура()\n  вперед 50\n)');
+    await dragTo(page, page.locator('#workspace .type-function > .blk-head'), page.locator('#palette-title'));
+    await expect(programBlocks(page)).toHaveCount(0);
 });

@@ -63,10 +63,19 @@ export function moveOut(program, id) {
     return true;
 }
 
-/** Найближчий цикл «поки», у якому стоїть блок (або сам блок); null — такого немає. */
+/** Функція, у тілі якої стоїть блок; null — блок належить самій програмі. */
+export function functionAround(program, id) {
+    let parent = locate(program, locate(program, id)?.parentId);
+    while (parent && parent.block.type !== 'function') parent = locate(program, parent.parentId);
+    return parent?.block ?? null;
+}
+
+/** Найближчий цикл «поки», у якому стоїть блок (або сам блок), у межах тієї самої функції; null — такого немає. */
 export function whileAround(program, id) {
     let found = locate(program, id);
-    while (found && found.block.type !== 'while') found = locate(program, found.parentId);
+    while (found && found.block.type !== 'while') {
+        found = found.block.type === 'function' ? null : locate(program, found.parentId);
+    }
     return found?.block ?? null;
 }
 

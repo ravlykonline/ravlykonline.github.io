@@ -16,6 +16,8 @@ const EXPECTED_AST_TYPE = {
     background: 'BackgroundStmt', clear: 'ClearStmt', hide: 'VisibilityStmt', show: 'VisibilityStmt',
     repeat: 'RepeatStmt', wait: 'WaitStmt', create: 'AssignmentStmt', assign: 'AssignmentStmt',
     if: 'IfStmt', if_else: 'IfStmt', while: 'WhileStmt', stop: 'BreakStmt',
+    function: 'FunctionDefStmt',
+    call: 'FunctionCallStmt',
 };
 
 // Українські слова мови, для яких блоків ще немає (наступні черги).
@@ -29,7 +31,10 @@ runTest('every block produces code accepted by the parser and validator', () => 
     assert.deepEqual(Object.keys(EXPECTED_AST_TYPE).sort(), [...BLOCK_TYPES].sort());
     for (const type of BLOCK_TYPES) {
         // У циклі, бо «стоп» поза ним — помилка.
-        const { code } = buildProgramCode([createBlock('repeat', 1, { blocks: [createBlock(type, 2)] })]);
+        // Порожня функція й виклик без функції — теж помилки, тож є і тіло, і сама функція.
+        const values = type === 'function' ? { blocks: [createBlock('home', 3)] } : {};
+        const others = type === 'call' ? [createBlock('function', 4, { blocks: [createBlock('home', 5)] })] : [];
+        const { code } = buildProgramCode([createBlock('repeat', 1, { blocks: [createBlock(type, 2, values)] }), ...others]);
         const { body } = parse(code).body[0];
         assert.equal(body.length, 1, `${type}: ${code}`);
         assert.equal(body[0].type, EXPECTED_AST_TYPE[type], `${type}: ${code}`);
@@ -39,7 +44,7 @@ runTest('every block produces code accepted by the parser and validator', () => 
 runTest('every field accepts its limits, colours and random in generated code', () => {
     for (const type of BLOCK_TYPES) {
         for (const [key, field] of Object.entries(blockDefinitions[type].fields)) {
-            if (field.kind === 'name' || field.kind === 'condition') continue;
+            if (field.kind !== 'number' && field.kind !== 'color') continue;
             const values = field.kind === 'color' ? [...field.options] : [field.min, field.max];
             if (field.allowRandom) values.push(RANDOM);
             for (const value of values) {

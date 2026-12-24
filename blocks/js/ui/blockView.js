@@ -3,10 +3,11 @@
  * HTML-поля. Дані вставляються лише через textContent/value.
  */
 import { COLOR_MAP } from '../../../js/modules/constants.js';
-import { RANDOM, RAINBOW, blockDefinitions } from '../data/blocks.js';
+import { ARGUMENT_FIELD, RANDOM, RAINBOW, blockDefinitions, signatureOf } from '../data/blocks.js';
 import { normalizeFieldValue } from '../core/blockTree.js';
 import { hatPath, loopPath, stackPath, SHAPE } from '../core/blockShape.js';
 import { isExpression, valueToCode } from '../core/values.js';
+import { openFunctionEditor } from './functionEditor.js';
 import { closePopover, openListPopover, openNumberPopover } from './popover.js';
 import { openNameEditor, openValueEditor } from './valueEditor.js';
 
@@ -114,14 +115,14 @@ function valueField(block, key, field, context) {
 }
 
 function nameField(block, key, field, context) {
-    const { onChange, variablesFor } = context;
+    const { onChange, variablesFor, functionNames } = context;
     const save = (name) => onChange(block.id, key, name, { refocus: true });
     if (field.declares) {
         return fieldButton(block[key], field.label, 'dialog', context,
             (anchor) => openNameEditor({ anchor, field, value: block[key], onSave: save }));
     }
     const button = fieldButton(block[key], field.label, 'listbox', context, (anchor) => {
-        const names = [...new Set([block[key], ...variablesFor(block.id)])];
+        const names = [...new Set([block[key], ...(field.kind === 'function' ? functionNames() : variablesFor(block.id))])];
         openListPopover({
             anchor,
             label: field.label,
@@ -130,6 +131,43 @@ function nameField(block, key, field, context) {
     });
     button.append(textSpan('▾'));
     return button;
+}
+
+/** Назва й параметри функції — одна кнопка: торкнутися кожного параметра окремо на телефоні важко. */
+function signatureField(block, key, field, context) {
+    const button = fieldButton(signatureOf(block), field.label, 'dialog', context, (anchor) => openFunctionEditor({
+        anchor,
+        fn: block,
+        check: (draft) => context.checkFunction(block.id, draft),
+        onSave: (next) => context.onFunctionChange(block.id, next),
+    }));
+    button.classList.add('blk-field-value');
+    return button;
+}
+
+/** Значення виклику: поле для кожного параметра, підписане його назвою. */
+function argumentFields(block, key, field, context) {
+    const params = context.paramsOf(block.name);
+    const list = document.createElement('span');
+    list.className = 'blk-args';
+    list.append(...block.args.map((_, index) => {
+        const fieldId = `${key}.${index}`;
+        // Поле читає значення щоразу заново, тому дивиться у сам блок, а не в копію.
+        const holder = { id: block.id, get value() { return block.args[index]; } };
+        const label = params[index] ?? '';
+        const input = numberField(holder, 'value', { ...ARGUMENT_FIELD, label: label || ARGUMENT_FIELD.label }, {
+            ...context,
+            onChange: (id, _key, value, options) => context.onChange(
+                id, key, block.args.map((other, at) => (at === index ? value : other)), { ...options, fieldId },
+            ),
+        });
+        input.dataset.field = fieldId;
+        const item = document.createElement('span');
+        item.className = 'blk-arg';
+        item.append(...(label ? [textSpan(label)] : []), input);
+        return item;
+    }));
+    return list;
 }
 
 function numberField(block, key, field, context) {
@@ -265,13 +303,21 @@ function staticField(block, key, field) {
     return span;
 }
 
-const FIELD_BUILDERS = { number: numberField, condition: valueField, color: colorField, name: nameField };
+const FIELD_BUILDERS = {
+    number: numberField,
+    condition: valueField,
+    color: colorField,
+    name: nameField,
+    signature: signatureField,
+    function: nameField,
+    args: argumentFields,
+};
 
 function phrase(block, definition, context) {
     return definition.parts.map((part) => {
         if (typeof part === 'string') return textSpan(part);
         const field = definition.fields[part.field];
-        if (!context) return staticField(block, part.field, field);
+        if (!context) return field.kind === 'args' ? '' : staticField(block, part.field, field);
         const element = FIELD_BUILDERS[field.kind](block, part.field, field, context);
         element.dataset.field = part.field;
         return element;
@@ -280,7 +326,8 @@ function phrase(block, definition, context) {
 
 /** «вперед 50», «якщо край … інакше» — для читачів екрана й повідомлень. */
 export function describeBlock(block) {
-    const { parts, lists = [] } = blockDefinitions[block.type];
+    const { parts, describe, lists = [] } = blockDefinitions[block.type];
+    if (describe) return describe(block);
     return [
         ...parts.map((part) => (typeof part === 'string' ? part : valueToCode(block[part.field]))),
         ...lists.filter((list) => list.title).map((list) => `… ${list.title}`),
@@ -292,13 +339,13 @@ export function describeBlock(block) {
 /**
  * @param tag 'button' для палітри; інакше блок програми або «привид»
  * @param renderChildren (mouth, block, listKey) заповнює вкладений список
- * @param context { onChange, variablesFor, canEdit } для полів програми; null — статичні поля
+ * @param context дії та назви для полів програми (fieldContext у main.js); null — статичні поля
  */
 export function buildBlock(block, { context = null, renderChildren = null, tag = 'div' } = {}) {
     const definition = blockDefinitions[block.type];
     const inner = tag === 'button' ? 'span' : 'div';
     const el = document.createElement(tag);
-    el.className = `blk cat-${definition.category}`;
+    el.className = `blk cat-${definition.category} type-${block.type}`;
 
     const head = document.createElement(inner);
     head.className = 'blk-head';

@@ -93,6 +93,10 @@ export function valueDepth(value) {
     return 1 + Math.max(0, ...childKeys(value).map((key) => valueDepth(value[key])));
 }
 
+/** Чи є у значенні змінна з такою назвою. */
+export const mentionsName = (value, name) => isExpression(value)
+    && (value.name === name || childKeys(value).some((key) => mentionsName(value[key], name)));
+
 export function renameInValue(value, from, to) {
     if (!isExpression(value)) return value;
     if (value.kind === 'var') return value.name === from ? { ...value, name: to } : value;
