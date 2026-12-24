@@ -138,6 +138,8 @@ test('on a phone the drawing has its own tab and Start opens it', async ({ page 
     await expect(page.locator('#canvas-box')).toBeHidden();
     await page.getByRole('button', { name: 'Керування', exact: true }).click();
     await expect(palette(page, 'wait')).toBeInViewport();
+    await expect(page.locator('.pal-chip[aria-current]')).toHaveText('Керування');
+    expect(await page.locator('#palette-nav').evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true);
     await palette(page, 'forward').click();
     await page.locator('#run-btn').click();
     await expect(page.locator('#tab-stage')).toHaveAttribute('aria-selected', 'true');

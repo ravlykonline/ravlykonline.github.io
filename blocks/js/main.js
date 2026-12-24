@@ -156,6 +156,19 @@ function updateOutput() {
     dom.clear.disabled = running || program.length === 0;
 }
 
+/** Підкреслює групу, яку зараз видно в стрічці палітри (телефон). */
+function markCurrentGroup() {
+    const list = dom.paletteList;
+    const groups = [...list.children];
+    const atEnd = list.scrollLeft > 0 && list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
+    const left = list.scrollLeft + list.offsetLeft + 24;
+    const current = atEnd ? groups.length - 1 : Math.max(0, groups.findLastIndex((group) => group.offsetLeft <= left));
+    [...dom.paletteNav.children].forEach((chip, index) => {
+        if (index === current) chip.setAttribute('aria-current', 'true');
+        else chip.removeAttribute('aria-current');
+    });
+}
+
 /** Прокручує лише контейнер: на телефоні сторінка має лишатися на полотні. */
 function revealInside(container, el) {
     const outer = container.getBoundingClientRect();
@@ -256,12 +269,17 @@ function buildPalette() {
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = `pal-chip cat-${category.id}`;
-        chip.textContent = category.title;
+        const chipDot = document.createElement('span');
+        chipDot.className = 'pal-heading-dot';
+        chipDot.setAttribute('aria-hidden', 'true');
+        chip.append(chipDot, category.short ?? category.title);
         chip.addEventListener('click', () => {
             dom.paletteList.scrollLeft = group.offsetLeft - dom.paletteList.offsetLeft;
         });
         dom.paletteNav.appendChild(chip);
     }
+    dom.paletteList.addEventListener('scroll', markCurrentGroup, { passive: true });
+    markCurrentGroup();
     syncShapes(dom.paletteList);
 }
 

@@ -30,7 +30,7 @@ export const BACKGROUND_COLORS = PEN_COLORS.filter((name) => name !== RAINBOW);
 export const BLOCK_CATEGORIES = [
     { id: 'move', title: 'Рух' },
     { id: 'pen', title: 'Олівець' },
-    { id: 'canvas', title: 'Полотно й Равлик' },
+    { id: 'canvas', title: 'Полотно й Равлик', short: 'Полотно' },
     { id: 'control', title: 'Керування' },
 ];
 
