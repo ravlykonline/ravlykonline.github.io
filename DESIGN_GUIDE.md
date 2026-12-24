@@ -349,7 +349,7 @@ When creating or editing UI:
 - Body text on phones is at least `16px` in lessons; small UI labels at least `0.875rem`.
 - One action has one name everywhere; buttons use a verb, navigation links use the page name («Уроки», not «До Уроків»).
 - Dialog titles name the action («Зупинити програму?»); the safe button comes first.
-- Keep emoji for the snail in `h1` and rare rewards; decorative emoji are `aria-hidden`.
+- The snail in `h1` and logos is `assets/images/ravlyk-snail.svg` (class `snail-icon`, `alt=""`), not the platform emoji; decorative emoji are `aria-hidden`.
 - Every code example offers «Скопіювати» and «Відкрити в редакторі» (`js/modules/codeExampleActions.js`).
 - No root page scrolls horizontally at `320px`.
 
