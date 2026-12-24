@@ -14,12 +14,12 @@ const EXPECTED_AST_TYPE = {
     pen_up: 'PenStmt', pen_down: 'PenStmt', color: 'ColorStmt', thickness: 'ThicknessStmt',
     embroidery_on: 'EmbroideryStmt', embroidery_off: 'EmbroideryStmt',
     background: 'BackgroundStmt', clear: 'ClearStmt', hide: 'VisibilityStmt', show: 'VisibilityStmt',
-    repeat: 'RepeatStmt', wait: 'WaitStmt',
+    repeat: 'RepeatStmt', wait: 'WaitStmt', create: 'AssignmentStmt', assign: 'AssignmentStmt',
 };
 
 // Українські слова мови, для яких блоків ще немає (наступні черги).
 const DEFERRED_WORDS = [
-    'поки', 'стоп', 'якщо', 'інакше', 'не', 'створити', 'грати', 'клавіша', 'край',
+    'поки', 'стоп', 'якщо', 'інакше', 'не', 'грати', 'клавіша', 'край',
     'модуль', 'корінь', 'кут',
 ];
 // Не окрема команда: службове слово, синонім «повторити» і «чекати».
@@ -38,6 +38,7 @@ runTest('every block produces code accepted by the parser and validator', () => 
 runTest('every field accepts its limits, colours and random in generated code', () => {
     for (const type of BLOCK_TYPES) {
         for (const [key, field] of Object.entries(blockDefinitions[type].fields)) {
+            if (field.kind === 'name') continue;
             const values = field.kind === 'color' ? [...field.options] : [field.min, field.max];
             if (field.allowRandom) values.push(RANDOM);
             for (const value of values) {

@@ -4,6 +4,12 @@
  */
 let popover = null;
 let outsideHandler = null;
+let currentAnchor = null;
+
+// Клавіатура телефона закриває низ екрана вже після відкриття.
+window.visualViewport.addEventListener('resize', () => {
+    if (popover && !popover.hidden) place(currentAnchor);
+});
 
 export function closePopover() {
     if (!popover || popover.hidden) return;
@@ -31,6 +37,7 @@ function open(anchor, role, label) {
 }
 
 function place(anchor) {
+    currentAnchor = anchor;
     const rect = anchor.getBoundingClientRect();
     const margin = 6;
     popover.style.left = '0px';
@@ -38,7 +45,8 @@ function place(anchor) {
     const width = popover.offsetWidth;
     const height = popover.offsetHeight;
     let top = rect.bottom + margin;
-    if (top + height > window.innerHeight - margin) top = Math.max(margin, rect.top - height - margin);
+    const { offsetTop, height: visibleHeight } = window.visualViewport;
+    if (top + height > offsetTop + visibleHeight - margin) top = Math.max(offsetTop + margin, rect.top - height - margin);
     popover.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin))}px`;
     popover.style.top = `${top}px`;
 }
@@ -62,13 +70,17 @@ function row(className) {
     return element;
 }
 
-/** actions: [{ text, label, run }] — кнопки під числовим полем. */
-export function openNumberPopover({ anchor, label, steps, quick = [] }) {
+/** steps, quick, kinds: [{ text, label, run }] — рядки кнопок під числовим полем. */
+export function openNumberPopover({ anchor, label, steps, quick = [], kinds = [] }) {
     open(anchor, 'group', `${label}: змінити`);
     row('blk-popover-row').append(...steps.map((item) => makeButton(item.text, 'blk-pop-step', item.label, item.run)));
     if (quick.length) {
         row('blk-popover-row blk-popover-quick')
             .append(...quick.map((item) => makeButton(item.text, 'blk-pop-quick', item.label, item.run)));
+    }
+    if (kinds.length) {
+        row('blk-popover-row blk-popover-kinds')
+            .append(...kinds.map((item) => makeButton(item.text, 'blk-pop-kind', item.label, item.run)));
     }
     place(anchor);
 }

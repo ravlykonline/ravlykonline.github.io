@@ -8,6 +8,7 @@ import { createBlock } from './core/blockTree.js';
 import { buildProgramCode } from './core/codegen.js';
 import { clearHistory, canRedo, canUndo, pushSnapshot, redo, undo } from './core/history.js';
 import * as tree from './core/program.js';
+import { nameNewBlock, renameVariable, variablesAbove } from './core/variables.js';
 import { buildBlock, buildHat, describeBlock, syncShapes } from './ui/blockView.js';
 import { createDragController } from './ui/dragdrop.js';
 import { closePopover } from './ui/popover.js';
@@ -75,26 +76,43 @@ function commit(change) {
     return true;
 }
 
-function addBlock(type) {
+/** Новий блок у точці slot; null — вставити не вдалося. */
+function insertNew(type, slot) {
     const block = createBlock(type, nextId);
-    const added = commit(() => tree.insertAt(program, [block], { parentId: targetId }));
-    if (!added) return;
+    const added = commit(() => {
+        if (!tree.insertAt(program, [block], slot)) return false;
+        nameNewBlock(program, block);
+        return true;
+    });
+    if (!added) return null;
     nextId += 1;
+    return block;
+}
+
+function addBlock(type) {
+    const block = insertNew(type, { parentId: targetId });
+    if (!block) return;
     revealInside(dom.canvas, blockElement(block.id));
     setStatus(`Додано блок «${describeBlock(block)}».`);
 }
 
 function changeField(id, key, value, { refocus = false } = {}) {
     if (running) return;
+    const { block } = tree.locate(program, id);
+    if (JSON.stringify(block[key]) === JSON.stringify(value)) return;
     pushSnapshot(program);
-    tree.locate(program, id).block[key] = value;
+    if (blockDefinitions[block.type].fields[key].declares) renameVariable(program, block, value);
+    else block[key] = value;
     if (refocus) {
-        // Кнопку кольору треба перебудувати разом із позначкою кольору.
+        // Поле-кнопку треба перебудувати, а нова назва змінює й інші блоки.
         render();
-        blockElement(id)?.querySelector('.blk-field')?.focus();
+        const el = blockElement(id);
+        const field = el.querySelector(`[data-field="${key}"]`);
+        // Фокус у полі введення знову відкрив би клавіатуру на телефоні.
+        (field.matches('button') ? field : el).focus();
     } else {
         // Число вже показане в полі: перемальовування забрало б фокус.
-        blockElement(id)?.setAttribute('aria-label', describeBlock(tree.locate(program, id).block));
+        blockElement(id)?.setAttribute('aria-label', describeBlock(block));
         updateOutput();
     }
 }
@@ -110,7 +128,11 @@ function fillList(listEl, blocks, emptyText) {
     }
     for (const block of blocks) {
         const el = buildBlock(block, {
-            onChange: changeField,
+            context: {
+                onChange: changeField,
+                variablesFor: (id) => variablesAbove(program, id),
+                canEdit: () => !running,
+            },
             renderChildren: (mouth, loop) => fillList(mouth, loop.blocks,
                 loop.id === targetId ? 'Нові блоки додаються сюди' : 'Перетягни блок сюди'),
         });
@@ -328,9 +350,7 @@ dragController = createDragController({
     },
     onDrop({ source, mode, slot }) {
         if (source.kind === 'palette') {
-            if (mode !== 'snap') return;
-            const block = createBlock(source.type, nextId);
-            if (commit(() => tree.insertAt(program, [block], slot))) nextId += 1;
+            if (mode === 'snap') insertNew(source.type, slot);
             return;
         }
         if (mode === 'snap') tree.insertAt(program, dragTail, slot);
