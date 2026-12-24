@@ -1,0 +1,15 @@
+/* Local replacement for the Font Awesome CDN: only the icons the museum pages use. */
+.fas { display: inline-block; min-width: 1em; font-style: normal; line-height: 1; text-align: center; }
+.fa-times::before, .fa-check-circle::before, .fa-exclamation-triangle::before, .fa-info-circle::before, .fa-universal-access::before { content: ''; display: inline-block; width: 1em; height: 1em; vertical-align: -0.125em; background-color: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.fa-times { --icon: url('../../assets/icons/times.svg'); }
+.fa-check-circle { --icon: url('../../assets/icons/check-circle.svg'); }
+.fa-exclamation-triangle { --icon: url('../../assets/icons/exclamation-triangle.svg'); }
+.fa-info-circle { --icon: url('../../assets/icons/info-circle.svg'); }
+.fa-universal-access { --icon: url('../../assets/icons/universal-access.svg'); }
+.fa-adjust::before { content: '\25D0'; }
+.fa-expand::before { content: '\2922'; }
+.fa-film::before { content: '\25A6'; }
+.fa-font::before { content: 'A'; }
+.fa-hand-paper::before { content: '\270B'; }
+.fa-text-width::before { content: '\2194'; }
+.fa-undo::before { content: '\21BA'; }
