@@ -57,7 +57,7 @@ export function openFunctionEditor({ anchor, fn, check, onSave }) {
 
     function addRow(value, from) {
         const param = { from, input: nameInput(value, ''), row: make('div', 'value-row') };
-        param.remove = makeButton('✕', 'blk-pop-step value-remove', () => {
+        param.remove = makeButton('', 'blk-pop-step value-remove', () => {
             const index = params.indexOf(param);
             params = params.filter((other) => other !== param);
             param.row.remove();
@@ -66,6 +66,9 @@ export function openFunctionEditor({ anchor, fn, check, onSave }) {
             (params[index] ?? params.at(-1))?.remove.focus();
             if (!params.length) add.focus();
         });
+        const icon = make('span', 'ui-icon icon-times');
+        icon.setAttribute('aria-hidden', 'true');
+        param.remove.append(icon);
         param.row.append(param.input, param.remove);
         params.push(param);
         list.append(param.row);

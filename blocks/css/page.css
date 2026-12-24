@@ -209,6 +209,30 @@ body {
   cursor: default;
 }
 
+/* Ті самі значки, що й на головному сайті (assets/icons). */
+.ui-icon {
+  display: inline-block;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.icon-copy { --icon: url('../../assets/icons/copy.svg'); }
+.icon-play { --icon: url('../../assets/icons/play.svg'); }
+.icon-redo { --icon: url('../../assets/icons/redo.svg'); }
+.icon-stop-circle { --icon: url('../../assets/icons/stop-circle.svg'); }
+.icon-times { --icon: url('../../assets/icons/times.svg'); }
+.icon-trash-alt { --icon: url('../../assets/icons/trash-alt.svg'); }
+.icon-undo { --icon: url('../../assets/icons/undo.svg'); }
+
+.btn-run,
+.btn-stop {
+  gap: 0.375rem;
+}
+
 .btn-run {
   flex: 1;
   border-color: #237a23;
@@ -300,11 +324,6 @@ body {
 
 .status.is-error {
   color: #c0392b;
-}
-
-/* Палітра-стовпчик: вертикальний рух пальцем гортає її, горизонтальний тягне блок. */
-.blk-palette {
-  touch-action: pan-y;
 }
 
 body:not([data-view="code"]) #copy-btn,
@@ -509,7 +528,6 @@ body:not([data-view="code"]) #copy-btn,
   .blk-palette {
     flex: none;
     margin-bottom: 6px;
-    touch-action: pan-x;
   }
 
   .palette .blk-mouth-static {

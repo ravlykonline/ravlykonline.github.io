@@ -488,10 +488,10 @@ test('Step runs one command at a time and Start finishes the rest', async ({ pag
     await expect(page.locator('#undo-btn')).toBeDisabled();
     await page.locator('#step-btn').click();
     await expect(status).toHaveText('Виконано «праворуч 90 °». Далі — «Крок».');
-    await expect(page.locator('#run-btn')).toHaveText('▶ До кінця');
+    await expect(page.locator('#run-btn')).toHaveText('До кінця');
     await page.locator('#run-btn').click();
     await expect(status).toHaveText('Готово!');
-    await expect(page.locator('#run-btn')).toHaveText('▶ Старт');
+    await expect(page.locator('#run-btn')).toHaveText('Старт');
     await expect(page.locator('#workspace .is-active')).toHaveCount(0);
 
     // Останній крок завершує програму, а «Стоп» перериває її між кроками.
@@ -515,7 +515,7 @@ test('Step names the block with its variable and stops at a mistake', async ({ p
     await expect(page.locator('#workspace .blk.is-error')).toHaveCount(1);
     await expect(status).toHaveClass(/is-error/);
     await expect(status).toHaveCSS('color', 'rgb(192, 57, 43)');
-    await expect(page.locator('#run-btn')).toHaveText('▶ Старт');
+    await expect(page.locator('#run-btn')).toHaveText('Старт');
 
     await page.locator('#clear-btn').click();
     await palette(page, 'create').click();
@@ -767,4 +767,48 @@ test('@desktop-chromium-only blocks are dragged into a function and it is dragge
     expect(await code(page)).toBe('створити фігура() (\n  фігура()\n  вперед 50\n)');
     await dragTo(page, page.locator('#workspace .type-function > .blk-head'), page.locator('#palette-title'));
     await expect(programBlocks(page)).toHaveCount(0);
+});
+
+test.describe('touch gestures on the phone palette', () => {
+    test.use({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
+
+    /** Справжні дотики через протокол Chrome: браузер сам вирішує, чи забрати жест на гортання. */
+    async function swipe(page, source, moves) {
+        const client = await page.context().newCDPSession(page);
+        const box = await source.boundingBox();
+        let [x, y] = [box.x + 16, box.y + 16];
+        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (const [dx, dy, steps = 8] of moves) {
+            for (let step = 0; step < steps; step += 1) {
+                x += dx / steps;
+                y += dy / steps;
+                await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+            }
+        }
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    const scrolled = (page) => page.locator('#palette-list').evaluate((node) => node.scrollLeft);
+
+    test('@desktop-chromium-only a slanted pull upwards drags the block', async ({ page }) => {
+        // Спершу палець іде більше вбік, ніж угору.
+        await swipe(page, palette(page, 'backward'), [[-40, -24], [-75, -285]]);
+        expect(await code(page)).toBe('назад 50');
+        expect(await scrolled(page)).toBe(0);
+    });
+
+    test('@desktop-chromium-only a sideways swipe scrolls and adds nothing', async ({ page }) => {
+        await swipe(page, palette(page, 'right'), [[-150, -10]]);
+        expect(await scrolled(page)).toBeGreaterThan(100);
+        await expect(programBlocks(page)).toHaveCount(0);
+        // Після гортання блок знову додається. Клік, а не tap: емуляція дотиків губить перший tap після свайпу навіть на порожній сторінці.
+        await page.waitForTimeout(400);
+        await palette(page, 'right').click();
+        await expect(programBlocks(page)).toHaveCount(1);
+    });
+
+    test('@desktop-chromium-only scrolling turns into dragging without lifting the finger', async ({ page }) => {
+        await swipe(page, palette(page, 'right'), [[-120, 0], [-105, -305, 12]]);
+        expect(await scrolled(page)).toBeGreaterThan(80);
+        expect(await code(page)).toBe('праворуч 90');
+    });
 });

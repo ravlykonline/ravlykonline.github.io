@@ -33,6 +33,7 @@ const dom = {
     code: byId('code-view'),
     status: byId('status'),
     run: byId('run-btn'),
+    runLabel: byId('run-label'),
     step: byId('step-btn'),
     stop: byId('stop-btn'),
     undo: byId('undo-btn'),
@@ -219,7 +220,7 @@ function updateOutput() {
 
 function syncControls() {
     dom.run.disabled = running && !stepping;
-    dom.run.textContent = stepping ? '▶ До кінця' : '▶ Старт';
+    dom.runLabel.textContent = stepping ? 'До кінця' : 'Старт';
     dom.step.disabled = running && !stepping;
     dom.stop.disabled = !running;
     dom.undo.disabled = running || !canUndo();
@@ -404,6 +405,7 @@ function buildPalette() {
 dragController = createDragController({
     canvas: dom.canvas,
     palette: dom.palette,
+    paletteList: dom.paletteList,
     editor: dom.editor,
     isLocked: () => running || dom.canvas.hidden,
     createPaletteBlock: (type) => buildBlock(createBlock(type, 0)),
