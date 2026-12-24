@@ -2,7 +2,9 @@
  * Чисті функції моделі блоків (без DOM).
  * Блок: { id, type, ...значення полів, blocks? }.
  */
-import { RANDOM, blockDefinitions } from '../data/blocks.js';
+import { RANDOM, VALUE_FIELD, blockDefinitions } from '../data/blocks.js';
+import { OPERATORS, isExpression } from './values.js';
+import { checkVariableName } from './variables.js';
 
 function definitionOf(type) {
     const definition = blockDefinitions[type];
@@ -10,11 +12,35 @@ function definitionOf(type) {
     return definition;
 }
 
+/** Вкладене значення: відомі види вузлів, імена за правилами мови, решта — числа. */
+function normalizeExpression(value) {
+    if (!isExpression(value)) return normalizeFieldValue(VALUE_FIELD, value);
+    if (value.kind === 'var') {
+        const { name, error } = checkVariableName(value.name);
+        return error ? VALUE_FIELD.default : { kind: 'var', name };
+    }
+    if (value.kind === 'random') {
+        return { kind: 'random', from: normalizeExpression(value.from), to: normalizeExpression(value.to) };
+    }
+    if (value.kind === 'op' && Object.hasOwn(OPERATORS, value.op)) {
+        const { op, left, right } = value;
+        return { kind: 'op', op, left: normalizeExpression(left), right: normalizeExpression(right) };
+    }
+    return VALUE_FIELD.default;
+}
+
 /**
  * Зводить введене значення поля до допустимого. Усе незрозуміле стає
  * значенням за замовчуванням, тож у код не потрапляє довільний текст.
  */
 export function normalizeFieldValue(field, raw) {
+    if (field.kind === 'name') {
+        const { name, error } = checkVariableName(raw);
+        return error ? field.default : name;
+    }
+    if (field.kind === 'number' && isExpression(raw)) {
+        return field.literal ? field.default : normalizeExpression(raw);
+    }
     const text = String(raw ?? '').trim().toLowerCase();
     if (field.allowRandom && text === RANDOM) return RANDOM;
     if (field.kind === 'color') {

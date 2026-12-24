@@ -6,7 +6,9 @@ import { COLOR_MAP } from '../../../js/modules/constants.js';
 import { RANDOM, RAINBOW, blockDefinitions } from '../data/blocks.js';
 import { normalizeFieldValue } from '../core/blockTree.js';
 import { hatPath, loopPath, stackPath, SHAPE } from '../core/blockShape.js';
+import { isExpression, valueToCode } from '../core/values.js';
 import { closePopover, openListPopover, openNumberPopover } from './popover.js';
+import { openNameEditor, openValueEditor } from './valueEditor.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const partsByBlock = new WeakMap();
@@ -74,7 +76,62 @@ function textSpan(text) {
     return span;
 }
 
-function numberField(block, key, field, onChange) {
+function fieldButton(text, label, popup, { canEdit }, onOpen) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'blk-field';
+    button.setAttribute('aria-haspopup', popup);
+    button.setAttribute('aria-label', `${label}: ${text}`);
+    button.appendChild(textSpan(text));
+    button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (canEdit()) onOpen(button);
+    });
+    return button;
+}
+
+function editValue(anchor, block, key, field, { onChange, variablesFor, canEdit }, startKind) {
+    if (!canEdit()) return;
+    openValueEditor({
+        anchor,
+        field,
+        value: block[key],
+        variables: variablesFor(block.id),
+        startKind,
+        onSave: (value) => onChange(block.id, key, value, { refocus: true }),
+    });
+}
+
+/** Вираз не вміщується в рядок введення, тому це кнопка, що відкриває вікно. */
+function valueField(block, key, field, context) {
+    const button = fieldButton(valueToCode(block[key]), field.label, 'dialog', context,
+        (anchor) => editValue(anchor, block, key, field, context));
+    button.classList.add('blk-field-value');
+    return button;
+}
+
+function nameField(block, key, field, context) {
+    const { onChange, variablesFor } = context;
+    const save = (name) => onChange(block.id, key, name, { refocus: true });
+    if (field.declares) {
+        return fieldButton(block[key], field.label, 'dialog', context,
+            (anchor) => openNameEditor({ anchor, field, value: block[key], onSave: save }));
+    }
+    const button = fieldButton(block[key], field.label, 'listbox', context, (anchor) => {
+        const names = [...new Set([block[key], ...variablesFor(block.id)])];
+        openListPopover({
+            anchor,
+            label: field.label,
+            items: names.map((name) => ({ label: name, selected: name === block[key], onSelect: () => save(name) })),
+        });
+    });
+    button.append(textSpan('▾'));
+    return button;
+}
+
+function numberField(block, key, field, context) {
+    if (isExpression(block[key])) return valueField(block, key, field, context);
+    const { onChange } = context;
     const input = document.createElement('input');
     input.type = 'text';
     input.inputMode = field.decimals ? 'decimal' : 'numeric';
@@ -82,6 +139,10 @@ function numberField(block, key, field, onChange) {
     input.spellcheck = false;
     input.className = 'blk-field blk-field-number';
     input.setAttribute('aria-label', field.label);
+    if (!field.literal) {
+        input.title = 'Alt+↓ — змінна, дія, випадково';
+        input.setAttribute('aria-keyshortcuts', 'Alt+ArrowDown');
+    }
 
     const show = () => {
         input.value = String(block[key]);
@@ -100,6 +161,11 @@ function numberField(block, key, field, onChange) {
     };
     show();
 
+    const openEditor = (startKind) => {
+        input.blur(); // спершу зберігає щойно введене число
+        editValue(input, block, key, field, context, startKind);
+    };
+
     input.addEventListener('focus', () => {
         input.select();
         const steps = [
@@ -111,7 +177,19 @@ function numberField(block, key, field, onChange) {
             { text: `${value}°`, label: `${value} градусів`, run: () => set(value) }
         ));
         if (field.allowRandom) quick.push({ text: RANDOM, label: 'Випадкове значення', run: () => set(RANDOM) });
-        openNumberPopover({ anchor: input, label: field.label, steps, quick });
+        const kind = (text, label, startKind) => ({
+            text,
+            label,
+            run: () => openEditor(startKind),
+        });
+        const kinds = field.literal ? [] : [
+            kind('змінна', 'Вставити змінну', 'var'),
+            kind('дія', 'Вставити дію: додати, відняти, помножити, поділити', 'op'),
+        ];
+        if (!field.literal && !field.integer) {
+            kinds.push(kind('випадково від…до', 'Випадкове число від і до', 'random'));
+        }
+        openNumberPopover({ anchor: input, label: field.label, steps, quick, kinds });
     });
     input.addEventListener('blur', () => {
         commit(input.value);
@@ -127,6 +205,9 @@ function numberField(block, key, field, onChange) {
             event.preventDefault();
             show();
             input.closest('.blk').focus();
+        } else if (event.altKey && event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (!field.literal) openEditor();
         } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
             event.preventDefault();
             set(current() + (event.key === 'ArrowUp' ? field.step : -field.step));
@@ -135,7 +216,7 @@ function numberField(block, key, field, onChange) {
     return input;
 }
 
-function colorField(block, key, field, onChange) {
+function colorField(block, key, field, { onChange }) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'blk-field blk-field-color';
@@ -177,24 +258,27 @@ function staticField(block, key, field) {
         dot.style.background = background;
         span.appendChild(dot);
     }
-    span.append(String(block[key]));
+    span.append(valueToCode(block[key]));
     return span;
 }
 
-function phrase(block, definition, onChange) {
+const FIELD_BUILDERS = { number: numberField, color: colorField, name: nameField };
+
+function phrase(block, definition, context) {
     return definition.parts.map((part) => {
         if (typeof part === 'string') return textSpan(part);
         const field = definition.fields[part.field];
-        if (!onChange) return staticField(block, part.field, field);
-        const build = field.kind === 'color' ? colorField : numberField;
-        return build(block, part.field, field, onChange);
+        if (!context) return staticField(block, part.field, field);
+        const element = FIELD_BUILDERS[field.kind](block, part.field, field, context);
+        element.dataset.field = part.field;
+        return element;
     });
 }
 
 /** «вперед 50», «перейти в x 0 y 0» — для читачів екрана. */
 export function describeBlock(block) {
     return blockDefinitions[block.type].parts
-        .map((part) => (typeof part === 'string' ? part : block[part.field]))
+        .map((part) => (typeof part === 'string' ? part : valueToCode(block[part.field])))
         .join(' ');
 }
 
@@ -202,9 +286,9 @@ export function describeBlock(block) {
 
 /**
  * @param tag 'button' для палітри; інакше блок програми або «привид»
- * @param onChange null — статичні поля
+ * @param context { onChange, variablesFor, canEdit } для полів програми; null — статичні поля
  */
-export function buildBlock(block, { onChange = null, renderChildren = null, tag = 'div' } = {}) {
+export function buildBlock(block, { context = null, renderChildren = null, tag = 'div' } = {}) {
     const definition = blockDefinitions[block.type];
     const inner = tag === 'button' ? 'span' : 'div';
     const el = document.createElement(tag);
@@ -212,7 +296,7 @@ export function buildBlock(block, { onChange = null, renderChildren = null, tag 
 
     const head = document.createElement(inner);
     head.className = 'blk-head';
-    head.append(...phrase(block, definition, onChange));
+    head.append(...phrase(block, definition, context));
     el.appendChild(head);
 
     if (!definition.container) {

@@ -7,7 +7,8 @@
  * Визначення блока:
  *   category — id з BLOCK_CATEGORIES
  *   parts    — фраза блока: рядки тексту й { field: 'назва' } для полів
- *   fields   — { назва: { kind: 'number' | 'color', label, default, ... } }
+ *   fields   — { назва: { kind: 'number' | 'color' | 'name', label, default, ... } }
+ *              у числове поле можна вставити вираз (core/values.js), крім полів literal
  *   container — блок із вкладеними командами (block.blocks)
  *   code(block) — рядок коду РАВЛИК (для контейнера — заголовок, «)» додає codegen)
  */
@@ -19,10 +20,13 @@ import {
     MIN_PEN_SIZE,
     MIN_WAIT_SECONDS,
 } from '../../../js/modules/constants.js';
+import { valueToCode } from '../core/values.js';
 
 /** Значення поля «випадково» (для руху й кольорів). */
 export const RANDOM = 'випадково';
 export const RAINBOW = 'веселка';
+/** Назва першої змінної: кирилиця, щоб не плутати латинську «x» з українською «х». */
+export const DEFAULT_VARIABLE = 'крок';
 
 export const PEN_COLORS = COLOR_REGISTRY.map((color) => color.name);
 export const BACKGROUND_COLORS = PEN_COLORS.filter((name) => name !== RAINBOW);
@@ -32,19 +36,25 @@ export const BLOCK_CATEGORIES = [
     { id: 'pen', title: 'Олівець' },
     { id: 'canvas', title: 'Полотно й Равлик', short: 'Полотно' },
     { id: 'control', title: 'Керування' },
+    { id: 'data', title: 'Змінні' },
 ];
 
 const number = (label, defaultValue, min, max, extra = {}) => ({
-    kind: 'number', label, default: defaultValue, min, max, step: 1, decimals: 0, allowRandom: false, ...extra,
+    kind: 'number', label, default: defaultValue, min, max, step: 1, decimals: 0, allowRandom: false, range: [10, 100], ...extra,
 });
 
 const color = (label, defaultValue, options) => ({
     kind: 'color', label, default: defaultValue, options, allowRandom: true,
 });
 
+/** Число всередині виразу та значення змінної: межі команди тут ще не відомі. */
+export const VALUE_FIELD = number('Число', 10, -10000, 10000, { decimals: 2 });
+
+const variableName = (label, declares) => ({ kind: 'name', label, default: DEFAULT_VARIABLE, declares });
+
 const distance = () => number('Кількість кроків', 50, 0, 1000, { step: 10, allowRandom: true });
-const angle = () => number('Кут у градусах', 90, 0, 360, { step: 15, quick: [30, 45, 60, 90, 120, 180] });
-const coordinate = (label) => number(label, 0, -1000, 1000, { step: 10 });
+const angle = () => number('Кут у градусах', 90, 0, 360, { step: 15, quick: [30, 45, 60, 90, 120, 180], range: [30, 120] });
+const coordinate = (label) => number(label, 0, -1000, 1000, { step: 10, range: [-100, 100] });
 
 const command = (category, word) => ({
     category, parts: [word], fields: {}, code: () => word,
@@ -55,32 +65,32 @@ export const blockDefinitions = {
         category: 'move',
         parts: ['вперед', { field: 'distance' }],
         fields: { distance: distance() },
-        code: (block) => `вперед ${block.distance}`,
+        code: (block) => `вперед ${valueToCode(block.distance)}`,
     },
     backward: {
         category: 'move',
         parts: ['назад', { field: 'distance' }],
         fields: { distance: distance() },
-        code: (block) => `назад ${block.distance}`,
+        code: (block) => `назад ${valueToCode(block.distance)}`,
     },
     right: {
         category: 'move',
         parts: ['праворуч', { field: 'angle' }, '°'],
         fields: { angle: angle() },
-        code: (block) => `праворуч ${block.angle}`,
+        code: (block) => `праворуч ${valueToCode(block.angle)}`,
     },
     left: {
         category: 'move',
         parts: ['ліворуч', { field: 'angle' }, '°'],
         fields: { angle: angle() },
-        code: (block) => `ліворуч ${block.angle}`,
+        code: (block) => `ліворуч ${valueToCode(block.angle)}`,
     },
     goto: {
         category: 'move',
         parts: ['перейти в x', { field: 'x' }, 'y', { field: 'y' }],
         fields: { x: coordinate('Координата x'), y: coordinate('Координата y') },
         // Кома обов'язкова: без неї «-» перед y читався б неоднозначно у виразах.
-        code: (block) => `перейти в ${block.x}, ${block.y}`,
+        code: (block) => `перейти в ${valueToCode(block.x)}, ${valueToCode(block.y)}`,
     },
     goto_random: {
         category: 'move',
@@ -101,7 +111,8 @@ export const blockDefinitions = {
     thickness: {
         category: 'pen',
         parts: ['товщина', { field: 'size' }],
-        fields: { size: number('Товщина лінії', 5, MIN_PEN_SIZE, MAX_PEN_SIZE) },
+        // Парсер приймає тут лише записане число.
+        fields: { size: number('Товщина лінії', 5, MIN_PEN_SIZE, MAX_PEN_SIZE, { literal: true }) },
         code: (block) => `товщина ${block.size}`,
     },
     embroidery_on: command('pen', 'вишиванка'),
@@ -120,17 +131,38 @@ export const blockDefinitions = {
     repeat: {
         category: 'control',
         parts: ['повторити', { field: 'count' }, 'разів'],
-        fields: { count: number('Кількість повторів', 4, 0, MAX_REPEATS_IN_LOOP) },
+        // «випадково(від, до)» дає дробові числа, а кількість повторів має бути цілою.
+        fields: { count: number('Кількість повторів', 4, 0, MAX_REPEATS_IN_LOOP, { integer: true }) },
         container: true,
-        code: (block) => `повторити ${block.count} (`,
+        code: (block) => `повторити ${valueToCode(block.count)} (`,
     },
     wait: {
         category: 'control',
         parts: ['чекати', { field: 'seconds' }, 'с'],
         fields: {
-            seconds: number('Секунди', 1, MIN_WAIT_SECONDS, MAX_WAIT_SECONDS, { step: 0.5, decimals: 1 }),
+            seconds: number('Секунди', 1, MIN_WAIT_SECONDS, MAX_WAIT_SECONDS, { step: 0.5, decimals: 1, range: [1, 3] }),
         },
-        code: (block) => `чекати ${block.seconds}`,
+        code: (block) => `чекати ${valueToCode(block.seconds)}`,
+    },
+
+    create: {
+        category: 'data',
+        parts: ['створити', { field: 'name' }, '=', { field: 'value' }],
+        fields: { name: variableName('Назва змінної', true), value: { ...VALUE_FIELD, label: 'Значення змінної' } },
+        code: (block) => `створити ${block.name} = ${valueToCode(block.value)}`,
+    },
+    assign: {
+        category: 'data',
+        parts: [{ field: 'name' }, '=', { field: 'value' }],
+        fields: {
+            name: variableName('Змінна', false),
+            value: {
+                ...VALUE_FIELD,
+                label: 'Нове значення змінної',
+                default: { kind: 'op', op: '+', left: { kind: 'var', name: DEFAULT_VARIABLE }, right: 10 },
+            },
+        },
+        code: (block) => `${block.name} = ${valueToCode(block.value)}`,
     },
 };
 
