@@ -380,6 +380,24 @@ a.btn:active {
     color: white;
 }
 
+/* Secondary toolbar actions: outlined, so run and clear stay the primary ones. */
+.btn.btn-quiet {
+    background-color: #fff;
+    color: #245a96;
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+.btn.btn-quiet:hover,
+.btn.btn-quiet:focus-visible,
+.btn.btn-quiet:active {
+    background-color: #e8f0fb;
+    color: #1d4a7d;
+}
+
+/* Help keeps the lilac of the old button, as approved in the preview. */
+#help-btn.btn-quiet {
+    color: #5848b8;
+}
+
 .site-links-uniform {
     display: flex;
     flex-wrap: wrap;
