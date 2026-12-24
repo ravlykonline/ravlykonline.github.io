@@ -1,0 +1,352 @@
+/**
+ * «Равлик у блоках»: стан програми, палітра, редагування й запуск.
+ * Програма живе лише в пам'яті сторінки (без localStorage).
+ */
+import { buildShareLink, copyTextToClipboard } from '../../js/modules/share.js';
+import { BLOCK_CATEGORIES, BLOCK_TYPES, blockDefinitions } from './data/blocks.js';
+import { createBlock } from './core/blockTree.js';
+import { buildProgramCode } from './core/codegen.js';
+import { clearHistory, canRedo, canUndo, pushSnapshot, redo, undo } from './core/history.js';
+import * as tree from './core/program.js';
+import { buildBlock, buildHat, describeBlock, syncShapes } from './ui/blockView.js';
+import { createDragController } from './ui/dragdrop.js';
+import { closePopover } from './ui/popover.js';
+import { createStage } from './ui/stage.js';
+
+/** Головний редактор не відкриває довші посилання. */
+const MAX_SHARE_URL_LENGTH = 7000;
+
+const byId = (id) => document.getElementById(id);
+const dom = {
+    editor: byId('editor'),
+    palette: byId('palette'),
+    paletteList: byId('palette-list'),
+    canvas: byId('workspace'),
+    code: byId('code-view'),
+    status: byId('status'),
+    run: byId('run-btn'),
+    stop: byId('stop-btn'),
+    undo: byId('undo-btn'),
+    redo: byId('redo-btn'),
+    clear: byId('clear-btn'),
+    tabBlocks: byId('tab-blocks'),
+    tabCode: byId('tab-code'),
+    copy: byId('copy-btn'),
+    open: byId('open-link'),
+};
+
+let program = [];
+let nextId = 1;
+let targetId = null; // цикл, у який додаються нові блоки з палітри
+let running = false;
+let dragSnapshot = null;
+let dragTail = [];
+let dragController = null;
+
+const stage = createStage({
+    box: byId('canvas-box'),
+    canvas: byId('ravlyk-canvas'),
+    backgroundCanvas: byId('ravlyk-background-canvas'),
+    onNotice: (message) => setStatus(message),
+});
+
+function setStatus(message, isError = false) {
+    dom.status.textContent = message;
+    dom.status.classList.toggle('is-error', isError);
+}
+
+const blockElement = (id) => dom.canvas.querySelector(`[data-block-id="${id}"]`);
+
+/** Знімок для скасування перед зміною, далі перемальовування. */
+function commit(change) {
+    if (running) return false;
+    const before = JSON.parse(JSON.stringify(program));
+    if (change() === false) return false;
+    pushSnapshot(before);
+    render();
+    return true;
+}
+
+function addBlock(type) {
+    const block = createBlock(type, nextId);
+    const added = commit(() => tree.insertAt(program, [block], { parentId: targetId }));
+    if (!added) return;
+    nextId += 1;
+    revealInside(dom.canvas, blockElement(block.id));
+    setStatus(`Додано блок «${describeBlock(block)}».`);
+}
+
+function changeField(id, key, value, { refocus = false } = {}) {
+    if (running) return;
+    pushSnapshot(program);
+    tree.locate(program, id).block[key] = value;
+    if (refocus) {
+        // Кнопку кольору треба перебудувати разом із позначкою кольору.
+        render();
+        blockElement(id)?.querySelector('.blk-field')?.focus();
+    } else {
+        // Число вже показане в полі: перемальовування забрало б фокус.
+        blockElement(id)?.setAttribute('aria-label', describeBlock(tree.locate(program, id).block));
+        updateOutput();
+    }
+}
+
+function fillList(listEl, blocks, emptyText) {
+    listEl.dataset.owner = 'main';
+    if (blocks.length === 0) {
+        const slot = document.createElement('div');
+        slot.className = 'blk-slot';
+        slot.textContent = emptyText;
+        listEl.appendChild(slot);
+        return;
+    }
+    for (const block of blocks) {
+        const el = buildBlock(block, {
+            onChange: changeField,
+            renderChildren: (mouth, loop) => fillList(mouth, loop.blocks,
+                loop.id === targetId ? 'Нові блоки додаються сюди' : 'Перетягни блок сюди'),
+        });
+        el.dataset.blockId = String(block.id);
+        el.tabIndex = 0;
+        el.setAttribute('role', 'group');
+        el.setAttribute('aria-roledescription', 'блок');
+        el.setAttribute('aria-label', describeBlock(block));
+        if (block.id === targetId) el.classList.add('is-target');
+        listEl.appendChild(el);
+    }
+}
+
+function render() {
+    closePopover();
+    if (targetId !== null && !tree.locate(program, targetId)) targetId = null;
+    const { scrollLeft, scrollTop } = dom.canvas;
+    const list = document.createElement('div');
+    list.className = 'blk-list';
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', 'Програма');
+    fillList(list, program, 'Натисни блок у палітрі або перетягни його сюди');
+    dom.canvas.replaceChildren(buildHat(), list);
+    syncShapes(dom.canvas);
+    dom.canvas.scrollTo(scrollLeft, scrollTop);
+    updateOutput();
+}
+
+/** Код, посилання на редактор і доступність кнопок. */
+function updateOutput() {
+    const { code } = buildProgramCode(program);
+    dom.code.replaceChildren(...code.split('\n').map((line) => {
+        const row = document.createElement('span');
+        row.className = 'code-line';
+        row.textContent = line;
+        return row;
+    }));
+    const link = buildShareLink(code, `${window.location.origin}/`);
+    dom.open.hidden = !code || link.length > MAX_SHARE_URL_LENGTH;
+    dom.open.href = link;
+    dom.copy.disabled = !code;
+    dom.run.disabled = running;
+    dom.stop.disabled = !running;
+    dom.undo.disabled = running || !canUndo();
+    dom.redo.disabled = running || !canRedo();
+    dom.clear.disabled = running || program.length === 0;
+}
+
+/** Прокручує лише контейнер: на телефоні сторінка має лишатися на полотні. */
+function revealInside(container, el) {
+    const outer = container.getBoundingClientRect();
+    const inner = el.getBoundingClientRect();
+    if (inner.top < outer.top) container.scrollTop -= outer.top - inner.top;
+    else if (inner.bottom > outer.bottom) container.scrollTop += inner.bottom - outer.bottom;
+}
+
+function mark(className, id, line) {
+    document.querySelectorAll(`.${className}`).forEach((node) => node.classList.remove(className));
+    if (id === undefined) return;
+    const el = blockElement(id);
+    el?.classList.add(className);
+    if (el) revealInside(dom.canvas, el.querySelector('.blk-head'));
+    const row = dom.code.children[line - 1];
+    row?.classList.add(className);
+    if (row) revealInside(dom.code, row);
+}
+
+async function run() {
+    if (running) return;
+    const { code, blockIdByLine } = buildProgramCode(program);
+    if (!code) {
+        setStatus('Спочатку додай хоча б один блок.');
+        return;
+    }
+    document.activeElement?.blur?.();
+    mark('is-error');
+    running = true;
+    dom.canvas.classList.add('is-running');
+    updateOutput();
+    setStatus('Равлик малює…');
+    try {
+        await stage.run(code, (line) => mark('is-active', blockIdByLine.get(line), line));
+        setStatus('Готово!');
+    } catch (error) {
+        if (error.messageKey === 'EXECUTION_STOPPED_BY_USER') {
+            setStatus(error.message);
+        } else {
+            const friendly = error.name === 'RavlykError';
+            setStatus(friendly ? error.message : 'Щось пішло не так. Спробуй ще раз.', true);
+            mark('is-error', blockIdByLine.get(error.line), error.line);
+        }
+    } finally {
+        running = false;
+        dom.canvas.classList.remove('is-running');
+        document.querySelectorAll('.is-active').forEach((node) => node.classList.remove('is-active'));
+        const { run: runButton, stop } = dom;
+        const focusLost = document.activeElement === stop || document.activeElement === document.body;
+        dom.run.disabled = false;
+        if (focusLost) runButton.focus({ preventScroll: true });
+        dom.stop.disabled = true;
+        dom.undo.disabled = !canUndo();
+        dom.redo.disabled = !canRedo();
+        dom.clear.disabled = program.length === 0;
+    }
+}
+
+function restore(step) {
+    if (running) return;
+    const previous = step(program);
+    if (!previous) return;
+    program = previous;
+    nextId = Math.max(nextId, tree.maxId(program) + 1);
+    render();
+}
+
+function buildPalette() {
+    for (const category of BLOCK_CATEGORIES) {
+        const group = document.createElement('div');
+        group.className = `pal-group cat-${category.id}`;
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', category.title);
+        const heading = document.createElement('h3');
+        heading.className = 'pal-heading';
+        const dot = document.createElement('span');
+        dot.className = 'pal-heading-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        heading.append(dot, category.title);
+        group.appendChild(heading);
+        for (const type of BLOCK_TYPES.filter((name) => blockDefinitions[name].category === category.id)) {
+            const sample = createBlock(type, 0);
+            const button = buildBlock(sample, { tag: 'button' });
+            button.type = 'button';
+            button.classList.add('blk-palette');
+            button.dataset.paletteType = type;
+            button.setAttribute('aria-label', `Додати блок: ${describeBlock(sample)}`);
+            button.addEventListener('click', () => {
+                if (!dragController.shouldSuppressClick()) addBlock(type);
+            });
+            group.appendChild(button);
+        }
+        dom.paletteList.appendChild(group);
+    }
+    syncShapes(dom.paletteList);
+}
+
+dragController = createDragController({
+    canvas: dom.canvas,
+    palette: dom.palette,
+    editor: dom.editor,
+    isLocked: () => running || dom.canvas.hidden,
+    createPaletteBlock: (type) => buildBlock(createBlock(type, 0)),
+    lift(id) {
+        dragSnapshot = JSON.parse(JSON.stringify(program));
+        dragTail = tree.liftTail(program, id);
+        render();
+    },
+    onDrop({ source, mode, slot }) {
+        if (source.kind === 'palette') {
+            if (mode !== 'snap') return;
+            const block = createBlock(source.type, nextId);
+            if (commit(() => tree.insertAt(program, [block], slot))) nextId += 1;
+            return;
+        }
+        if (mode === 'snap') tree.insertAt(program, dragTail, slot);
+        pushSnapshot(dragSnapshot);
+        render();
+    },
+    onCancel(source) {
+        if (source.kind !== 'block') return;
+        program = dragSnapshot;
+        render();
+    },
+});
+
+dom.canvas.addEventListener('click', (event) => {
+    if (running || dragController.shouldSuppressClick() || event.target.closest('input, button')) return;
+    const loop = event.target.closest('.blk-loop');
+    const id = loop ? Number(loop.dataset.blockId) : null;
+    if (id === targetId) return;
+    targetId = id;
+    render();
+});
+
+dom.canvas.addEventListener('keydown', (event) => {
+    const el = event.target;
+    if (running || !el.dataset.blockId) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const id = Number(el.dataset.blockId);
+    const actions = {
+        ArrowUp: () => commit(() => tree.shiftBlock(program, id, -1)),
+        ArrowDown: () => commit(() => tree.shiftBlock(program, id, 1)),
+        Delete: () => commit(() => tree.removeBlock(program, id)),
+        Backspace: () => commit(() => tree.removeBlock(program, id)),
+        Escape: () => commit(() => tree.moveOut(program, id)),
+        Enter: () => {
+            if (el.classList.contains('blk-loop')) {
+                targetId = id;
+                render();
+            } else el.querySelector('.blk-field')?.focus();
+        },
+    };
+    if (!actions[event.key]) return;
+    event.preventDefault();
+    actions[event.key]();
+    blockElement(id)?.focus();
+});
+
+dom.canvas.addEventListener('scroll', closePopover, { passive: true });
+dom.run.addEventListener('click', run);
+dom.stop.addEventListener('click', () => stage.stop());
+dom.undo.addEventListener('click', () => restore(undo));
+dom.redo.addEventListener('click', () => restore(redo));
+dom.clear.addEventListener('click', () => {
+    if (commit(() => { program.length = 0; })) {
+        stage.reset();
+        setStatus('Програму очищено. Її можна повернути кнопкою «Скасувати».');
+    }
+});
+
+function showTab(showCode) {
+    closePopover();
+    dom.canvas.hidden = showCode;
+    byId('code-panel').hidden = !showCode;
+    dom.tabBlocks.setAttribute('aria-selected', String(!showCode));
+    dom.tabCode.setAttribute('aria-selected', String(showCode));
+    if (!showCode) syncShapes(dom.canvas);
+}
+dom.tabBlocks.addEventListener('click', () => showTab(false));
+dom.tabCode.addEventListener('click', () => showTab(true));
+
+dom.copy.addEventListener('click', async () => {
+    try {
+        await copyTextToClipboard(buildProgramCode(program).code);
+        setStatus('Код скопійовано.');
+    } catch {
+        setStatus('Не вдалося скопіювати. Виділи код і скопіюй вручну.', true);
+    }
+});
+
+// Блоки ніде не зберігаються, тому перед закриттям сторінки перепитуємо.
+window.addEventListener('beforeunload', (event) => {
+    if (program.length > 0) event.preventDefault();
+});
+
+clearHistory();
+buildPalette();
+render();

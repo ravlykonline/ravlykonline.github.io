@@ -35,16 +35,16 @@ export const BLOCK_CATEGORIES = [
 ];
 
 const number = (label, defaultValue, min, max, extra = {}) => ({
-    kind: 'number', label, default: defaultValue, min, max, decimals: 0, allowRandom: false, ...extra,
+    kind: 'number', label, default: defaultValue, min, max, step: 1, decimals: 0, allowRandom: false, ...extra,
 });
 
 const color = (label, defaultValue, options) => ({
     kind: 'color', label, default: defaultValue, options, allowRandom: true,
 });
 
-const distance = () => number('Кількість кроків', 50, 0, 1000, { allowRandom: true });
-const angle = () => number('Кут у градусах', 90, 0, 360);
-const coordinate = (label) => number(label, 0, -1000, 1000);
+const distance = () => number('Кількість кроків', 50, 0, 1000, { step: 10, allowRandom: true });
+const angle = () => number('Кут у градусах', 90, 0, 360, { step: 15, quick: [30, 45, 60, 90, 120, 180] });
+const coordinate = (label) => number(label, 0, -1000, 1000, { step: 10 });
 
 const command = (category, word) => ({
     category, parts: [word], fields: {}, code: () => word,
@@ -128,7 +128,7 @@ export const blockDefinitions = {
         category: 'control',
         parts: ['чекати', { field: 'seconds' }, 'с'],
         fields: {
-            seconds: number('Секунди', 1, MIN_WAIT_SECONDS, MAX_WAIT_SECONDS, { decimals: 1 }),
+            seconds: number('Секунди', 1, MIN_WAIT_SECONDS, MAX_WAIT_SECONDS, { step: 0.5, decimals: 1 }),
         },
         code: (block) => `чекати ${block.seconds}`,
     },

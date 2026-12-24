@@ -6,7 +6,8 @@ import { PAGES_PUBLICATION_MANIFEST } from './build-pages-artifact.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const defaultProjectRoot = path.resolve(__dirname, '..');
-const ARTIST_DIRECTORY = 'artist';
+// Projects whose files carry the release token (scripts/sync-artist-version.mjs).
+const VERSIONED_PROJECTS = ['artist', 'blocks'];
 const START_MARKER = '// BEGIN GENERATED PRECACHE MANIFEST';
 const END_MARKER = '// END GENERATED PRECACHE MANIFEST';
 
@@ -72,24 +73,28 @@ function collectVersionedHtmlAssets(projectRoot, publicationFiles, precacheExten
     return [...versionedUrls].sort();
 }
 
-// «Художник» is served by this worker too. Its files are optional, so a problem
+// «Художник» and the block editor are served by this worker too. Their files are optional, so a problem
 // there never blocks the root site from installing. index.html is cached as the
 // directory URL, and CSS and modules carry the same ?v= the page requests them with.
-function listArtistUrls(projectRoot) {
-    const indexPath = path.join(projectRoot, ARTIST_DIRECTORY, 'index.html');
+function listProjectUrls(projectRoot, directory) {
+    const indexPath = path.join(projectRoot, directory, 'index.html');
     if (!fs.existsSync(indexPath)) return [];
 
-    const version = fs.readFileSync(indexPath, 'utf8').match(/src="js\/main\.js\?v=([^"]+)"/)?.[1];
-    if (!version) throw new Error('artist/index.html has no versioned js/main.js entry point.');
+    const html = fs.readFileSync(indexPath, 'utf8');
+    const version = html.match(/src="js\/main\.js\?v=([^"]+)"/)?.[1];
+    if (!version) throw new Error(`${directory}/index.html has no versioned js/main.js entry point.`);
 
-    const assets = PAGES_PUBLICATION_MANIFEST.artist.directories
-        .flatMap((directory) => listFilesRecursively(projectRoot, path.join(ARTIST_DIRECTORY, directory)))
+    const assets = PAGES_PUBLICATION_MANIFEST[directory].directories
+        .flatMap((name) => listFilesRecursively(projectRoot, path.join(directory, name)))
         .filter((relativePath) => /\.(?:css|js)$/i.test(relativePath))
         .sort()
         .map((relativePath) => `/${relativePath}?v=${version}`);
 
-    // The game page loads the registration script by its unversioned URL.
-    return [`/${ARTIST_DIRECTORY}/`, '/js/registerServiceWorker.js', ...assets];
+    // Root modules that the page's import map requests with ?v=.
+    const rootModules = [...html.matchAll(/"(\/js\/modules\/[^"]+\?v=[^"]+)"/g)].map((match) => match[1]);
+
+    // The page loads the registration script by its unversioned URL.
+    return [`/${directory}/`, '/js/registerServiceWorker.js', ...assets, ...rootModules];
 }
 
 export function buildPrecacheManifest({ projectRoot = defaultProjectRoot } = {}) {
@@ -119,7 +124,9 @@ export function buildPrecacheManifest({ projectRoot = defaultProjectRoot } = {})
         ...unversionedUrls,
         ...versionedUrls,
     ])];
-    const artistUrls = listArtistUrls(projectRoot);
+    const projectUrls = [...new Set(
+        VERSIONED_PROJECTS.flatMap((directory) => listProjectUrls(projectRoot, directory))
+    )];
     const routeAliases = new Set(config.routeAliases || []);
     const criticalExtensions = new Set(config.criticalExtensions || []);
     const criticalUrls = urls.filter((url) => {
@@ -130,9 +137,9 @@ export function buildPrecacheManifest({ projectRoot = defaultProjectRoot } = {})
 
     return {
         extensions: [...precacheExtensions],
-        urls: [...urls, ...artistUrls],
+        urls: [...urls, ...projectUrls],
         criticalUrls,
-        optionalUrls: [...urls.filter((url) => !criticalUrlSet.has(url)), ...artistUrls],
+        optionalUrls: [...urls.filter((url) => !criticalUrlSet.has(url)), ...projectUrls],
     };
 }
 

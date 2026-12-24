@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Равлик у блоках</title>
+<meta name="description" content="Складай програму мовою РАВЛИК із блоків і дивись, як з'являється код та малюнок.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<!-- BEGIN generated:blocks-importmap -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-j3vW9aWto4UhGs8lbEA8wq0fC4hIjNSirAxWom3ipyw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script type="importmap">
+{
+  "imports": {
+    "./js/core/blockShape.js": "./js/core/blockShape.js?v=2026-12-24-11",
+    "./js/core/blockTree.js": "./js/core/blockTree.js?v=2026-12-24-11",
+    "./js/core/codegen.js": "./js/core/codegen.js?v=2026-12-24-11",
+    "./js/core/history.js": "./js/core/history.js?v=2026-12-24-11",
+    "./js/core/program.js": "./js/core/program.js?v=2026-12-24-11",
+    "./js/core/snap.js": "./js/core/snap.js?v=2026-12-24-11",
+    "./js/data/blocks.js": "./js/data/blocks.js?v=2026-12-24-11",
+    "./js/main.js": "./js/main.js?v=2026-12-24-11",
+    "./js/ui/blockView.js": "./js/ui/blockView.js?v=2026-12-24-11",
+    "./js/ui/dragdrop.js": "./js/ui/dragdrop.js?v=2026-12-24-11",
+    "./js/ui/popover.js": "./js/ui/popover.js?v=2026-12-24-11",
+    "./js/ui/stage.js": "./js/ui/stage.js?v=2026-12-24-11",
+    "/js/modules/accessibilityNotifications.js": "/js/modules/accessibilityNotifications.js?v=2026-12-24-11",
+    "/js/modules/accessibilitySettings.js": "/js/modules/accessibilitySettings.js?v=2026-12-24-11",
+    "/js/modules/backgroundLayer.js": "/js/modules/backgroundLayer.js?v=2026-12-24-11",
+    "/js/modules/canvasStateController.js": "/js/modules/canvasStateController.js?v=2026-12-24-11",
+    "/js/modules/codeExampleActions.js": "/js/modules/codeExampleActions.js?v=2026-12-24-11",
+    "/js/modules/constants.js": "/js/modules/constants.js?v=2026-12-24-11",
+    "/js/modules/editorInputController.js": "/js/modules/editorInputController.js?v=2026-12-24-11",
+    "/js/modules/editorUi.js": "/js/modules/editorUi.js?v=2026-12-24-11",
+    "/js/modules/environment.js": "/js/modules/environment.js?v=2026-12-24-11",
+    "/js/modules/executionController.js": "/js/modules/executionController.js?v=2026-12-24-11",
+    "/js/modules/fileActionsController.js": "/js/modules/fileActionsController.js?v=2026-12-24-11",
+    "/js/modules/gifCapture.js": "/js/modules/gifCapture.js?v=2026-12-24-11",
+    "/js/modules/gifEncoder.js": "/js/modules/gifEncoder.js?v=2026-12-24-11",
+    "/js/modules/gifEncoderWorker.js": "/js/modules/gifEncoderWorker.js?v=2026-12-24-11",
+    "/js/modules/gifEncodingController.js": "/js/modules/gifEncodingController.js?v=2026-12-24-11",
+    "/js/modules/gridOverlay.js": "/js/modules/gridOverlay.js?v=2026-12-24-11",
+    "/js/modules/interpreterAnimation.js": "/js/modules/interpreterAnimation.js?v=2026-12-24-11",
+    "/js/modules/interpreterAstAnimationRuntime.js": "/js/modules/interpreterAstAnimationRuntime.js?v=2026-12-24-11",
+    "/js/modules/interpreterAstEval.js": "/js/modules/interpreterAstEval.js?v=2026-12-24-11",
+    "/js/modules/interpreterAstRuntime.js": "/js/modules/interpreterAstRuntime.js?v=2026-12-24-11",
+    "/js/modules/interpreterBoundary.js": "/js/modules/interpreterBoundary.js?v=2026-12-24-11",
+    "/js/modules/interpreterCommandExecutor.js": "/js/modules/interpreterCommandExecutor.js?v=2026-12-24-11",
+    "/js/modules/interpreterConditions.js": "/js/modules/interpreterConditions.js?v=2026-12-24-11",
+    "/js/modules/interpreterDrawingOps.js": "/js/modules/interpreterDrawingOps.js?v=2026-12-24-11",
+    "/js/modules/interpreterEmbroidery.js": "/js/modules/interpreterEmbroidery.js?v=2026-12-24-11",
+    "/js/modules/interpreterGameAstRunner.js": "/js/modules/interpreterGameAstRunner.js?v=2026-12-24-11",
+    "/js/modules/interpreterGameContract.js": "/js/modules/interpreterGameContract.js?v=2026-12-24-11",
+    "/js/modules/interpreterGameLoop.js": "/js/modules/interpreterGameLoop.js?v=2026-12-24-11",
+    "/js/modules/interpreterLifecycleCleanup.js": "/js/modules/interpreterLifecycleCleanup.js?v=2026-12-24-11",
+    "/js/modules/interpreterPrimitiveStatements.js": "/js/modules/interpreterPrimitiveStatements.js?v=2026-12-24-11",
+    "/js/modules/interpreterRuntimeState.js": "/js/modules/interpreterRuntimeState.js?v=2026-12-24-11",
+    "/js/modules/lessonsPageController.js": "/js/modules/lessonsPageController.js?v=2026-12-24-11",
+    "/js/modules/lifecycleController.js": "/js/modules/lifecycleController.js?v=2026-12-24-11",
+    "/js/modules/manualPageController.js": "/js/modules/manualPageController.js?v=2026-12-24-11",
+    "/js/modules/modalController.js": "/js/modules/modalController.js?v=2026-12-24-11",
+    "/js/modules/navigationPrefetch.js": "/js/modules/navigationPrefetch.js?v=2026-12-24-11",
+    "/js/modules/parserBlocksConditions.js": "/js/modules/parserBlocksConditions.js?v=2026-12-24-11",
+    "/js/modules/parserControlStatements.js": "/js/modules/parserControlStatements.js?v=2026-12-24-11",
+    "/js/modules/parserCoreUtils.js": "/js/modules/parserCoreUtils.js?v=2026-12-24-11",
+    "/js/modules/parserCreateStatement.js": "/js/modules/parserCreateStatement.js?v=2026-12-24-11",
+    "/js/modules/parserExpressions.js": "/js/modules/parserExpressions.js?v=2026-12-24-11",
+    "/js/modules/parserMotionStatements.js": "/js/modules/parserMotionStatements.js?v=2026-12-24-11",
+    "/js/modules/parserStatementContext.js": "/js/modules/parserStatementContext.js?v=2026-12-24-11",
+    "/js/modules/parserStatementDispatcher.js": "/js/modules/parserStatementDispatcher.js?v=2026-12-24-11",
+    "/js/modules/parserStatementHandlers.js": "/js/modules/parserStatementHandlers.js?v=2026-12-24-11",
+    "/js/modules/parserStatements.js": "/js/modules/parserStatements.js?v=2026-12-24-11",
+    "/js/modules/parserStateStatements.js": "/js/modules/parserStateStatements.js?v=2026-12-24-11",
+    "/js/modules/parserTokenizer.js": "/js/modules/parserTokenizer.js?v=2026-12-24-11",
+    "/js/modules/randomResolver.js": "/js/modules/randomResolver.js?v=2026-12-24-11",
+    "/js/modules/ravlykInterpreter.js": "/js/modules/ravlykInterpreter.js?v=2026-12-24-11",
+    "/js/modules/ravlykInterpreterRuntime.js": "/js/modules/ravlykInterpreterRuntime.js?v=2026-12-24-11",
+    "/js/modules/ravlykParser.js": "/js/modules/ravlykParser.js?v=2026-12-24-11",
+    "/js/modules/semanticValidator.js": "/js/modules/semanticValidator.js?v=2026-12-24-11",
+    "/js/modules/share.js": "/js/modules/share.js?v=2026-12-24-11",
+    "/js/modules/ui.js": "/js/modules/ui.js?v=2026-12-24-11",
+    "/js/modules/uiMessages.js": "/js/modules/uiMessages.js?v=2026-12-24-11",
+    "/js/modules/uiModals.js": "/js/modules/uiModals.js?v=2026-12-24-11",
+    "/js/modules/workspaceTabs.js": "/js/modules/workspaceTabs.js?v=2026-12-24-11"
+  }
+}
+</script>
+<!-- END generated:blocks-importmap -->
+<link rel="stylesheet" href="css/blocks.css?v=2026-12-24-11">
+<link rel="stylesheet" href="css/page.css?v=2026-12-24-11">
+<script type="module" src="/js/registerServiceWorker.js"></script>
+<script type="module" src="js/main.js?v=2026-12-24-11"></script>
+</head>
+<body>
+<header class="header">
+  <a class="brand" href="/">
+    <img src="/assets/images/ravlyk-snail.svg" alt="" width="28" height="28">
+    <span>РАВЛИК</span>
+  </a>
+  <h1>Равлик у блоках</h1>
+</header>
+
+<main class="layout">
+  <div id="editor" class="editor">
+    <section id="palette" class="palette" aria-labelledby="palette-title">
+      <h2 id="palette-title" class="panel-title">Блоки</h2>
+      <div id="palette-list" class="palette-list"></div>
+    </section>
+
+    <section class="program" aria-label="Програма">
+      <div class="program-header">
+        <div class="tabs" role="tablist" aria-label="Вигляд програми">
+          <button type="button" id="tab-blocks" role="tab" aria-selected="true" aria-controls="workspace">Блоки</button>
+          <button type="button" id="tab-code" role="tab" aria-selected="false" aria-controls="code-panel">Код</button>
+        </div>
+        <button type="button" id="undo-btn" class="btn" aria-label="Скасувати">↶</button>
+        <button type="button" id="redo-btn" class="btn" aria-label="Повернути">↷</button>
+        <button type="button" id="clear-btn" class="btn">Очистити</button>
+      </div>
+      <div id="workspace" class="ws-canvas" role="tabpanel" aria-labelledby="tab-blocks"></div>
+      <div id="code-panel" class="code-panel" role="tabpanel" aria-labelledby="tab-code" hidden>
+        <pre id="code-view" class="code-view" tabindex="0" aria-label="Код програми мовою РАВЛИК"></pre>
+        <div class="code-actions">
+          <button type="button" id="copy-btn" class="btn">Копіювати код</button>
+          <a id="open-link" class="btn" target="_blank" rel="noopener" href="/">Відкрити в редакторі</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="stage" aria-label="Малюнок">
+    <div id="canvas-box" class="canvas-box">
+      <canvas id="ravlyk-background-canvas" aria-hidden="true"></canvas>
+      <canvas id="ravlyk-canvas" role="img" aria-label="Полотно для малювання Равлика"></canvas>
+    </div>
+    <div class="stage-actions">
+      <button type="button" id="run-btn" class="btn btn-run">▶ Старт</button>
+      <button type="button" id="stop-btn" class="btn btn-stop" disabled>■ Стоп</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+  </section>
+</main>
+</body>
+</html>

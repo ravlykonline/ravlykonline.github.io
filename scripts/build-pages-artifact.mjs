@@ -68,6 +68,10 @@ export const PAGES_PUBLICATION_MANIFEST = {
         files: ['index.html'],
         directories: ['css', 'js'],
     },
+    blocks: {
+        files: ['index.html'],
+        directories: ['css', 'js'],
+    },
     game: {
         files: [
             'index.html',
