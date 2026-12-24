@@ -26,6 +26,7 @@ const dom = {
     code: byId('code-view'),
     status: byId('status'),
     run: byId('run-btn'),
+    step: byId('step-btn'),
     stop: byId('stop-btn'),
     undo: byId('undo-btn'),
     redo: byId('redo-btn'),
@@ -44,6 +45,8 @@ let program = [];
 let nextId = 1;
 let targetId = null; // цикл, у який додаються нові блоки з палітри
 let running = false;
+/** Програма йде по одній команді («Крок»). */
+let stepping = false;
 let dragSnapshot = null;
 let dragTail = [];
 let dragController = null;
@@ -149,7 +152,13 @@ function updateOutput() {
     dom.open.hidden = !code || link.length > MAX_SHARE_URL_LENGTH;
     dom.open.href = link;
     dom.copy.disabled = !code;
-    dom.run.disabled = running;
+    syncControls();
+}
+
+function syncControls() {
+    dom.run.disabled = running && !stepping;
+    dom.run.textContent = stepping ? '▶ До кінця' : '▶ Старт';
+    dom.step.disabled = running && !stepping;
     dom.stop.disabled = !running;
     dom.undo.disabled = running || !canUndo();
     dom.redo.disabled = running || !canRedo();
@@ -188,23 +197,49 @@ function mark(className, id, line) {
     if (row) revealInside(dom.code, row);
 }
 
-async function run() {
-    if (running) return;
+/** «Старт», а під час кроків — решта програми без зупинок. */
+function start() {
+    if (!running) {
+        run();
+    } else if (stage.finish()) {
+        stepping = false;
+        syncControls();
+        dom.stop.focus({ preventScroll: true });
+        setStatus('Равлик малює…');
+    }
+}
+
+function step() {
+    if (running) stage.step();
+    else run({ byStep: true });
+}
+
+async function run({ byStep = false } = {}) {
     const { code, blockIdByLine } = buildProgramCode(program);
     if (!code) {
         setStatus('Спочатку додай хоча б один блок.');
         return;
     }
-    document.activeElement?.blur?.();
+    if (!byStep) document.activeElement?.blur?.();
     if (compact.matches) showView('stage');
     stage.resize();
     mark('is-error');
     running = true;
+    stepping = byStep;
+    let current = '';
     dom.canvas.classList.add('is-running');
     updateOutput();
     setStatus('Равлик малює…');
     try {
-        await stage.run(code, (line) => mark('is-active', blockIdByLine.get(line), line));
+        await stage.run(code, (line) => {
+            const id = blockIdByLine.get(line);
+            mark('is-active', id, line);
+            if (!stepping) return;
+            // На телефоні блоків під час малювання не видно, тож команду називає повідомлення.
+            const found = tree.locate(program, id);
+            current = found ? `«${describeBlock(found.block)}»` : 'команду';
+            setStatus(`Виконується ${current}`);
+        }, byStep ? () => setStatus(`Виконано ${current}. Далі — «Крок».`) : undefined);
         setStatus('Готово!');
     } catch (error) {
         if (error.messageKey === 'EXECUTION_STOPPED_BY_USER') {
@@ -217,16 +252,13 @@ async function run() {
         }
     } finally {
         running = false;
+        stepping = false;
         dom.canvas.classList.remove('is-running');
         document.querySelectorAll('.is-active').forEach((node) => node.classList.remove('is-active'));
         const { run: runButton, stop } = dom;
         const focusLost = document.activeElement === stop || document.activeElement === document.body;
-        dom.run.disabled = false;
+        syncControls();
         if (focusLost) runButton.focus({ preventScroll: true });
-        dom.stop.disabled = true;
-        dom.undo.disabled = !canUndo();
-        dom.redo.disabled = !canRedo();
-        dom.clear.disabled = program.length === 0;
     }
 }
 
@@ -346,7 +378,8 @@ dom.canvas.addEventListener('keydown', (event) => {
 });
 
 dom.canvas.addEventListener('scroll', closePopover, { passive: true });
-dom.run.addEventListener('click', run);
+dom.run.addEventListener('click', start);
+dom.step.addEventListener('click', step);
 dom.stop.addEventListener('click', () => stage.stop());
 dom.undo.addEventListener('click', () => restore(undo));
 dom.redo.addEventListener('click', () => restore(redo));

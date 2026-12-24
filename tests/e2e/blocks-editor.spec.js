@@ -106,6 +106,33 @@ test('stop interrupts a running program and editing is locked meanwhile', async 
     await expect(page.locator('#clear-btn')).toBeEnabled();
 });
 
+test('Step runs one command at a time and Start finishes the rest', async ({ page }) => {
+    const status = page.locator('#status');
+    await palette(page, 'forward').click();
+    await palette(page, 'right').click();
+    await palette(page, 'backward').click();
+    await page.locator('#step-btn').click();
+    await expect(status).toHaveText('Виконано «вперед 50». Далі — «Крок».');
+    await expect(page.locator('#workspace .is-active')).toHaveAttribute('aria-label', 'вперед 50');
+    await expect(page.locator('#undo-btn')).toBeDisabled();
+    await page.locator('#step-btn').click();
+    await expect(status).toHaveText('Виконано «праворуч 90 °». Далі — «Крок».');
+    await expect(page.locator('#run-btn')).toHaveText('▶ До кінця');
+    await page.locator('#run-btn').click();
+    await expect(status).toHaveText('Готово!');
+    await expect(page.locator('#run-btn')).toHaveText('▶ Старт');
+    await expect(page.locator('#workspace .is-active')).toHaveCount(0);
+
+    // Останній крок завершує програму, а «Стоп» перериває її між кроками.
+    for (let count = 0; count < 2; count += 1) {
+        await page.locator('#step-btn').click();
+        await expect(status).toHaveText(/^Виконано/);
+    }
+    await page.locator('#stop-btn').click();
+    await expect(status).toHaveText('Виконання зупинено.');
+    await expect(page.locator('#step-btn')).toBeEnabled();
+});
+
 test('the editor link opens the same code in the main editor', async ({ page, context }) => {
     await palette(page, 'forward').click();
     await page.locator('#tab-code').click();
@@ -124,11 +151,19 @@ test('the editor fits one screen and its controls are not cut off', async ({ pag
             return [scrollWidth - window.innerWidth, scrollHeight - window.innerHeight];
         });
         expect(Math.max(...overflow), JSON.stringify(size)).toBeLessThanOrEqual(0);
-        for (const id of ['tab-blocks', 'tab-code', 'undo-btn', 'redo-btn', 'clear-btn', 'run-btn', 'stop-btn']) {
+        for (const id of ['tab-blocks', 'tab-code', 'undo-btn', 'redo-btn', 'clear-btn', 'run-btn', 'step-btn', 'stop-btn']) {
             const box = await page.locator(`#${id}`).boundingBox();
             expect(box.x >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height, id).toBe(true);
         }
         expect((await page.locator('#workspace').boundingBox()).height).toBeGreaterThan(120);
+
+        // «Копіювати» стоїть поруч зі стрілками лише на вкладці «Код» і не налазить на назву.
+        await expect(page.locator('#copy-btn')).toBeHidden();
+        await page.locator('#tab-code').click();
+        const copy = await page.locator('#copy-btn').boundingBox();
+        const title = await page.locator('h1').boundingBox();
+        expect(copy.x >= title.x + title.width || copy.y >= title.y + title.height).toBe(true);
+        await page.locator('#tab-blocks').click();
     }
 });
 
