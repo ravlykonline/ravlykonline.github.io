@@ -12,6 +12,9 @@ function definitionOf(type) {
     return definition;
 }
 
+/** Знак із таблиці. Масив ['+'] як ключ теж підійшов би, тому перевіряємо й тип. */
+const isSign = (table, op) => typeof op === 'string' && Object.hasOwn(table, op);
+
 /** Вкладене значення: відомі види вузлів, імена за правилами мови, решта — числа. */
 function normalizeExpression(value) {
     if (!isExpression(value)) return normalizeFieldValue(VALUE_FIELD, value);
@@ -22,7 +25,7 @@ function normalizeExpression(value) {
     if (value.kind === 'random') {
         return { kind: 'random', from: normalizeExpression(value.from), to: normalizeExpression(value.to) };
     }
-    if (value.kind === 'op' && Object.hasOwn(OPERATORS, value.op)) {
+    if (value.kind === 'op' && isSign(OPERATORS, value.op)) {
         const { op, left, right } = value;
         return { kind: 'op', op, left: normalizeExpression(left), right: normalizeExpression(right) };
     }
@@ -31,7 +34,7 @@ function normalizeExpression(value) {
 
 function normalizeCondition(field, value) {
     if (value?.kind === 'edge') return { kind: 'edge' };
-    if (value?.kind !== 'compare' || !Object.hasOwn(COMPARISONS, value.op)) return field.default;
+    if (value?.kind !== 'compare' || !isSign(COMPARISONS, value.op)) return field.default;
     const { op, left, right } = value;
     return { kind: 'compare', op, left: normalizeExpression(left), right: normalizeExpression(right) };
 }
@@ -49,7 +52,7 @@ export function normalizeFieldValue(field, raw) {
     if (field.kind === 'number' && isExpression(raw)) {
         return field.literal ? field.default : normalizeExpression(raw);
     }
-    const text = String(raw ?? '').trim().toLowerCase();
+    const text = (isExpression(raw) ? '' : String(raw ?? '')).trim().toLowerCase();
     if (field.allowRandom && text === RANDOM) return RANDOM;
     if (field.kind === 'color') {
         return field.options.includes(text) ? text : field.default;

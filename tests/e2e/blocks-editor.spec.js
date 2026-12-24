@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 const palette = (page, type) => page.locator(`[data-palette-type="${type}"]`);
@@ -15,6 +16,26 @@ async function code(page) {
     await page.locator('#tab-blocks').click();
     return lines.join('\n');
 }
+
+const jsonFile = (text, name = 'програма.json') => ({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
+
+async function saveFile(page) {
+    await page.locator('#files-btn').click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('menuitem', { name: 'Зберегти у файл' }).click();
+    const file = await download;
+    return { name: file.suggestedFilename(), text: await readFile(await file.path(), 'utf8') };
+}
+
+async function openFile(page, file) {
+    await page.locator('#files-btn').click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('menuitem', { name: 'Відкрити з файлу' }).click();
+    await (await chooser).setFiles(file);
+}
+
+/** Чи перепитає сторінка перед закриттям. */
+const asksBeforeLeaving = (page) => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
 
 async function dragTo(page, source, target, position) {
     await source.scrollIntoViewIfNeeded();
@@ -373,6 +394,104 @@ test('Step names the block with its variable and stops at a mistake', async ({ p
     await expect(status).toHaveText('Готово!');
 });
 
+test('@cross-browser-smoke a program is saved to a file, opened again and drawn', async ({ page }) => {
+    await palette(page, 'repeat').click();
+    await page.locator('#workspace .blk-loop > .blk-head').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'forward').click();
+    await palette(page, 'right').click();
+    const saved = await code(page);
+    expect(await asksBeforeLeaving(page)).toBe(true);
+
+    const { name, text } = await saveFile(page);
+    expect(name).toMatch(/^равлик-блоки-[\d-]+\.json$/);
+    await expect(page.locator('#status')).toHaveText('Програму збережено у файл.');
+    expect(await asksBeforeLeaving(page)).toBe(false);
+    await palette(page, 'home').click();
+    expect(await asksBeforeLeaving(page)).toBe(true);
+    await page.locator('#undo-btn').click();
+    expect(await asksBeforeLeaving(page)).toBe(false);
+
+    await page.locator('#clear-btn').click();
+    await openFile(page, jsonFile(text, name));
+    await expect(page.locator('#status')).toHaveText('Програму відкрито.');
+    await expect(programBlocks(page)).toHaveCount(3);
+    expect(await code(page)).toBe(saved);
+    expect(await asksBeforeLeaving(page)).toBe(false);
+
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#status')).toHaveText('Готово!', { timeout: 15_000 });
+    expect(await hasDrawing(page)).toBe(true);
+});
+
+test('opening a file asks about unsaved blocks and is undone in one step', async ({ page }) => {
+    const file = jsonFile('{"format":"ravlyk-blocks","version":1,"program":[{"type":"home"},{"type":"left","angle":30}]}');
+    await palette(page, 'forward').click();
+
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await openFile(page, file);
+    expect(await code(page)).toBe('вперед 50');
+
+    const asked = [];
+    page.on('dialog', (dialog) => {
+        asked.push(dialog.message());
+        dialog.accept();
+    });
+    await openFile(page, file);
+    await expect(page.locator('#status')).toContainText('«Скасувати»');
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('Замінити твою програму');
+    expect(await code(page)).toBe('додому\nліворуч 30');
+
+    await page.locator('#undo-btn').click();
+    expect(await code(page)).toBe('вперед 50');
+    await page.locator('#redo-btn').click();
+    expect(await code(page)).toBe('додому\nліворуч 30');
+    // Нові блоки не отримують id відкритих.
+    await palette(page, 'clear').click();
+    const ids = await programBlocks(page).evaluateAll((blocks) => blocks.map((block) => block.dataset.blockId));
+    expect(new Set(ids).size).toBe(3);
+});
+
+test('a bad file is explained and leaves the program untouched', async ({ page }) => {
+    page.on('dialog', () => page.errors.push('unexpected dialog'));
+    await page.locator('#files-btn').click();
+    await page.getByRole('menuitem', { name: 'Зберегти у файл' }).click();
+    await expect(page.locator('#status')).toHaveText('Спочатку додай хоча б один блок.');
+
+    await palette(page, 'forward').click();
+    const cases = [
+        [Buffer.from('вперед 100'), 'Це не програма з блоків.'],
+        [Buffer.from([0xff, 0xfe, 0x00]), 'Файл пошкоджено'],
+        [Buffer.from('{"format":"ravlyk-blocks","version":99,"program":[]}'), 'новішій версії'],
+        [Buffer.from('{"format":"ravlyk-blocks","version":1,"program":[{"type":"__proto__"}]}'), 'Файл пошкоджено'],
+        [Buffer.alloc(600 * 1024, ' '), 'Файл завеликий'],
+    ];
+    for (const [buffer, message] of cases) {
+        await openFile(page, { name: 'поганий.json', mimeType: 'application/json', buffer });
+        await expect(page.locator('#status')).toContainText(message);
+        await expect(page.locator('#status')).toHaveClass(/is-error/);
+        await expect(programBlocks(page)).toHaveCount(1);
+    }
+    await page.locator('#undo-btn').click();
+    await expect(programBlocks(page)).toHaveCount(0);
+});
+
+test('the «Файли» menu works from the keyboard', async ({ page }) => {
+    const button = page.getByRole('button', { name: 'Файли: відкрити або зберегти програму' });
+    await palette(page, 'home').click();
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Відкрити з файлу' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    const download = page.waitForEvent('download');
+    await page.keyboard.press('Enter');
+    await download;
+    await expect(button).toBeFocused();
+});
+
 test('the editor link opens the same code in the main editor', async ({ page, context }) => {
     await palette(page, 'forward').click();
     await page.locator('#tab-code').click();
@@ -391,7 +510,7 @@ test('the editor fits one screen and its controls are not cut off', async ({ pag
             return [scrollWidth - window.innerWidth, scrollHeight - window.innerHeight];
         });
         expect(Math.max(...overflow), JSON.stringify(size)).toBeLessThanOrEqual(0);
-        for (const id of ['tab-blocks', 'tab-code', 'undo-btn', 'redo-btn', 'clear-btn', 'run-btn', 'step-btn', 'stop-btn']) {
+        for (const id of ['tab-blocks', 'tab-code', 'files-btn', 'undo-btn', 'redo-btn', 'clear-btn', 'run-btn', 'step-btn', 'stop-btn']) {
             const box = await page.locator(`#${id}`).boundingBox();
             expect(box.x >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height, id).toBe(true);
         }

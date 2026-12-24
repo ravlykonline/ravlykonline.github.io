@@ -85,16 +85,16 @@ export function openNumberPopover({ anchor, label, steps, quick = [], kinds = []
     place(anchor);
 }
 
-/** items: [{ label, dot?, selected, onSelect }] */
-export function openListPopover({ anchor, label, items }) {
-    open(anchor, 'listbox', label);
+/** items: [{ label, dot?, selected?, onSelect }]; isMenu — список дій, а не вибір значення. */
+export function openListPopover({ anchor, label, items, isMenu = false }) {
+    open(anchor, isMenu ? 'menu' : 'listbox', label);
     const buttons = items.map((item) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'blk-pop-item';
         button.tabIndex = -1;
-        button.setAttribute('role', 'option');
-        button.setAttribute('aria-selected', String(item.selected));
+        button.setAttribute('role', isMenu ? 'menuitem' : 'option');
+        if (!isMenu) button.setAttribute('aria-selected', String(item.selected));
         if (item.dot) {
             const dot = document.createElement('span');
             dot.className = 'blk-color-dot';

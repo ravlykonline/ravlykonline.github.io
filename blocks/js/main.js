@@ -1,6 +1,6 @@
 /**
  * «РАВЛИК Блоки»: стан програми, палітра, редагування й запуск.
- * Програма живе лише в пам'яті сторінки (без localStorage).
+ * Програма живе в пам'яті сторінки (без localStorage); зберегти її можна лише у файл.
  */
 import { buildShareLink, copyTextToClipboard } from '../../js/modules/share.js';
 import { BLOCK_CATEGORIES, BLOCK_TYPES, blockDefinitions } from './data/blocks.js';
@@ -8,10 +8,12 @@ import { createBlock } from './core/blockTree.js';
 import { buildProgramCode } from './core/codegen.js';
 import { clearHistory, canRedo, canUndo, pushSnapshot, redo, undo } from './core/history.js';
 import * as tree from './core/program.js';
+import { FILE_ERRORS, MAX_FILE_BYTES, readProgram, serializeProgram } from './core/programFile.js';
 import { nameNewBlock, renameVariable, variablesAbove } from './core/variables.js';
 import { buildBlock, buildHat, describeBlock, syncShapes } from './ui/blockView.js';
 import { createDragController } from './ui/dragdrop.js';
-import { closePopover } from './ui/popover.js';
+import { downloadText, programFileName, readText } from './ui/files.js';
+import { closePopover, openListPopover } from './ui/popover.js';
 import { createStage } from './ui/stage.js';
 
 /** Головний редактор не відкриває довші посилання. */
@@ -32,6 +34,8 @@ const dom = {
     undo: byId('undo-btn'),
     redo: byId('redo-btn'),
     clear: byId('clear-btn'),
+    files: byId('files-btn'),
+    openInput: byId('open-input'),
     tabBlocks: byId('tab-blocks'),
     tabCode: byId('tab-code'),
     tabStage: byId('tab-stage'),
@@ -44,6 +48,8 @@ const compact = window.matchMedia('(max-width: 40rem), (max-width: 62rem) and (m
 
 let program = [];
 let nextId = 1;
+/** Програма, яка вже лежить у файлі (текст файлу). */
+let savedText = '';
 /** Вкладений список { parentId, listKey }, куди палітра додає блоки; null — кінець програми. */
 let target = null;
 let running = false;
@@ -188,6 +194,7 @@ function syncControls() {
     dom.undo.disabled = running || !canUndo();
     dom.redo.disabled = running || !canRedo();
     dom.clear.disabled = running || program.length === 0;
+    dom.files.disabled = running;
 }
 
 /** Підкреслює групу, яку зараз видно в стрічці палітри (телефон). */
@@ -466,9 +473,77 @@ dom.copy.addEventListener('click', async () => {
     }
 });
 
-// Блоки ніде не зберігаються, тому перед закриттям сторінки перепитуємо.
+const hasUnsavedChanges = () => program.length > 0 && serializeProgram(program) !== savedText;
+
+function saveToFile() {
+    if (program.length === 0) {
+        setStatus('Спочатку додай хоча б один блок.');
+        return;
+    }
+    const text = serializeProgram(program);
+    // Файл, який потім не відкриється, гірший за відмову.
+    const { error } = readProgram(text);
+    if (error) {
+        setStatus(`Не вдалося зберегти. ${error}`, true);
+        return;
+    }
+    downloadText(programFileName(), text);
+    savedText = text;
+    setStatus('Програму збережено у файл.');
+}
+
+async function openFromFile(file) {
+    if (file.size > MAX_FILE_BYTES) {
+        setStatus('Файл завеликий. Обери файл .json, збережений у цьому редакторі.', true);
+        return;
+    }
+    let text;
+    try {
+        text = await readText(file);
+    } catch {
+        setStatus(FILE_ERRORS.DAMAGED, true);
+        return;
+    }
+    if (running) return;
+    const opened = readProgram(text, nextId);
+    if (opened.error) {
+        setStatus(opened.error, true);
+        return;
+    }
+    if (hasUnsavedChanges() && !window.confirm('Замінити твою програму програмою з файлу? Незбережені зміни можна буде повернути кнопкою «Скасувати».')) return;
+    const hadProgram = program.length > 0;
+    commit(() => { program = opened.program; });
+    nextId = opened.nextId;
+    savedText = serializeProgram(program);
+    stage.reset();
+    showView('blocks');
+    dom.canvas.scrollTo(0, 0);
+    setStatus([
+        'Програму відкрито.',
+        opened.corrected && 'Деякі значення у файлі були непридатні, їх замінено.',
+        hadProgram && 'Попередню можна повернути кнопкою «Скасувати».',
+    ].filter(Boolean).join(' '));
+}
+
+dom.files.addEventListener('click', () => openListPopover({
+    anchor: dom.files,
+    label: 'Файли',
+    isMenu: true,
+    items: [
+        { label: 'Відкрити з файлу', onSelect: () => { dom.files.focus(); dom.openInput.click(); } },
+        { label: 'Зберегти у файл', onSelect: () => { dom.files.focus(); saveToFile(); } },
+    ],
+}));
+dom.openInput.addEventListener('change', () => {
+    const [file] = dom.openInput.files;
+    // Без цього той самий файл не можна було б відкрити вдруге.
+    dom.openInput.value = '';
+    if (file) openFromFile(file);
+});
+
+// Сама програма ніде не зберігається, тому перед закриттям сторінки перепитуємо.
 window.addEventListener('beforeunload', (event) => {
-    if (program.length > 0) event.preventDefault();
+    if (hasUnsavedChanges()) event.preventDefault();
 });
 
 clearHistory();
