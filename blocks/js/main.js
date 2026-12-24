@@ -2,14 +2,18 @@
  * «РАВЛИК Блоки»: стан програми, палітра, редагування й запуск.
  * Програма живе в пам'яті сторінки (без localStorage); зберегти її можна лише у файл.
  */
+import { MAX_RECURSION_DEPTH } from '../../js/modules/constants.js';
 import { buildShareLink, copyTextToClipboard } from '../../js/modules/share.js';
 import { BLOCK_CATEGORIES, BLOCK_TYPES, blockDefinitions } from './data/blocks.js';
 import { createBlock } from './core/blockTree.js';
 import { buildProgramCode } from './core/codegen.js';
+import {
+    checkFunction, chooseFunction, functionNamed, listFunctions, prepareNewBlock, updateFunction,
+} from './core/functions.js';
 import { clearHistory, canRedo, canUndo, pushSnapshot, redo, undo } from './core/history.js';
 import * as tree from './core/program.js';
 import { FILE_ERRORS, MAX_FILE_BYTES, readProgram, serializeProgram } from './core/programFile.js';
-import { nameNewBlock, renameVariable, variablesAbove } from './core/variables.js';
+import { renameVariable, variablesAbove } from './core/variables.js';
 import { buildBlock, buildHat, describeBlock, syncShapes } from './ui/blockView.js';
 import { createDragController } from './ui/dragdrop.js';
 import { downloadText, programFileName, readText } from './ui/files.js';
@@ -88,7 +92,7 @@ function insertNew(type, slot) {
     const block = createBlock(type, nextId);
     const added = commit(() => {
         if (!tree.insertAt(program, [block], slot)) return false;
-        nameNewBlock(program, block);
+        prepareNewBlock(program, block);
         return true;
     });
     if (!added) return null;
@@ -97,32 +101,59 @@ function insertNew(type, slot) {
 }
 
 function addBlock(type) {
-    const block = insertNew(type, target ?? {});
+    // Функція доступна в усій програмі, тож дотик не ховає її у вибраний цикл; перетягнути можна будь-куди.
+    const block = insertNew(type, type === 'function' ? {} : target ?? {});
     if (!block) return;
     revealInside(dom.canvas, blockElement(block.id));
-    setStatus(`Додано блок «${describeBlock(block)}».`);
+    const isOrphan = type === 'call' && !functionNamed(program, block.name);
+    setStatus(`Додано блок «${describeBlock(block)}».${isOrphan ? ' Самої функції ще немає: додай і блок «функція».' : ''}`);
 }
 
-function changeField(id, key, value, { refocus = false } = {}) {
+function changeField(id, key, value, { refocus = false, fieldId = key } = {}) {
     if (running) return;
     const { block } = tree.locate(program, id);
     if (JSON.stringify(block[key]) === JSON.stringify(value)) return;
     pushSnapshot(program);
-    if (blockDefinitions[block.type].fields[key].declares) renameVariable(program, block, value);
+    const field = blockDefinitions[block.type].fields[key];
+    if (field.declares) renameVariable(program, block, value);
+    else if (field.kind === 'function') chooseFunction(program, block, value);
     else block[key] = value;
     if (refocus) {
         // Поле-кнопку треба перебудувати, а нова назва змінює й інші блоки.
         render();
-        const el = blockElement(id);
-        const field = el.querySelector(`[data-field="${key}"]`);
-        // Фокус у полі введення знову відкрив би клавіатуру на телефоні.
-        (field.matches('button') ? field : el).focus();
+        focusField(id, fieldId);
     } else {
         // Число вже показане в полі: перемальовування забрало б фокус.
         blockElement(id)?.setAttribute('aria-label', describeBlock(block));
         updateOutput();
     }
 }
+
+function focusField(id, fieldId) {
+    const el = blockElement(id);
+    const field = el.querySelector(`[data-field="${fieldId}"]`);
+    // Фокус у полі введення знову відкрив би клавіатуру на телефоні.
+    (field.matches('button') ? field : el).focus();
+}
+
+/** Нові назва й параметри функції разом з усіма її викликами — один крок скасування. */
+function changeFunction(id, next) {
+    const { block } = tree.locate(program, id);
+    const isSame = next.name === block.name && next.params.length === block.params.length
+        && next.params.every((param, index) => param.from === index && param.name === block.params[index]);
+    if (!isSame) commit(() => updateFunction(program, block, next));
+    focusField(id, 'name');
+}
+
+const fieldContext = {
+    onChange: changeField,
+    onFunctionChange: changeFunction,
+    checkFunction: (id, draft) => checkFunction(program, tree.locate(program, id).block, draft),
+    variablesFor: (id) => variablesAbove(program, id),
+    functionNames: () => listFunctions(program).map((fn) => fn.name),
+    paramsOf: (name) => functionNamed(program, name)?.params ?? [],
+    canEdit: () => !running,
+};
 
 function fillList(listEl, blocks, emptyText) {
     listEl.dataset.owner = 'main';
@@ -135,11 +166,7 @@ function fillList(listEl, blocks, emptyText) {
     }
     for (const block of blocks) {
         const el = buildBlock(block, {
-            context: {
-                onChange: changeField,
-                variablesFor: (id) => variablesAbove(program, id),
-                canEdit: () => !running,
-            },
+            context: fieldContext,
             renderChildren: (mouth, parent, listKey) => {
                 const isTarget = target?.parentId === parent.id && target.listKey === listKey;
                 mouth.classList.toggle('is-target', isTarget);
@@ -280,11 +307,17 @@ async function run({ byStep = false } = {}) {
             setStatus(error.message);
         } else {
             const friendly = error.name === 'RavlykError';
+            const failed = tree.locate(program, blockIdByLine.get(error.line))?.block;
             const isEndless = ['COMMAND_QUEUE_OVERFLOW', 'EXECUTION_TIMEOUT'].includes(error.messageKey);
             const loop = isEndless ? tree.whileAround(program, blockIdByLine.get(error.line ?? lastLine)) : null;
             const line = loop ? lineByBlockId.get(loop.id) : error.line;
             let message = friendly ? error.message : 'Щось пішло не так. Спробуй ще раз.';
-            if (loop) {
+            if (error.messageKey === 'UNKNOWN_COMMAND' && failed?.type === 'call') {
+                message = `Функції «${failed.name}» у програмі немає. Вибери в цьому блоці іншу або створи функцію з такою назвою.`;
+            } else if (error.messageKey === 'TOO_MANY_NESTED_REPEATS') {
+                message = `Функції викликають одна одну без зупинки: глибше ніж ${MAX_RECURSION_DEPTH} викликів не можна. `
+                    + 'Якщо функція викликає саму себе, постав цей виклик в «якщо» і щоразу змінюй значення.';
+            } else if (loop) {
                 message = `Цикл «${describeBlock(loop)}» повторюється надто довго. `
                     + 'Перевір, чи змінюється всередині те, що стоїть в умові, або додай «стоп».';
                 // Ліміт спрацьовує в довільному місці, тож винним може бути й зовнішній цикл.

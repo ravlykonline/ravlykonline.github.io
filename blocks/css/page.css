@@ -427,7 +427,10 @@ body:not([data-view="code"]) #copy-btn,
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    width: min-content; /* «Змінні, функції» — у два рядки */
     min-height: 2.75rem;
+    line-height: 1.15;
+    text-align: left;
     padding: 0 4px;
     border: 0;
     border-bottom: 3px solid transparent;

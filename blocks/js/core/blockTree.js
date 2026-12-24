@@ -2,8 +2,9 @@
  * Чисті функції моделі блоків (без DOM).
  * Блок: { id, type, ...значення полів, ...вкладені списки (core/program.js) }.
  */
-import { RANDOM, VALUE_FIELD, blockDefinitions } from '../data/blocks.js';
+import { ARGUMENT_FIELD, RANDOM, VALUE_FIELD, blockDefinitions } from '../data/blocks.js';
 import { COMPARISONS, OPERATORS, isExpression } from './values.js';
+import { checkFunctionName, checkParamName } from './functions.js';
 import { checkVariableName } from './variables.js';
 
 function definitionOf(type) {
@@ -47,6 +48,18 @@ export function normalizeFieldValue(field, raw) {
     if (field.kind === 'name') {
         const { name, error } = checkVariableName(raw);
         return error ? field.default : name;
+    }
+    if (field.kind === 'signature' || field.kind === 'function') {
+        const { name, error } = checkFunctionName(raw);
+        return error ? field.default : name;
+    }
+    if (field.kind === 'params') {
+        const names = (Array.isArray(raw) ? raw : []).map(checkParamName).filter(({ error }) => !error);
+        return [...new Set(names.map(({ name }) => name))];
+    }
+    if (field.kind === 'args') {
+        return (Array.isArray(raw) ? raw : []).map((value) => (
+            isExpression(value) ? normalizeExpression(value) : normalizeFieldValue(ARGUMENT_FIELD, value)));
     }
     if (field.kind === 'condition') return normalizeCondition(field, raw);
     if (field.kind === 'number' && isExpression(raw)) {

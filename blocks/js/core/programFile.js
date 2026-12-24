@@ -14,9 +14,10 @@ import { RavlykParser } from '../../../js/modules/ravlykParser.js';
 import { blockDefinitions } from '../data/blocks.js';
 import { createBlock } from './blockTree.js';
 import { buildProgramCode } from './codegen.js';
+import { fitCalls } from './functions.js';
 
 const FILE_FORMAT = 'ravlyk-blocks';
-export const FILE_VERSION = 1;
+export const FILE_VERSION = 2; // 2 — функції
 
 /** Найдовша дозволена програма (MAX_CODE_LENGTH_CHARS) займає в кілька разів менше. */
 export const MAX_FILE_BYTES = 512 * 1024;
@@ -62,7 +63,7 @@ function checkValueDepth(value, depth = 1) {
 
 /** Чи збереглося у файлі те саме значення, яке прийняв редактор. */
 const isSame = (accepted, raw) => (isObject(accepted)
-    ? isObject(raw) && Object.keys(accepted).every((key) => isSame(accepted[key], raw[key]))
+    ? isObject(raw) && accepted.length === raw.length && Object.keys(accepted).every((key) => isSame(accepted[key], raw[key]))
     : accepted === raw);
 
 function readBlocks(list, state, depth = 0) {
@@ -120,6 +121,11 @@ export function readProgram(text, firstId = 1) {
         const program = readBlocks(parseFile(text), state);
         if (program.length === 0) throw new FileError(FILE_ERRORS.EMPTY);
         checkLanguageLimits(program);
+        // Лише після перевірки довжини: інакше ворожий файл міг би змусити додати мільйони значень.
+        if (fitCalls(program)) {
+            state.corrected = true;
+            checkLanguageLimits(program);
+        }
         return { program, ...state };
     } catch (error) {
         return { error: error instanceof FileError ? error.message : FILE_ERRORS.DAMAGED };
