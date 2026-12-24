@@ -76,7 +76,7 @@ function textSpan(text) {
     return span;
 }
 
-function fieldButton(text, label, popup, onOpen) {
+function fieldButton(text, label, popup, { canEdit }, onOpen) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'blk-field';
@@ -85,12 +85,13 @@ function fieldButton(text, label, popup, onOpen) {
     button.appendChild(textSpan(text));
     button.addEventListener('click', (event) => {
         event.stopPropagation();
-        onOpen(button);
+        if (canEdit()) onOpen(button);
     });
     return button;
 }
 
-function editValue(anchor, block, key, field, { onChange, variablesFor }, startKind) {
+function editValue(anchor, block, key, field, { onChange, variablesFor, canEdit }, startKind) {
+    if (!canEdit()) return;
     openValueEditor({
         anchor,
         field,
@@ -103,19 +104,20 @@ function editValue(anchor, block, key, field, { onChange, variablesFor }, startK
 
 /** Вираз не вміщується в рядок введення, тому це кнопка, що відкриває вікно. */
 function valueField(block, key, field, context) {
-    const button = fieldButton(valueToCode(block[key]), field.label, 'dialog',
+    const button = fieldButton(valueToCode(block[key]), field.label, 'dialog', context,
         (anchor) => editValue(anchor, block, key, field, context));
     button.classList.add('blk-field-value');
     return button;
 }
 
-function nameField(block, key, field, { onChange, variablesFor }) {
+function nameField(block, key, field, context) {
+    const { onChange, variablesFor } = context;
     const save = (name) => onChange(block.id, key, name, { refocus: true });
     if (field.declares) {
-        return fieldButton(block[key], field.label, 'dialog',
+        return fieldButton(block[key], field.label, 'dialog', context,
             (anchor) => openNameEditor({ anchor, field, value: block[key], onSave: save }));
     }
-    const button = fieldButton(block[key], field.label, 'listbox', (anchor) => {
+    const button = fieldButton(block[key], field.label, 'listbox', context, (anchor) => {
         const names = [...new Set([block[key], ...variablesFor(block.id)])];
         openListPopover({
             anchor,
@@ -137,6 +139,10 @@ function numberField(block, key, field, context) {
     input.spellcheck = false;
     input.className = 'blk-field blk-field-number';
     input.setAttribute('aria-label', field.label);
+    if (!field.literal) {
+        input.title = 'Alt+↓ — змінна, дія, випадково';
+        input.setAttribute('aria-keyshortcuts', 'Alt+ArrowDown');
+    }
 
     const show = () => {
         input.value = String(block[key]);
@@ -155,6 +161,11 @@ function numberField(block, key, field, context) {
     };
     show();
 
+    const openEditor = (startKind) => {
+        input.blur(); // спершу зберігає щойно введене число
+        editValue(input, block, key, field, context, startKind);
+    };
+
     input.addEventListener('focus', () => {
         input.select();
         const steps = [
@@ -169,10 +180,7 @@ function numberField(block, key, field, context) {
         const kind = (text, label, startKind) => ({
             text,
             label,
-            run: () => {
-                input.blur(); // спершу зберігає щойно введене число
-                editValue(input, block, key, field, context, startKind);
-            },
+            run: () => openEditor(startKind),
         });
         const kinds = field.literal ? [] : [
             kind('змінна', 'Вставити змінну', 'var'),
@@ -197,6 +205,9 @@ function numberField(block, key, field, context) {
             event.preventDefault();
             show();
             input.closest('.blk').focus();
+        } else if (event.altKey && event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (!field.literal) openEditor();
         } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
             event.preventDefault();
             set(current() + (event.key === 'ArrowUp' ? field.step : -field.step));
@@ -275,7 +286,7 @@ export function describeBlock(block) {
 
 /**
  * @param tag 'button' для палітри; інакше блок програми або «привид»
- * @param context { onChange, variablesFor } для полів програми; null — статичні поля
+ * @param context { onChange, variablesFor, canEdit } для полів програми; null — статичні поля
  */
 export function buildBlock(block, { context = null, renderChildren = null, tag = 'div' } = {}) {
     const definition = blockDefinitions[block.type];

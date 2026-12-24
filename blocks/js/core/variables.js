@@ -29,13 +29,15 @@ function* eachBlock(list) {
 const nameKeyOf = (block) => Object.entries(blockDefinitions[block.type].fields)
     .find(([, field]) => field.kind === 'name')?.[0];
 
-/** Імена, які отримують значення вище від блока id (або в усій програмі). */
+/** Імена, які отримують значення вище від блока id (або в усій програмі); найближче — останнє. */
 export function variablesAbove(program, id = null) {
     const names = new Set();
     for (const block of eachBlock(program)) {
         if (block.id === id) break;
         const key = nameKeyOf(block);
-        if (key) names.add(block[key]);
+        if (!key) continue;
+        names.delete(block[key]);
+        names.add(block[key]);
     }
     return [...names];
 }

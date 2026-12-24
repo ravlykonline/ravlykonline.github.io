@@ -43,9 +43,10 @@ function placeAt(dialog, left, top) {
 /**
  * @param save() викликають «Готово», Enter у полі та дотик повз вікно. Повертає
  *   дію, яку треба виконати після закриття, або null, щоб лишити вікно відкритим
+ * @param anchor поле, до блока якого повертається фокус
  * @returns {{ dialog: HTMLDialogElement, content: HTMLElement }}
  */
-function openDialog(label, save) {
+function openDialog(anchor, label, save) {
     const dialog = make('dialog', 'value-dialog');
     dialog.setAttribute('aria-label', label);
     const content = make('div', 'value-content');
@@ -66,16 +67,23 @@ function openDialog(label, save) {
         event.preventDefault();
         finish();
     });
+    // Відступи й смуга прокручування — теж вікно, тому дивимося на координати.
+    const isOutside = (event) => {
+        const rect = dialog.getBoundingClientRect();
+        return event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right
+            || event.clientY < rect.top || event.clientY > rect.bottom);
+    };
     let pressedOutside = false;
-    dialog.addEventListener('pointerdown', (event) => { pressedOutside = event.target === dialog; });
+    dialog.addEventListener('pointerdown', (event) => { pressedOutside = isOutside(event); });
     dialog.addEventListener('click', (event) => {
-        if (pressedOutside && event.target === dialog) finish();
+        if (pressedOutside && isOutside(event)) finish();
     });
     const keepOnScreen = () => placeAt(dialog, dialog.offsetLeft, dialog.offsetTop);
     window.visualViewport.addEventListener('resize', keepOnScreen);
     dialog.addEventListener('close', () => {
         window.visualViewport.removeEventListener('resize', keepOnScreen);
         dialog.remove();
+        if (document.activeElement === document.body) anchor.closest('.blk')?.focus();
     });
     document.body.appendChild(dialog);
     return { dialog, content };
@@ -103,7 +111,7 @@ export function openValueEditor({ anchor, field, value, variables, startKind = n
     kinds.setAttribute('role', 'group');
     kinds.setAttribute('aria-label', 'Що тут буде');
     const body = make('div', 'value-body');
-    const { dialog, content } = openDialog(field.label, () => () => onSave(draft));
+    const { dialog, content } = openDialog(anchor, field.label, () => () => onSave(draft));
     content.append(line, kinds, body);
 
     const node = () => valueAt(draft, path);
@@ -129,7 +137,7 @@ export function openValueEditor({ anchor, field, value, variables, startKind = n
                 view = kindOf(node());
                 render();
                 focusSelected();
-            }, { pressed: part.path.join('.') === selected });
+            }, { label: OPERATORS[part.text] ?? '', pressed: part.path.join('.') === selected });
             const inside = path.every((key, index) => part.path[index] === key);
             button.classList.toggle('is-inside', inside);
             return button;
@@ -300,7 +308,7 @@ export function openNameEditor({ anchor, field, value, onSave }) {
     message.setAttribute('role', 'alert');
     input.setAttribute('aria-describedby', message.id);
 
-    const { dialog, content } = openDialog(field.label, () => {
+    const { dialog, content } = openDialog(anchor, field.label, () => {
         const { name, error } = checkVariableName(input.value);
         message.textContent = error;
         input.setAttribute('aria-invalid', String(Boolean(error)));

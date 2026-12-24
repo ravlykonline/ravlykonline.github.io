@@ -147,12 +147,18 @@ test('the value window can be cancelled and is undone in one step', async ({ pag
     await page.locator('.blk-pop-kind', { hasText: 'змінна' }).click();
     await expect(page.getByRole('dialog')).toContainText('Вище ще немає змінних');
     await inDialog(page, 'Дія').click();
+    // Дотик до краю самого вікна його не закриває.
+    const box = await page.getByRole('dialog').boundingBox();
+    await page.mouse.click(box.x + 4, box.y + 4);
+    await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(programBlocks(page).first()).toBeFocused();
     expect(await code(page)).toBe('праворуч 90');
 
-    await field(page, 'angle').click();
-    await page.locator('.blk-pop-kind', { hasText: 'дія' }).click();
+    await field(page, 'angle').focus();
+    await page.keyboard.press('Alt+ArrowDown');
+    await inDialog(page, 'Дія').press('Enter');
     await inDialog(page, '/ поділити').click();
     await page.mouse.click(5, 5); // повз вікно — зберегти
     expect(await code(page)).toBe('праворуч 90 / 10');

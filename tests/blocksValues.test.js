@@ -137,6 +137,10 @@ runTest('blocks variables: new blocks get a free or the nearest name', () => {
     assert.deepEqual(variablesAbove(program, 3), ['крок']);
     assert.deepEqual(variablesAbove(program, 1), []);
     assert.deepEqual(variablesAbove(program), ['крок', 'крок2']);
+
+    // «Найближча» — та, якій значення дали останньою, а не ту, що створили останньою.
+    program.push(createBlock('assign', 5, { name: 'крок' }));
+    assert.equal(add(program, program, 'assign', 6).name, 'крок');
 });
 
 runTest('blocks variables: renaming follows a variable only when it is unambiguous', () => {

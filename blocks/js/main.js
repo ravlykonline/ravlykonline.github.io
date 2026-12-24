@@ -125,7 +125,11 @@ function fillList(listEl, blocks, emptyText) {
     }
     for (const block of blocks) {
         const el = buildBlock(block, {
-            context: { onChange: changeField, variablesFor: (id) => variablesAbove(program, id) },
+            context: {
+                onChange: changeField,
+                variablesFor: (id) => variablesAbove(program, id),
+                canEdit: () => !running,
+            },
             renderChildren: (mouth, loop) => fillList(mouth, loop.blocks,
                 loop.id === targetId ? 'Нові блоки додаються сюди' : 'Перетягни блок сюди'),
         });
