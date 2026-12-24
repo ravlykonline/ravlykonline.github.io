@@ -2,11 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://ravlyk.org/</loc>
-    <lastmod>2026-08-02</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://ravlyk.org/manual</loc>
-    <lastmod>2026-08-02</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://ravlyk.org/lessons</loc>
@@ -14,7 +14,7 @@
   </url>
   <url>
     <loc>https://ravlyk.org/resources</loc>
-    <lastmod>2026-08-02</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://ravlyk.org/quiz</loc>
@@ -38,6 +38,10 @@
   </url>
   <url>
     <loc>https://ravlyk.org/artist/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://ravlyk.org/blocks/</loc>
     <lastmod>2026-12-24</lastmod>
   </url>
 </urlset>

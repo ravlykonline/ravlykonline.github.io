@@ -47,6 +47,10 @@ const dom = {
     open: byId('open-link'),
 };
 
+/** На телефоні в шапці немає місця, тож ті самі посилання стоять під програмою. */
+const programNav = byId('site-nav').cloneNode(true);
+programNav.removeAttribute('id');
+
 /** Телефон: полотно — окрема вкладка (той самий запит, що й у css/page.css). */
 const compact = window.matchMedia('(max-width: 40rem), (max-width: 62rem) and (max-height: 30rem)');
 
@@ -191,7 +195,7 @@ function render() {
     list.setAttribute('role', 'group');
     list.setAttribute('aria-label', 'Програма');
     fillList(list, program, 'Натисни блок у палітрі або перетягни його сюди');
-    dom.canvas.replaceChildren(buildHat(), list);
+    dom.canvas.replaceChildren(buildHat(), list, programNav);
     syncShapes(dom.canvas);
     dom.canvas.scrollTo(scrollLeft, scrollTop);
     updateOutput();
@@ -245,8 +249,11 @@ function revealInside(container, el) {
     else if (inner.bottom > outer.bottom) container.scrollTop += inner.bottom - outer.bottom;
 }
 
+/** Позначає блок і його рядок коду. Повідомлення має власний клас is-error, його не чіпаємо. */
 function mark(className, id, line) {
-    document.querySelectorAll(`.${className}`).forEach((node) => node.classList.remove(className));
+    for (const root of [dom.canvas, dom.code]) {
+        root.querySelectorAll(`.${className}`).forEach((node) => node.classList.remove(className));
+    }
     if (id === undefined) return;
     const el = blockElement(id);
     el?.classList.add(className);
@@ -432,7 +439,7 @@ function setTarget(id, index = 0) {
 }
 
 dom.canvas.addEventListener('click', (event) => {
-    if (running || dragController.shouldSuppressClick() || event.target.closest('input, button')) return;
+    if (running || dragController.shouldSuppressClick() || event.target.closest('input, button, a')) return;
     const el = event.target.closest('.blk-loop');
     // Список вибирає остання шапка блока («якщо» чи «інакше»), вище від якої не торкнулися.
     const index = el ? [...el.children].filter((child) => child.classList.contains('blk-head'))

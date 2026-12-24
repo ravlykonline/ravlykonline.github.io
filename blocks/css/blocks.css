@@ -295,6 +295,7 @@ button.blk-field {
 }
 
 .pal-heading-dot {
+  flex: none;
   width: 10px;
   height: 10px;
   border: 1px solid var(--blk-stroke);

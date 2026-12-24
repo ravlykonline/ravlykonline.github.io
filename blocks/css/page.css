@@ -98,6 +98,28 @@ body {
   font-weight: 700;
 }
 
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.header .site-nav {
+  margin-left: auto;
+}
+
+.ws-canvas .site-nav {
+  display: none;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
@@ -304,6 +326,15 @@ body:not([data-view="code"]) #copy-btn,
 @media (max-width: 40rem), (max-width: 62rem) and (max-height: 30rem) {
   .header {
     height: 2.75rem;
+  }
+
+  .header .site-nav {
+    display: none;
+  }
+
+  .ws-canvas .site-nav {
+    display: flex;
+    margin-top: 1rem;
   }
 
   .layout {
