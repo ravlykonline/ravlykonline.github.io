@@ -1,6 +1,6 @@
 /**
  * Робоча область: вільне полотно з крапковою сіткою. Головний стос під
- * «коли ▶ натиснуто» виконується; вільні стоси — ні. DOM лише тут і в сусідніх
+ * «коли натиснуто “Старт”» виконується; вільні стоси — ні. DOM лише тут і в сусідніх
  * модулях ui/; логіка списків — у core/workspace.js.
  */
 import { blockDefinitions } from '../data/blocks.js';
@@ -8,7 +8,7 @@ import { buildBlockElement, buildHatElement, syncShapes } from './blockView.js';
 import { closePopover } from './popover.js';
 import { revealInside } from './scrollView.js';
 
-export const LOOSE_HINT = 'Не приєднано до «коли ▶ натиснуто» — не виконується';
+export const LOOSE_HINT = 'Не приєднано до «коли натиснуто “Старт”» — не виконується';
 const MAIN_HINT = 'Натисни блок зліва, щоб додати його сюди, або перетягни його';
 const MOUTH_HINT = 'Перетягни блок сюди';
 const MOUTH_TARGET_HINT = 'Нові блоки додаються сюди';

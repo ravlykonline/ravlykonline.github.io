@@ -12,6 +12,7 @@ export function renderLessonHeader(dom, lesson) {
   // Новий рівень — підказка знову згорнута; той самий — лишаємо як була.
   const sameLesson = dom.hintLessonId === lesson.id;
   dom.hintLessonId = lesson.id;
+  dom.blocksLink.hidden = lesson.success.mode !== 'free';
   renderHint(dom, lesson, sameLesson && dom.hintButton?.getAttribute('aria-expanded') === 'true');
 }
 
@@ -86,7 +87,7 @@ export function renderHistoryControls(dom, canUndo, canRedo) {
 export function renderControls(dom, state) {
   const paused = state.running && !state.autoRun;
   dom.runButton.disabled = state.autoRun;
-  dom.runButton.textContent = paused ? '▶ Далі' : '▶ Старт';
+  dom.runLabel.textContent = paused ? 'Далі' : 'Старт';
   dom.stepButton.disabled = state.autoRun;
   dom.stopButton.disabled = !state.running;
   dom.resetButton.disabled = state.running;
@@ -119,6 +120,7 @@ export function showSuccess(dom, lesson, isLastLesson, result = {}) {
   dom.successTitle.textContent = lesson.successTitle ?? 'Чудова робота!';
   dom.successMessage.textContent = lesson.successMessage;
   dom.nextButton.textContent = isLastLesson ? 'Почати знову' : (lesson.successButton ?? 'Наступний рівень →');
+  dom.successBlocksLink.hidden = !isLastLesson;
   dom.overlay.classList.add('show');
   dom.overlay.setAttribute('aria-hidden', 'false');
   dom.nextButton.focus();

@@ -369,7 +369,7 @@ function dropBlocks({ source, mode, slot, height, x, y }) {
     message = 'Блок вставлено';
   } else {
     ok = Boolean(placeLoose(doc, tail, x, y));
-    message = 'Блок покладено окремо: він не виконується, доки не приєднаний до «коли ▶ натиснуто»';
+    message = 'Блок покладено окремо: він не виконується, доки не приєднаний до «коли натиснуто “Старт”»';
   }
 
   if (!ok) {
@@ -580,7 +580,7 @@ function endSession() {
 function beginSession() {
   if (appState.workspace.length === 0) {
     showFeedback(dom, appState.loose.length > 0
-      ? 'Приєднай блоки до «коли ▶ натиснуто» — окремі блоки не виконуються.'
+      ? 'Приєднай блоки до «коли натиснуто “Старт”» — окремі блоки не виконуються.'
       : 'Додай хоча б одну команду.');
     return null;
   }
@@ -883,6 +883,7 @@ function init() {
   dragController = createDragController({
     canvas: dom.workspaceCanvas,
     palette: dom.paletteSection,
+    paletteList: dom.paletteList,
     editor: dom.editorPanels,
     isLocked: () => appState.running,
     lift: liftForDrag,

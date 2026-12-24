@@ -340,8 +340,6 @@
   .blk-palette {
     flex: none;
     margin: 0;
-    /* горизонтальний рух гортає стрічку, вертикальний — тягне блок у програму */
-    touch-action: pan-x;
   }
 
   #workspace {

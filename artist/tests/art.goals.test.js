@@ -128,8 +128,8 @@ runTest('compareShapes: mirror detection needs start, old signature still works'
   assert.notEqual(compareShapes(mirrored, target, { start: { x: 0, y: 0, heading: 90 } }).reason, 'mirrored');
 });
 
-runTest('feedback: empty message names the real «▶ Старт» button', () => {
-  assert.match(compareShapes([], [seg(0, 0, 0, -50)]).message, /▶ Старт/);
+runTest('feedback: empty message names the real «Старт» button', () => {
+  assert.match(compareShapes([], [seg(0, 0, 0, -50)]).message, /Старт/);
 });
 
 runTest('correct shape without required block is a partial success', () => {
