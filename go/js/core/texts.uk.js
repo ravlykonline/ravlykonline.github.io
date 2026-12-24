@@ -134,8 +134,8 @@ export const textsUk = {
   mapState(isCurrent, isDone) {
     return isCurrent ? this.ui.mapStateCurrent : (isDone ? this.ui.mapStateDone : this.ui.mapStateTodo);
   },
-  mapLevelAria(level, stateText) {
-    return this.ui.levelWord + ' ' + level.id + ': ' + level.name + '. ' + stateText;
+  mapLevelAria(number, name, stateText) {
+    return this.ui.levelWord + ' ' + number + ': ' + name + '. ' + stateText;
   },
   winTitle(isFinalWin) {
     return isFinalWin ? this.ui.winTitleFinal : this.ui.winTitle;

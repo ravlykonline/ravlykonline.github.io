@@ -42,8 +42,8 @@ test('renderLevelMap renders all levels as unlocked buttons with current and don
   const selected = [];
   const documentRef = { createElement };
   const text = {
-    mapLevelAria(level, state) {
-      return `Рівень ${level.id}: ${level.name}. ${state}`;
+    mapLevelAria(number, name, state) {
+      return `Рівень ${number}: ${name}. ${state}`;
     },
     mapState(isCurrent, isDone) {
       return isCurrent ? 'Ми тут' : (isDone ? 'Пройдено' : 'Ще попереду');
