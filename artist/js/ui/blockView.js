@@ -285,7 +285,7 @@ export function buildBlockElement(block, handlers, renderChildren) {
   return el;
 }
 
-/** Стартовий блок «коли ▶ натиснуто»: зелений і з ▶, як кнопка «Старт». Не видаляється й не перетягується. */
+/** Стартовий блок «коли натиснуто “Старт”»: зелений, як кнопка «Старт». Не видаляється й не перетягується. */
 export function buildHatElement() {
   const el = document.createElement('div');
   el.className = 'blk blk-hat cat-start';
@@ -296,9 +296,7 @@ export function buildHatElement() {
 
   const head = document.createElement('div');
   head.className = 'blk-head';
-  const play = textSpan('▶');
-  play.setAttribute('aria-hidden', 'true');
-  head.append(textSpan('коли'), play, textSpan('натиснуто'));
+  head.append(textSpan('коли натиснуто «Старт»'));
   el.appendChild(head);
   attachShape(el, 'hat', head);
   return el;

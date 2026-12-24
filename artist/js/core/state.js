@@ -5,7 +5,7 @@ import { countBlocksIn, withIds } from './blockTree.js';
 export const appState = {
   currentLessonIndex: 0,
   currentLesson: lessons[0],
-  workspace: [], // головний стос під «коли ▶ натиснуто» — єдине, що виконується
+  workspace: [], // головний стос під «коли натиснуто “Старт”» — єдине, що виконується
   loose: [], // вільні стоси: [{ id, x, y, blocks }] — не виконуються
   errorBlockId: null,
   running: false, // є активний сеанс виконання (редагування заблоковане), навіть на паузі

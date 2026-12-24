@@ -33,6 +33,7 @@ function safePathFromUrl(urlPath) {
   if (requested === '/go/' || requested === '\\go\\') requested = '/go/index.html';
   if (requested === '/game/' || requested === '\\game\\') requested = '/game/index.html';
   if (requested === '/blocks/' || requested === '\\blocks\\') requested = '/blocks/index.html';
+  if (requested === '/artist/' || requested === '\\artist\\') requested = '/artist/index.html';
   const abs = path.resolve(rootDir, `.${requested}`);
   if (!abs.startsWith(rootDir)) return null;
   return abs;

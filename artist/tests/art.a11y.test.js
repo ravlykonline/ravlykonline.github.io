@@ -216,7 +216,7 @@ runTest('index.html has a live field status and traps focus in every modal', () 
   assert.match(main, /element\.inert = open/);
 });
 
-runTest('touch-action: none is limited to blocks; the palette strip keeps horizontal panning', () => {
+runTest('touch-action: none is limited to blocks; the palette strip is scrolled by the drag controller', () => {
   const blocks = readFileSync(new URL('../css/blocks.css', import.meta.url), 'utf8');
   const responsive = readFileSync(new URL('../css/responsive.css', import.meta.url), 'utf8');
   for (const css of [blocks, responsive]) {
@@ -224,7 +224,10 @@ runTest('touch-action: none is limited to blocks; the palette strip keeps horizo
       assert.match(match[1], /\.blk\b/, `touch-action: none outside blocks: ${match[1].trim()}`);
     }
   }
-  assert.match(responsive, /\.blk-palette\s*\{[^}]*touch-action:\s*pan-x/);
+  // Із pan-x браузер забирав навскісний рух на гортання й зривав перетягування.
+  assert.doesNotMatch(responsive, /\.blk-palette\s*\{[^}]*touch-action/);
+  const dragdrop = readFileSync(new URL('../js/ui/dragdrop.js', import.meta.url), 'utf8');
+  assert.match(dragdrop, /scrollPalette\(event, dx, dy\)/);
 });
 
 runTest('editor chrome cannot be selected during a missed drag, but number inputs stay editable', () => {
