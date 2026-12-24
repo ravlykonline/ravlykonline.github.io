@@ -1,4 +1,4 @@
-const CACHE_VERSION = '2026-12-24-3';
+const CACHE_VERSION = '2026-12-24-5';
 // Precache (install-time assets) and runtime cache are kept separate so that
 // trimRuntimeCache() can evict dynamic entries without touching precache URLs.
 const APP_CACHE = `ravlyk-app-${CACHE_VERSION}`;
@@ -110,25 +110,25 @@ const CRITICAL_PRECACHE_URLS = [
     '/resources.html',
     '/teacher_guidelines.html',
     '/zen.html',
-    '/css/about-project.css?v=2026-12-24-3',
-    '/css/accessibility.css?v=2026-12-24-3',
-    '/css/global.css?v=2026-12-24-3',
-    '/css/lessons.css?v=2026-12-24-3',
-    '/css/main-editor.css?v=2026-12-24-3',
-    '/css/manual.css?v=2026-12-24-3',
-    '/css/parents.css?v=2026-12-24-3',
-    '/css/quiz.css?v=2026-12-24-3',
-    '/css/resources.css?v=2026-12-24-3',
-    '/css/teacher-guidelines.css?v=2026-12-24-3',
-    '/css/zen.css?v=2026-12-24-3',
-    '/js/accessibility.js?v=2026-12-24-3',
-    '/js/lessonsPage.js?v=2026-12-24-3',
-    '/js/main.js?v=2026-12-24-3',
-    '/js/manualPage.js?v=2026-12-24-3',
-    '/js/printPage.js?v=2026-12-24-3',
-    '/js/quizPage.js?v=2026-12-24-3',
-    '/js/registerServiceWorker.js?v=2026-12-24-3',
-    '/js/zenPage.js?v=2026-12-24-3',
+    '/css/about-project.css?v=2026-12-24-5',
+    '/css/accessibility.css?v=2026-12-24-5',
+    '/css/global.css?v=2026-12-24-5',
+    '/css/lessons.css?v=2026-12-24-5',
+    '/css/main-editor.css?v=2026-12-24-5',
+    '/css/manual.css?v=2026-12-24-5',
+    '/css/parents.css?v=2026-12-24-5',
+    '/css/quiz.css?v=2026-12-24-5',
+    '/css/resources.css?v=2026-12-24-5',
+    '/css/teacher-guidelines.css?v=2026-12-24-5',
+    '/css/zen.css?v=2026-12-24-5',
+    '/js/accessibility.js?v=2026-12-24-5',
+    '/js/lessonsPage.js?v=2026-12-24-5',
+    '/js/main.js?v=2026-12-24-5',
+    '/js/manualPage.js?v=2026-12-24-5',
+    '/js/printPage.js?v=2026-12-24-5',
+    '/js/quizPage.js?v=2026-12-24-5',
+    '/js/registerServiceWorker.js?v=2026-12-24-5',
+    '/js/zenPage.js?v=2026-12-24-5',
 ];
 
 const OPTIONAL_PRECACHE_URLS = [
@@ -180,7 +180,7 @@ const OPTIONAL_PRECACHE_URLS = [
     '/favicon-32x32.png',
     '/favicon.ico',
     '/ravlyk.jpg',
-    '/site.webmanifest?v=2026-12-24-3',
+    '/site.webmanifest?v=2026-12-24-5',
 ];
 // END GENERATED PRECACHE MANIFEST
 
@@ -282,20 +282,34 @@ async function matchExactCurrentCache(request, currentCaches = null) {
     return await runtimeCache.match(request) || appCache.match(request);
 }
 
+// A redirected response cannot answer a navigation; copy it without the flag.
+function withoutRedirect(response) {
+    if (!response?.redirected) return response;
+    return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+    });
+}
+
 async function matchNavigationFallback(request) {
     const currentCaches = await openCurrentCaches();
     const exactResponse = await matchExactCurrentCache(request, currentCaches);
-    if (exactResponse) return exactResponse;
+    if (exactResponse) return withoutRedirect(exactResponse);
 
     // Pathname fallback is navigation-only, so a versioned JS/CSS request can
     // never be satisfied by an older bare URL.
     const pathname = new URL(request.url).pathname;
     const pathnameResponse = await matchExactCurrentCache(pathname, currentCaches);
-    if (pathnameResponse) return pathnameResponse;
+    if (pathnameResponse) return withoutRedirect(pathnameResponse);
 
     if (!isRootPage(pathname)) return offlinePageResponse();
 
-    return await matchExactCurrentCache(OFFLINE_FALLBACK_URL, currentCaches) || Response.error();
+    // The host serves clean URLs (/manual) while the precache holds /manual.html.
+    const htmlResponse = pathname === '/' ? null : await matchExactCurrentCache(`${pathname}.html`, currentCaches);
+    if (htmlResponse) return withoutRedirect(htmlResponse);
+
+    return withoutRedirect(await matchExactCurrentCache(OFFLINE_FALLBACK_URL, currentCaches)) || Response.error();
 }
 
 // Root pages are single-segment paths; anything nested would also break the

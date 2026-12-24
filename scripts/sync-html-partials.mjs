@@ -129,7 +129,7 @@ const partials = [
     },
     {
         name: 'site-nav-links:index-footer',
-        render: () => renderSiteNavLinks(['resources', 'about'], {
+        render: () => renderSiteNavLinks(['about'], {
             wrapperClass: 'footer-site-nav site-links-uniform',
             ariaLabel: 'Нижня навігація сайтом',
         }),

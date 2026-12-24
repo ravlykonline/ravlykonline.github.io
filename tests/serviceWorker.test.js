@@ -273,6 +273,28 @@ await runAsyncTest('sw: sub-app navigations never fall back to the root shell', 
     }
 });
 
+// Cloudflare Pages answers /manual.html with a redirect to /manual, so the
+// precached copy is a redirected response. Browsers refuse to serve one to a
+// navigation, which left every page but "/" unavailable offline.
+await runAsyncTest('sw: offline clean URLs resolve to precached pages without the redirect flag', async () => {
+    const redirected = (body) => {
+        const response = new Response(body, { headers: { 'Content-Type': 'text/html' } });
+        Object.defineProperty(response, 'redirected', { value: true });
+        return response;
+    };
+    for (const [path, body] of [['/manual', 'manual'], ['/manual?x=1', 'manual'], ['/manual.html', 'manual'], ['/unknown', 'shell']]) {
+        // A real cache hands out a fresh copy per match, so build one per lookup.
+        const harness = createServiceWorkerHarness({
+            entries: { [APP_CACHE]: { '/manual.html': redirected('manual'), '/index.html': redirected('shell') } },
+            fetchImpl: async () => { throw new Error('offline'); },
+        });
+        const navigate = harness.getFunction('handleNavigation');
+        const response = await navigate({ url: `https://ravlyk.org${path}` });
+        assert.equal(response.redirected, false, path);
+        assert.equal(await response.text(), body, path);
+    }
+});
+
 runTest('sw: game precache bypasses the HTTP cache', () => {
     const gameSource = fs.readFileSync('game/sw.js', 'utf8');
     assert.match(gameSource, /new Request\(url, \{ cache: 'reload' \}\)/);

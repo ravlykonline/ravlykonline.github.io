@@ -103,15 +103,13 @@ export function setupWorkspaceTabs(workspaceTabs, workspacePanels, scheduleResiz
     // "Крок" and "Виконати все" must stay reachable while a phone shows the canvas.
     const stepActions = globalThis.document?.querySelector('.editor-actions');
     const stepHome = stepActions?.parentElement;
-    // On the canvas tab they get their own row above the panels, so the canvas keeps its size.
-    const mainArea = globalThis.document?.querySelector('.main-area');
+    // On the canvas tab they join the canvas header, so nothing shifts and the canvas keeps its size.
+    const canvasHeader = globalThis.document?.querySelector('.canvas-header');
     const placeStepActions = (onCanvas) => {
-        if (!stepActions || !mainArea || !stepHome) return;
+        if (!stepActions || !canvasHeader || !stepHome) return;
         if (onCanvas) {
-            stepActions.style.justifyContent = 'flex-end';
-            if (stepActions.nextElementSibling !== mainArea) mainArea.before(stepActions);
+            if (stepActions.parentElement !== canvasHeader) canvasHeader.prepend(stepActions);
         } else if (stepActions.parentElement !== stepHome) {
-            stepActions.style.justifyContent = '';
             stepHome.appendChild(stepActions);
         }
     };
