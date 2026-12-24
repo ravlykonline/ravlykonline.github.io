@@ -97,7 +97,8 @@ try {
         );
 
         const oldIndex = fs.readFileSync(path.join(outputRoot, 'old', 'index.html'), 'utf8');
-        assert.match(oldIndex, /cdnjs\.cloudflare\.com/);
+        assert.match(oldIndex, /http-equiv="Content-Security-Policy"/);
+        assert.doesNotMatch(oldIndex, /cdnjs\.cloudflare\.com/);
     });
 
     runTest('pages artifact excludes development, tests, logs, and duplicate archives', () => {
