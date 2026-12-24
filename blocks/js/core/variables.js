@@ -98,9 +98,9 @@ export const mentionsVariable = (block, name) => assignedName(block) === name
         : hasValue(field) && mentionsName(block[key], name)));
 
 /** base, base2, base3… — перша назва, якої ще немає серед змінних, функцій і параметрів. */
-export function freeName(program, block, base) {
+export function freeName(program, block, base, reserved = []) {
     const taken = new Set([...eachBlock(program)].filter((other) => other !== block)
-        .flatMap((other) => (isFunction(other) ? [other.name, ...other.params] : [assignedName(other)])));
+        .flatMap((other) => (isFunction(other) ? [other.name, ...other.params] : [assignedName(other)])).concat(reserved));
     let name = base;
     for (let number = 2; taken.has(name); number += 1) name = `${base}${number}`;
     return name;

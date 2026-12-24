@@ -78,7 +78,9 @@ export function checkFunction(program, fn, draft) {
         if (checked.error) return fail(checked.error, index);
         if (params.some((other) => other.name === checked.name)) return fail(ERROR_MESSAGES.FUNCTION_PARAM_DUPLICATE(checked.name), index);
         // Перейменований параметр не має злитися з іншою змінною, якою користується тіло.
-        const isOld = fn.params.includes(checked.name);
+        // Назва вилученого параметра теж зайнята, поки він є в тілі; решта старих перейменовуються разом.
+        const old = fn.params.indexOf(checked.name);
+        const isOld = old !== -1 && (param.from === null || draft.params.some(({ from }) => from === old));
         const isMixed = !isOld && body.some((block) => (createsVariable(block) && block.name === checked.name)
             || (param.from !== null && mentionsVariable(block, checked.name)));
         if (isMixed) return fail(`У функції вже є змінна «${checked.name}». Обери іншу назву для параметра.`, index);
@@ -146,7 +148,9 @@ export function chooseFunction(program, call, name) {
  */
 export function prepareNewBlock(program, block) {
     if (block.type === 'function') {
-        block.name = freeName(program, block, DEFAULT_FUNCTION);
+        // Нова функція ще не має параметрів, тож виклики вилученої функції втратили б свої значення.
+        const orphans = [...eachBlock(program)].filter((other) => isCall(other) && other.args.length).map((other) => other.name);
+        block.name = freeName(program, block, DEFAULT_FUNCTION, orphans);
         fitCalls(program);
     } else if (isCall(block)) {
         const functions = listFunctions(program);

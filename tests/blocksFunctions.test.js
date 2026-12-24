@@ -220,7 +220,10 @@ runTest('blocks functions: values stay with their parameter when the list change
     assert.deepEqual(user.args, [50, 3]);
     edit(program, block, 'ф', []);
     assert.deepEqual(user.args, []);
-    parse(codeOf(program));
+    // Перейменований параметр не зливається з вилученим, яким тіло ще користується.
+    const pair = fn('пара', ['а', 'б'], forward(variable('а')), forward(variable('б')));
+    assert.equal(edit([pair], pair, 'пара', [['а', 1]]).at, 0);
+    assert.deepEqual(pair.params, ['а', 'б']);
 });
 
 runTest('blocks functions: a wrong name is explained by the rules of the language', () => {
@@ -271,6 +274,11 @@ runTest('blocks functions: a new block is ready to use', () => {
     // Нова команда зі змінною в тілі бере параметр.
     const loop = add('while', { parentId: first.id });
     assert.deepEqual(loop.condition.left, variable('розмір'));
+    // Виклик вилученої функції не втрачає значень через нову функцію.
+    const kept = call('фігура3', 7);
+    program.push(kept);
+    assert.equal(add('function').name, 'фігура4');
+    assert.deepEqual(kept.args, [7]);
     chooseFunction(program, orphan, 'фігура2');
     assert.deepEqual(orphan.args, []);
 });
