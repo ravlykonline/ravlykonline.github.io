@@ -237,6 +237,12 @@ test('mistakes with loops and conditions are explained at their block', async ({
     await expect(failed).toHaveAttribute('aria-label', 'поки крок < 100');
     await expect(page.locator('#run-btn')).toBeEnabled();
 
+    // У вкладеному циклі винним може бути й зовнішній.
+    await palette(page, 'while').click();
+    await page.locator('#run-btn').click();
+    await expect(status).toContainText('Перевір і цикл «поки» навколо нього.');
+    await page.locator('#undo-btn').click();
+
     // А цикл, що нічого не малює, але чекає, зупиняє «Стоп».
     await palette(page, 'wait').click();
     await page.locator('#run-btn').click();
@@ -441,6 +447,7 @@ test('@desktop-chromium-only dragging inserts, nests and deletes blocks', async 
 test('@desktop-chromium-only dragging works in the «інакше» branch', async ({ page }) => {
     await palette(page, 'if_else').click();
     const [thenList, elseList] = ['blocks', 'elseBlocks'].map((key) => page.locator(`#workspace [data-list-key="${key}"]`));
+    await expect(elseList).toHaveAttribute('aria-label', 'інакше');
     await dragTo(page, palette(page, 'forward'), elseList);
     await dragTo(page, palette(page, 'right'), thenList);
     expect(await code(page)).toBe('якщо край (\n  праворуч 90\n) інакше (\n  вперед 50\n)');

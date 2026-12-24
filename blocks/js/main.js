@@ -280,6 +280,10 @@ async function run({ byStep = false } = {}) {
             if (loop) {
                 message = `Цикл «${describeBlock(loop)}» повторюється надто довго. `
                     + 'Перевір, чи змінюється всередині те, що стоїть в умові, або додай «стоп».';
+                // Ліміт спрацьовує в довільному місці, тож винним може бути й зовнішній цикл.
+                if (tree.whileAround(program, tree.locate(program, loop.id).parentId)) {
+                    message += ' Перевір і цикл «поки» навколо нього.';
+                }
             }
             setStatus(message, true);
             if (compact.matches) showView('blocks');

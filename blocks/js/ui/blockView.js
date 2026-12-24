@@ -323,6 +323,10 @@ export function buildBlock(block, { context = null, renderChildren = null, tag =
         if (renderChildren) {
             mouth.dataset.parent = String(block.id);
             mouth.dataset.listKey = key;
+            if (definition.lists.length > 1) {
+                mouth.setAttribute('role', 'group');
+                mouth.setAttribute('aria-label', title ?? definition.parts[0]);
+            }
             renderChildren(mouth, block, key);
         }
         el.appendChild(mouth);
