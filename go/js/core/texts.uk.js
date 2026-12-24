@@ -71,6 +71,7 @@ export const textsUk = {
     winBodyFinal: "Равлик завершив подорож! Можна зіграти ще раз.",
     winNextAction: "До наступного рівня",
     winRestartAction: "Почати спочатку",
+    winMapAction: "Обрати рівень",
     clearConfirmTitle: "Очистити поле?",
     clearConfirmBody: "Твої зміни зникнуть, а початкові стрілки повернуться.",
     clearConfirmAction: "Очистити",

@@ -1,18 +1,13 @@
-import { buildShareLink, copyTextToClipboard } from './share.js';
+import {
+    buildExampleEditorLink as buildManualEditorLink,
+    getExampleCodeText as getManualExampleCodeText,
+    initCodeExampleActions,
+} from './codeExampleActions.js';
+
+export { buildManualEditorLink, getManualExampleCodeText };
 
 export function getManualSectionIds(sections) {
     return Array.from(sections).map((section) => section.id).filter(Boolean);
-}
-
-export function getManualExampleCodeText(rawCode) {
-    return String(rawCode || '')
-        .replace(/\r\n/g, '\n')
-        .replace(/\n+$/u, '');
-}
-
-export function buildManualEditorLink(code, editorHref = 'index.html', currentUrl = 'https://ravlyk.org/manual.html') {
-    const editorUrl = new URL(editorHref, currentUrl).toString();
-    return buildShareLink(getManualExampleCodeText(code), editorUrl);
 }
 
 export function resolveManualSectionId(sectionIds, id) {
@@ -391,62 +386,11 @@ export function createManualPageController({ documentRef, windowRef }) {
     }
 
     function initCodeExamples() {
-        const codeBlocks = Array.from(documentRef.querySelectorAll('pre.example-code-manual'));
-        if (!codeBlocks.length) return;
-
-        const editorHref = editorLink?.getAttribute('href') || 'index.html';
-
-        codeBlocks.forEach((codeBlock, index) => {
-            if (codeBlock.parentElement?.classList.contains('manual-code-block')) return;
-
-            const wrapper = documentRef.createElement('div');
-            wrapper.className = 'manual-code-block';
-
-            const toolbar = documentRef.createElement('div');
-            toolbar.className = 'manual-code-toolbar';
-
-            const copyButton = documentRef.createElement('button');
-            copyButton.type = 'button';
-            copyButton.className = 'manual-code-action manual-code-copy';
-            copyButton.setAttribute('aria-label', 'Скопіювати код');
-            copyButton.title = 'Скопіювати код';
-            copyButton.innerHTML = '<span class="ui-icon icon-copy" aria-hidden="true"></span><span class="manual-code-copy-label">Скопіювати</span>';
-
-            const openLink = documentRef.createElement('a');
-            openLink.className = 'manual-code-action manual-code-editor';
-            openLink.target = '_blank';
-            openLink.rel = 'noopener noreferrer';
-            openLink.textContent = 'Відкрити в редакторі';
-
-            const status = documentRef.createElement('span');
-            status.className = 'visually-hidden';
-            status.setAttribute('aria-live', 'polite');
-            status.id = `manual-code-status-${index + 1}`;
-
-            copyButton.setAttribute('aria-describedby', status.id);
-            openLink.setAttribute('aria-describedby', status.id);
-
-            const codeText = getManualExampleCodeText(codeBlock.textContent);
-            openLink.href = buildManualEditorLink(codeText, editorHref, windowRef.location.href);
-
-            copyButton.addEventListener('click', async () => {
-                try {
-                    await copyTextToClipboard(codeText);
-                    copyButton.classList.add('is-copied');
-                    copyButton.innerHTML = '<span class="ui-icon icon-check" aria-hidden="true"></span><span class="manual-code-copy-label">Скопійовано</span>';
-                    status.textContent = 'Код скопійовано.';
-                    windowRef.setTimeout(() => {
-                        copyButton.classList.remove('is-copied');
-                        copyButton.innerHTML = '<span class="ui-icon icon-copy" aria-hidden="true"></span><span class="manual-code-copy-label">Скопіювати</span>';
-                    }, 1500);
-                } catch {
-                    status.textContent = 'Не вдалося скопіювати код.';
-                }
-            });
-
-            toolbar.append(copyButton, openLink);
-            wrapper.append(toolbar, codeBlock.cloneNode(true), status);
-            codeBlock.replaceWith(wrapper);
+        initCodeExampleActions({
+            documentRef,
+            windowRef,
+            selector: 'pre.example-code-manual',
+            editorHref: editorLink?.getAttribute('href') || 'index.html',
         });
     }
 

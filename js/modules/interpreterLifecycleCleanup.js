@@ -20,6 +20,8 @@ export function destroyInterpreterLifecycle({
     if (windowRef && typeof windowRef.removeEventListener === 'function') {
         windowRef.removeEventListener('keydown', runtime.onKeyDown);
         windowRef.removeEventListener('keyup', runtime.onKeyUp);
+        windowRef.removeEventListener('blur', runtime.onBlur);
+        globalThis.document?.removeEventListener?.('visibilitychange', runtime.onVisibilityChange);
     }
 
     runtime.gameLoopReject = null;

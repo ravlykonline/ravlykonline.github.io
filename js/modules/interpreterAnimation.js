@@ -43,11 +43,8 @@ export function animateMove({
     setBoundaryWarningShown,
     outOfBoundsMessage,
 }) {
-    if (state.isStuck) return true;
-
     if (!animationEnabled || deltaTime === Infinity || moveSpeed <= 0) {
-        const boundaryHit = performMove(totalDistance);
-        if (boundaryHit) state.isStuck = true;
+        performMove(totalDistance);
         delete commandObject.remainingDistance;
         return true;
     }
@@ -67,17 +64,22 @@ export function animateMove({
         currentMoveSpeed * deltaTime
     ) * direction;
 
+    const previousX = state.x;
+    const previousY = state.y;
     const boundaryHit = performMove(distanceThisFrame);
     commandObject.remainingDistance -= distanceThisFrame;
 
     if (boundaryHit) {
-        state.isStuck = true;
         if (infoNotifier && !boundaryWarningShown) {
             infoNotifier(outOfBoundsMessage, 5000);
             setBoundaryWarningShown(true);
         }
-        delete commandObject.remainingDistance;
-        return true;
+        // Keep sliding along the wall (like an instant/game move) until nothing can change.
+        const moved = Math.abs(state.x - previousX) > 1e-9 || Math.abs(state.y - previousY) > 1e-9;
+        if (!moved && Math.abs(distanceThisFrame) > 1e-6) {
+            delete commandObject.remainingDistance;
+            return true;
+        }
     }
 
     if (Math.abs(commandObject.remainingDistance) < 1e-6) {
@@ -125,7 +127,8 @@ export function animateTurn({
     }
 
     if (typeof commandObject.remainingAngle === 'undefined') {
-        commandObject.remainingAngle = totalAngle;
+        // Many full turns look the same as a few; do not spin for hours.
+        commandObject.remainingAngle = Math.abs(totalAngle) > 3600 ? totalAngle % 360 : totalAngle;
     }
 
     const direction = Math.sign(commandObject.remainingAngle);

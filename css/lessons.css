@@ -40,15 +40,26 @@
     font-weight: bold;
     color: #4b0082;
     border-radius: 5px;
-    transition: background-color 0.3s, color 0.3s, box-shadow 0.3s;
+    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+    min-height: 44px;
+    font-family: inherit;
     flex-shrink: 0;
     white-space: nowrap;
     margin-right: 5px;
 }
 .tab-button:last-child { margin-right: 0; }
-.tab-button:hover, .tab-button:focus-visible {
+@media (hover: hover) and (pointer: fine) {
+    .tab-button:hover {
+        background-color: #d0c0e0;
+        color: #300052;
+    }
+}
+.tab-button:focus-visible {
     background-color: #d0c0e0;
     color: #300052;
+}
+.tab-button:active {
+    transform: scale(0.97);
 }
 .tab-button.active {
     background-color: #6a5acd;
@@ -76,7 +87,7 @@
 }
 
 .lesson-content h2 {
-    color: #ff6347; /* Tomato */
+    color: #c63d24; /* Темний томатний: контраст 5:1 */
     font-size: clamp(1.5rem, 4vw, 2rem); /* Slightly larger */
     margin-bottom: 18px; /* Increased margin */
     padding-bottom: 8px;
@@ -372,12 +383,12 @@
 @media (max-width: 600px) {
     .page-wrapper { padding: 5px; } /* Reduced padding for page wrapper */
     .tabs-container { padding: 5px 0; }
-    .tab-button { padding: 8px 10px; font-size: 0.85rem; }
+    .tab-button { padding: 8px 12px; font-size: 0.875rem; }
     .lesson-content { padding: 15px; }
     .lesson-content h2 { font-size: 1.6rem; }
     .lesson-content h3 { font-size: 1.3rem; }
-    .lesson-content p, .lesson-content li { font-size: 0.9rem; }
-    .lesson-content .code-example { font-size: 0.85rem; padding: 10px 12px;}
+    .lesson-content p, .lesson-content li { font-size: 1rem; }
+    .lesson-content .code-example { font-size: 0.95rem; padding-inline: 12px; }
     .lesson-path-section { padding: 14px 12px; }
     .lesson-path-table { table-layout: auto; }
     .lesson-content .manual-table { width: max(100%, 500px); }
@@ -422,4 +433,35 @@
 .a11y-increased-spacing .lesson-content p,
 .a11y-increased-spacing .lesson-content li {
     margin-bottom: 0.9em !important;
+}
+
+.lesson-content .manual-code-block {
+    width: 100%;
+}
+
+.lesson-content details > .manual-code-block {
+    width: auto;
+    margin: 12px 16px;
+    padding: 0;
+}
+
+.lesson-content p {
+    max-width: 70ch;
+}
+
+.lesson-progress {
+    align-self: center;
+    font-weight: 700;
+    color: #4b0082;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.a11y-high-contrast .lesson-progress {
+    color: var(--color-high-contrast-text);
+}
+
+.lesson-content pre,
+.lesson-content code {
+    overflow-wrap: anywhere;
 }

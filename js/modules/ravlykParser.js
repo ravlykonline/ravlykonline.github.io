@@ -136,7 +136,7 @@ export class RavlykParser {
             parseTokensToAst: (inputTokens, inputDepth, inputSubstitutions, inputTokenMeta) =>
                 this.parseTokensToAst(inputTokens, inputDepth, inputSubstitutions, inputTokenMeta),
             spanFromMeta: (meta, startIndex, endIndex) => this.spanFromMeta(meta, startIndex, endIndex),
-            createError: (messageKey) => new RavlykError(messageKey),
+            createError: (messageKey, ...params) => new RavlykError(messageKey, ...params),
         });
     }
 

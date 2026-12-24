@@ -5,6 +5,13 @@ const state = (page) => page.evaluate(() => {
   return { x, y, angle };
 });
 
+// On narrow screens a run switches to the canvas tab; go back before typing.
+async function fillEditor(page, code) {
+  const tab = page.locator('#workspace-editor-tab');
+  if (await tab.isVisible()) await tab.click();
+  await page.locator('#code-editor').fill(code);
+}
+
 test('step remains usable with repeated keyboard activation', async ({ page }) => {
   await page.goto('/index.html');
   await page.locator('#code-editor').fill('вперед 10\nправоруч 90');
@@ -56,11 +63,11 @@ test('step ends on last primitive, refuses games, and retains safety errors', as
   await page.locator('#step-btn').click();
   await expect(page.locator('#stop-btn')).toBeDisabled();
   const drawing = await state(page);
-  await page.locator('#code-editor').fill('грати ( вперед 1 )');
+  await fillEditor(page, 'грати ( вперед 1 )');
   await page.locator('#step-btn').click();
   await expect(page.locator('#code-editor')).toBeEnabled();
   expect(await state(page)).toEqual(drawing);
-  await page.locator('#code-editor').fill('поки 1 = 1 ( )');
+  await fillEditor(page, 'поки 1 = 1 ( )');
   await page.locator('#step-btn').click();
   await expect(page.locator('#code-editor')).toBeEnabled();
   await expect(page.locator('#step-btn')).toBeEnabled();
@@ -94,6 +101,12 @@ test('step respects semantic waits with reduced animation', async ({ page }) => 
   await page.locator('#reduce-animations-input').check({ force: true });
   await page.keyboard.press('Escape');
   await page.locator('#code-editor').fill('чекати 1\nвперед 10');
+  const canvasTab = page.locator('#workspace-canvas-tab');
+  if (await canvasTab.isVisible()) {
+    // The canvas gets its real size only once shown.
+    await canvasTab.click();
+    await page.waitForTimeout(200);
+  }
   const initial = await state(page);
   await page.locator('#step-btn').click();
   await expect(page.locator('#step-btn')).toBeDisabled();

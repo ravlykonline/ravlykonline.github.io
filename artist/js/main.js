@@ -3,14 +3,15 @@ import { blockDefinitions, describeBlock } from './data/blocks.js';
 import { buildProgramCode, programToText } from './core/codegen.js';
 import { buildEditorLink } from './core/editorLink.js';
 import { evaluateGoal } from './core/goals.js';
-import { getBestBlocks, getGhostSegments } from './core/ghost.js';
+import { getBestBlocks, getGhostSegments, shouldColorGhost } from './core/ghost.js';
 import { describeGhost, describeTurtleStatus } from './core/describe.js';
 import { createLessonMenu } from './ui/lessonMenu.js';
 import { createMoreMenu } from './ui/moreMenu.js';
+import { createPopupToggle } from './ui/popupToggle.js';
 import { createTurtleForLesson } from './domain/turtle.js';
-import { appState, markLessonDone, resetRuntimeState, setActiveBlock, setLesson, setRunning, setSpeed, setView } from './core/state.js';
+import { appState, markLessonDone, resetRuntimeState, resetToStartingProgram, setActiveBlock, setLesson, setRunning, setSpeed, setView } from './core/state.js';
 import {
-  appendToTarget, attachAbove, clampBlockParam, clearWorkspace, cloneDoc, countBlocks, createBlock, findInDoc, getDoc,
+  appendToTarget, attachAbove, clampBlockParam, cloneDoc, countBlocks, createBlock, findInDoc, getDoc,
   liftTail, moveDownInDoc, moveOutInDoc, moveUpInDoc, placeLoose, placeTail, pruneLoose, removeFromDoc,
 } from './core/workspace.js';
 import { validateProgram } from './runtime/execution-limits.js';
@@ -19,8 +20,10 @@ import { createStepController } from './runtime/stepController.js';
 import { sleep } from './utils/sleep.js';
 import { pushSnapshot, undo, redo, canUndo, canRedo, clearHistory } from './state/history.js';
 import { trapFocus } from './utils/focus-trap.js';
-import { playSuccess, playFailure, playSnap } from './utils/sounds.js';
-import { addTrailSegment, clearTurtleCanvas, placeTurtleSnail, renderLessonGuide, setTrailEnd, setupCanvas, wiggleSnail } from './ui/canvas.js';
+import { playSuccess, playFailure, playSnap, setSoundEnabled } from './utils/sounds.js';
+import { buildLevelSearch, parseLevelParam } from './core/levelLink.js';
+import { loadProgress, saveProgress } from './state/progressStore.js';
+import { addTrailSegment, clearTurtleCanvas, placeTurtleSnail, renderLessonGuide, selectTurtlePose, setTrailEnd, setupCanvas, wiggleSnail } from './ui/canvas.js';
 import { REDUCED_MOTION_STEP_PAUSE_MS, SPEEDS, getStepDuration, interpolateTurtle, speedFactor } from './domain/snail.js';
 import { getDomReferences } from './ui/dom.js';
 import { clearFeedback, hideSuccess, isSuccessOpen, renderBlockCount, renderControls, renderHistoryControls, renderHint, renderLessonHeader, renderLessonNavigation, showFeedback, showSuccess } from './ui/render.js';
@@ -28,7 +31,7 @@ import { highlightCodeLine, renderCodeView, setEditorView } from './ui/codeView.
 import { copyText } from './ui/clipboard.js';
 import { createPaletteGhostBlock, renderPalette } from './ui/palette.js';
 import {
-  blockElementById, focusBlock, highlightBlocks, initWorkspaceView, openBlockMenu, renderWorkspaceView, scrollBlockIntoView,
+  blockElementById, focusBlock, highlightBlocks, initWorkspaceView, renderWorkspaceView, scrollBlockIntoView,
 } from './ui/workspaceView.js';
 import { createDragController } from './ui/dragdrop.js';
 import { closePopover } from './ui/popover.js';
@@ -43,8 +46,9 @@ let introReturnFocus = null;
 let copyStatusTimer = 0;
 let dragController = null;
 let moreMenu = null;
+let workspaceMenu = null;
 let lessonMenu = null;
-const BACKGROUND_SELECTOR = '#hdr, .folk-divider, #app-main, #footer';
+const BACKGROUND_SELECTOR = '#hdr, .folk-divider, #app-main';
 const MODAL_OVERLAY_IDS = ['overlay', 'intro-overlay', 'reset-confirm-overlay'];
 // Стан перетягування існуючого блока: знімок ДО підняття й сам «хвіст».
 let dragSnapshot = null;
@@ -57,9 +61,13 @@ function announce(message) {
   window.setTimeout(() => { dom.screenReaderAnnouncer.textContent = message; }, 30);
 }
 
+function isModalOpen() {
+  return MODAL_OVERLAY_IDS.some((id) => document.getElementById(id).classList.contains('show'));
+}
+
 /** Поки відкрита модалка, решта сторінки недоступна для Tab і читача екрана. */
 function syncModalInert() {
-  const open = MODAL_OVERLAY_IDS.some((id) => document.getElementById(id).classList.contains('show'));
+  const open = isModalOpen();
   for (const element of document.querySelectorAll(BACKGROUND_SELECTOR)) {
     element.inert = open;
   }
@@ -75,12 +83,11 @@ function hideSuccessModal() {
   syncModalInert();
 }
 
-/** Лише коли поле бачить дитина на телефоні: прокрутити сторінку до поля перед виконанням. */
+/** На прокручуваному екрані під час запуску показує одночасно поле й керування. */
 function ensureFieldVisible() {
-  const rect = dom.gridSvg.getBoundingClientRect();
+  const rect = dom.stagePanel.getBoundingClientRect();
   if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
-  if (window.matchMedia('(min-width: 700px) and (min-height: 501px)').matches) return;
-  dom.gridSvg.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  dom.stagePanel.scrollIntoView({ block: 'nearest', behavior: 'auto' });
 }
 
 function applyDoc(doc) {
@@ -127,12 +134,6 @@ function openIntro(lesson) {
   dom.introIcon.textContent = lesson.intro.icon ?? '';
   dom.introTitle.textContent = lesson.intro.title;
   dom.introBody.textContent = lesson.intro.body;
-  if (lesson.intro.code) {
-    dom.introCode.textContent = lesson.intro.code;
-    dom.introCode.hidden = false;
-  } else {
-    dom.introCode.hidden = true;
-  }
   setIntroOpen(true);
 }
 
@@ -223,6 +224,7 @@ function commit(mutate, { focusId = null, message = '' } = {}) {
   pushSnapshot(before);
   pruneLoose(getDoc());
   appState.errorBlockId = null;
+  clearFeedback(dom);
   normalizeInsertTarget();
   updateWorkspaceUi();
   if (focusId !== null) focusBlock(focusId);
@@ -287,6 +289,7 @@ const workspaceApi = {
       }
       found.block[key] = value;
       appState.errorBlockId = null;
+      clearFeedback(dom);
       blockElementById(id)?.setAttribute('aria-label', describeBlock(found.block));
       updateDerivedUi();
     }
@@ -325,7 +328,7 @@ function dropBlocks({ source, mode, slot, height, x, y }) {
       updateWorkspaceUi();
       return;
     }
-    message = `Видалено блоків: ${tail.length}`;
+    message = `Видалено блоків: ${countBlocks(tail)}`;
   } else if (mode === 'snap') {
     ok = slot.anchor === 'bottom'
       ? attachAbove(doc, tail, slot.owner, height)
@@ -346,9 +349,10 @@ function dropBlocks({ source, mode, slot, height, x, y }) {
   pushSnapshot(before);
   pruneLoose(doc);
   appState.errorBlockId = null;
+  clearFeedback(dom);
   normalizeInsertTarget();
   updateWorkspaceUi();
-  if (mode !== 'delete') focusBlock(tail[0].id);
+  if (mode !== 'delete') focusBlock(tail[0].id, { preventScroll: true });
   announce(message);
 }
 
@@ -371,15 +375,19 @@ function refreshUi() {
   });
   const ghost = getGhostSegments(appState.currentLesson);
   renderLessonGuide(dom, appState.currentLesson, ghost);
-  dom.ghostDescription.textContent = describeGhost(ghost, appState.currentLesson.start);
+  dom.ghostDescription.textContent = describeGhost(ghost, appState.currentLesson.start, {
+    withColors: shouldColorGhost(appState.currentLesson),
+  });
   updateWorkspaceUi();
   renderControls(dom, appState);
 }
 
 function resetBoard() {
+  const turtle = createTurtleForLesson(appState.currentLesson);
   clearTurtleCanvas(dom);
-  placeTurtleSnail(dom, createTurtleForLesson(appState.currentLesson));
-  dom.canvasStatus.textContent = `${describeTurtleStatus(createTurtleForLesson(appState.currentLesson))}. Готовий малювати.`;
+  selectTurtlePose(dom, turtle, turtle);
+  placeTurtleSnail(dom, turtle);
+  dom.canvasStatus.textContent = `${describeTurtleStatus(turtle)}. Готовий малювати.`;
 }
 
 function loadLesson(index) {
@@ -395,17 +403,37 @@ function loadLesson(index) {
   closePopover();
   setResetConfirmOpen(false);
   moreMenu?.close();
+  workspaceMenu?.close();
   lessonMenu?.close();
 
   refreshUi();
   resetBoard();
   highlightCodeLine(dom, null);
+  syncLevelInUrl();
   showIntroIfNeeded(appState.currentLesson);
+}
+
+/** Адреса завжди веде на поточний рівень (?level=N); решта параметрів лишається. */
+function syncLevelInUrl() {
+  try {
+    const { pathname, search, hash } = window.location;
+    window.history.replaceState(null, '', `${pathname}${buildLevelSearch(search, appState.currentLessonIndex)}${hash}`);
+  } catch {
+    // history недоступна — адреса просто не оновиться
+  }
+}
+
+const lessonIds = lessons.map((lesson) => lesson.id);
+
+function restoreProgress() {
+  const { done, stars } = loadProgress(lessonIds);
+  for (const index of done) appState.doneLessons.add(index);
+  for (const [index, value] of stars) appState.bestStars.set(index, value);
 }
 
 function performResetLesson() {
   pushSnapshot(getDoc());
-  clearWorkspace();
+  resetToStartingProgram();
   resetRuntimeState();
   appState.insertTargetId = null;
   appState.errorBlockId = null;
@@ -423,6 +451,9 @@ function requestResetLesson() {
     performResetLesson();
     return;
   }
+  document.getElementById('reset-confirm-msg').textContent = appState.currentLesson.startBlocks
+    ? 'Програма стане такою, як на початку рівня, а равлик повернеться на старт.'
+    : 'Це видалить всі блоки з програми і поверне равлика на початок.';
   setResetConfirmOpen(true);
 }
 
@@ -431,6 +462,7 @@ function restoreSnapshot(snapshot) {
   applyDoc(snapshot);
   appState.insertTargetId = null;
   appState.errorBlockId = null;
+  clearFeedback(dom);
   updateWorkspaceUi();
 }
 
@@ -563,6 +595,7 @@ async function playStep(current) {
   highlightBlocks(appState);
   highlightCodeLine(dom, activeCodeLine());
   if (step.segment) appState.turtleSegments.push(step.segment);
+  selectTurtlePose(dom, step.before, step.after, appState.turtleSegments);
 
   const turtle = step.after;
   if (prefersReducedMotion()) {
@@ -594,6 +627,7 @@ async function finishProgram() {
   if (result.ok) {
     playSuccess();
     markLessonDone(appState.currentLessonIndex, result.stars);
+    saveProgress({ done: appState.doneLessons, stars: appState.bestStars }, lessonIds);
     refreshUi();
     wiggleSnail(dom);
     dom.screenReaderAnnouncer.textContent = appState.currentLesson.successMessage;
@@ -606,6 +640,10 @@ async function finishProgram() {
       blockCount: countBlocks(),
       bestBlocks: getBestBlocks(appState.currentLesson),
     });
+  } else if (result.partial) {
+    // Фігура правильна, бракує лише обов’язкового блока: це підказка, а не помилка.
+    playSnap();
+    showFeedback(dom, result.message, 'info');
   } else {
     playFailure();
     showFeedback(dom, result.message);
@@ -692,16 +730,24 @@ function goToNextLesson() {
   }
 }
 
+function setSound(enabled) {
+  setSoundEnabled(enabled);
+  dom.soundButton.setAttribute('aria-pressed', String(enabled));
+  dom.soundButton.textContent = enabled ? 'Звук: увімк.' : 'Звук: вимк.';
+}
+
 function setBlocksStyle(pastel) {
   document.body.classList.toggle('blocks-pastel', pastel);
   dom.blocksStyleButton.setAttribute('aria-pressed', String(pastel));
-  dom.blocksStyleButton.textContent = pastel ? 'Яскраві' : 'Пастельні';
 }
 
 function bindEvents() {
   dom.runButton.addEventListener('click', runProgram);
   dom.stopButton.addEventListener('click', stopProgram);
-  dom.resetButton.addEventListener('click', () => { moreMenu.close(); requestResetLesson(); });
+  dom.resetButton.addEventListener('click', () => {
+    workspaceMenu.close({ restoreFocus: true });
+    requestResetLesson();
+  });
   dom.resetConfirmButton.addEventListener('click', performResetLesson);
   dom.resetCancelButton.addEventListener('click', () => setResetConfirmOpen(false));
   dom.stepButton.addEventListener('click', stepProgram);
@@ -736,6 +782,10 @@ function bindEvents() {
   dom.nextButton.addEventListener('click', goToNextLesson);
   dom.undoButton.addEventListener('click', performUndo);
   dom.redoButton.addEventListener('click', performRedo);
+  dom.soundButton.addEventListener('click', () => {
+    setSound(dom.soundButton.getAttribute('aria-pressed') !== 'true');
+    announce(dom.soundButton.textContent);
+  });
   dom.blocksStyleButton.addEventListener('click', () => setBlocksStyle(!document.body.classList.contains('blocks-pastel')));
 
   dom.introOkButton.addEventListener('click', () => setIntroOpen(false));
@@ -748,12 +798,14 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (event) => {
-    const { key, ctrlKey } = event;
+    const { key, code, ctrlKey, metaKey, shiftKey } = event;
     const isInput = document.activeElement?.tagName === 'INPUT';
 
     if (key === 'Escape' && !event.defaultPrevented) {
       if (moreMenu?.isOpen()) {
         moreMenu.close({ restoreFocus: true });
+      } else if (workspaceMenu?.isOpen()) {
+        workspaceMenu.close({ restoreFocus: true });
       } else if (lessonMenu?.isOpen()) {
         lessonMenu.close({ restoreFocus: true });
       } else if (isSuccessOpen(dom)) {
@@ -767,11 +819,13 @@ function bindEvents() {
       }
     }
 
-    if (ctrlKey && !isInput) {
-      if (key === 'z' || key === 'Z') {
+    // Під час перетягування чи відкритої модалки скорочення не чіпають програму.
+    if ((ctrlKey || metaKey) && !isInput && !isModalOpen() && !dragController?.isDragging()) {
+      // event.code — фізична клавіша: працює і з українською розкладкою.
+      if (code === 'KeyZ' && !shiftKey) {
         event.preventDefault();
         performUndo();
-      } else if (key === 'y' || key === 'Y') {
+      } else if (code === 'KeyY' || code === 'KeyZ') {
         event.preventDefault();
         performRedo();
       } else if (key === 'Enter') {
@@ -793,21 +847,23 @@ function init() {
   dragController = createDragController({
     canvas: dom.workspaceCanvas,
     palette: dom.paletteSection,
+    editor: dom.editorPanels,
     isLocked: () => appState.running,
     lift: liftForDrag,
     createPaletteBlock: createPaletteGhostBlock,
     onDrop: dropBlocks,
     onCancel: cancelDrag,
-    onLongPress: (el, x, y) => openBlockMenu(el, { x, y }),
     onSnap: playSnap,
   });
   moreMenu = createMoreMenu(dom);
+  workspaceMenu = createPopupToggle({ button: dom.workspaceMenuButton, panel: dom.workspaceMenu });
   lessonMenu = createLessonMenu(dom);
   bindEvents();
   setBlocksStyle(new URLSearchParams(window.location.search).get('blocks') === 'pastel');
   setEditorView(dom, appState.view);
   setResetConfirmOpen(false);
-  loadLesson(0);
+  restoreProgress();
+  loadLesson(parseLevelParam(window.location.search, lessons.length));
 }
 
 init();

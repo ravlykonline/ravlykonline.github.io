@@ -1,3 +1,23 @@
+const COLOR_COMMANDS = new Set(['колір', 'color', 'фон', 'background']);
+const WORD_REGEX = /^[\p{L}\p{N}_]+$/u;
+
+// Colour names like "темно-синій" arrive as word, "-", word. Join them only right
+// after a colour command and only without spaces, so "x-1" stays subtraction.
+function joinHyphenatedColor(matches, index) {
+    let value = matches[index][0];
+    let next = index + 1;
+    while (
+        matches[next]?.[0] === '-'
+        && matches[next].index === matches[index].index + value.length
+        && matches[next + 1]?.index === matches[next].index + 1
+        && WORD_REGEX.test(matches[next + 1][0])
+    ) {
+        value += '-' + matches[next + 1][0];
+        next += 2;
+    }
+    return { value, next };
+}
+
 export function tokenizeWithMetadata(codeStr, createError = null) {
     const tokens = [];
     const meta = [];
@@ -13,10 +33,16 @@ export function tokenizeWithMetadata(codeStr, createError = null) {
         }
         const tokenRegex = /"[^"\r\n]*"|>=|<=|!=|[(),=<>+\-*/%]|[^\s(),=<>+\-*/%"]+/g;
 
-        let match;
-        while ((match = tokenRegex.exec(lineWithoutComment)) !== null) {
-            const value = match[0];
+        const matches = [...lineWithoutComment.matchAll(tokenRegex)];
+        for (let i = 0; i < matches.length; i++) {
+            const match = matches[i];
+            let value = match[0];
             if (!value.trim()) continue;
+            if (COLOR_COMMANDS.has(tokens[tokens.length - 1]?.toLowerCase()) && WORD_REGEX.test(value)) {
+                const joined = joinHyphenatedColor(matches, i);
+                value = joined.value;
+                i = joined.next - 1;
+            }
             tokens.push(value);
             meta.push({
                 line: lineIndex + 1,

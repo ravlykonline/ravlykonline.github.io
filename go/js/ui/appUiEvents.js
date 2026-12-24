@@ -45,22 +45,9 @@ export function bindAppUiEvents({
     app.render.endPointerDrag(-9999, -9999);
   });
 
-  // Діти часто випадково масштабують сторінку або виділяють текст довгим дотиком.
-  for (const gesture of ['gesturestart', 'gesturechange', 'gestureend']) {
-    documentRef.addEventListener(gesture, (event) => event.preventDefault());
-  }
+  // Довгий дотик не відкриває меню й не виділяє текст. Масштаб сторінки не блокуємо.
   documentRef.addEventListener('contextmenu', (event) => event.preventDefault());
   documentRef.addEventListener('selectstart', (event) => event.preventDefault());
-  documentRef.addEventListener('touchmove', (event) => {
-    if (event.touches.length > 1) {
-      event.preventDefault();
-    }
-  }, { passive: false });
-  documentRef.addEventListener('wheel', (event) => {
-    if (event.ctrlKey) {
-      event.preventDefault();
-    }
-  }, { passive: false });
 
   documentRef.addEventListener('keydown', (event) => {
     if (modalApi.hasActiveModal()) {

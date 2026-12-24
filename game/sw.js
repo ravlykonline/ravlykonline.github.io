@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'ravlyk-game-static-v';
 const LEGACY_CACHE = 'ravlyk-static-v28';
-const STATIC_CACHE = 'ravlyk-game-static-v33';
+const STATIC_CACHE = 'ravlyk-game-static-v34';
 const STATIC_ASSETS = [
     './',
     './index.html',
@@ -248,7 +248,8 @@ self.addEventListener('install', (event) => {
     // partial/stale assets during the install→activate transition).
     event.waitUntil(
         caches.open(STATIC_CACHE)
-            .then((cache) => cache.addAll(STATIC_ASSETS))
+            // 'reload' skips the HTTP cache, so a new version never re-caches stale files.
+            .then((cache) => cache.addAll(STATIC_ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
             .then(() => self.skipWaiting())
     );
 });

@@ -74,6 +74,7 @@
   cursor: grab;
   user-select: none;
   touch-action: none;
+  touch-action: pinch-zoom;
   transition: transform var(--tr), box-shadow var(--tr);
 }
 
@@ -1420,12 +1421,14 @@ body:has(.welcome-dialog[open]) .grid-area {
 
   .command-tray .atile {
     touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
   }
 }
 
 /* Дотик: стрілки на полі можна перетягувати, а клітинку — позначити перед вибором стрілки. */
 .cell.has-arrow {
   touch-action: none;
+  touch-action: pinch-zoom;
   cursor: grab;
 }
 

@@ -45,5 +45,6 @@ export function createLifecycleController({
     return {
         initialize,
         scheduleResize,
+        resizeNow: handleCanvasResize,
     };
 }

@@ -24,6 +24,7 @@ export function createExecutionController({
         showStopConfirmModal,
         hideStopConfirmModal,
         updateCommandIndicator,
+        showWorkspace,
     } = uiHandlers;
 
     let activeSession = null;
@@ -69,6 +70,7 @@ export function createExecutionController({
                 const friendlyError = editorUi.getFriendlyExecutionError(code, error);
                 showError(friendlyError.message, 0);
                 if (friendlyError.line) {
+                    showWorkspace?.('editor');
                     editorUi.setEditorErrorLine(friendlyError.line);
                     editorUi.focusEditorLine(friendlyError.line);
                 }
@@ -130,6 +132,8 @@ export function createExecutionController({
             abortController: new globalThis.AbortController(),
         };
         activeSession = session;
+        // Before reset(): a canvas that was hidden gets its real size first.
+        showWorkspace?.('canvas');
         updateExecutionControls(true);
         if (globalThis.document?.activeElement === globalThis.document?.body && options.kind !== 'step') stopBtn.focus?.({ preventScroll: true });
         interpreter.reset();
@@ -162,9 +166,8 @@ export function createExecutionController({
         interpreter.setSpeed(DEFAULT_MOVE_PIXELS_PER_SECOND, DEFAULT_TURN_DEGREES_PER_SECOND);
 
         let executionTimedOut = false;
-        let executionTimeoutId = null;
+        let executionTimerId = null;
         let captureTimeoutId = null;
-        let stepTimeoutId = null;
         let result = 'failed';
 
         try {
@@ -174,17 +177,16 @@ export function createExecutionController({
                 session.stopReason = 'failed';
                 interpreter.stopExecution();
             };
-            if (session.stepControl) {
+            // Games run until stopped. Otherwise count only time spent actually running.
+            if (!hasGameBlock(programAst)) {
                 let elapsed = 0;
                 let previous = Date.now();
-                stepTimeoutId = setInterval(() => {
+                executionTimerId = setInterval(() => {
                     const current = Date.now();
-                    if (!interpreter.isPaused && !session.stepControl.waiting) elapsed += current - previous;
+                    if (!interpreter.isPaused && !session.stepControl?.waiting) elapsed += current - previous;
                     previous = current;
                     if (elapsed >= EXECUTION_TIMEOUT_MS) timeoutExecution();
                 }, 100);
-            } else {
-                executionTimeoutId = setTimeout(timeoutExecution, EXECUTION_TIMEOUT_MS);
             }
             if (Number.isFinite(options.captureTimeoutMs) && options.captureTimeoutMs > 0) {
                 captureTimeoutId = setTimeout(() => {
@@ -200,8 +202,7 @@ export function createExecutionController({
                 result = session.stopReason || 'failed';
                 if (result === 'failed') reportExecutionError(code, error, executionTimedOut);
             } finally {
-                if (stepTimeoutId !== null) clearInterval(stepTimeoutId);
-                if (executionTimeoutId !== null) clearTimeout(executionTimeoutId);
+                if (executionTimerId !== null) clearInterval(executionTimerId);
                 if (captureTimeoutId !== null) clearTimeout(captureTimeoutId);
             }
 
@@ -228,8 +229,7 @@ export function createExecutionController({
                 reportExecutionError(code, error, executionTimedOut);
             }
         } finally {
-            if (stepTimeoutId !== null) clearInterval(stepTimeoutId);
-            if (executionTimeoutId !== null) clearTimeout(executionTimeoutId);
+            if (executionTimerId !== null) clearInterval(executionTimerId);
             if (captureTimeoutId !== null) clearTimeout(captureTimeoutId);
             try {
                 await options.cleanup?.(result);

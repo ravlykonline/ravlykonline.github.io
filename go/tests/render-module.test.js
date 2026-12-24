@@ -106,6 +106,35 @@ test('render facade wires board, drag and snail APIs from explicit dependencies'
   assert.equal(typeof render.renderAll, 'function');
 });
 
+test('undo after dragging onto an identical arrow keeps earlier actions', async () => {
+  const { createRender } = await importModule('js/ui/render.js');
+  let moveArrow;
+  const app = {
+    config: { cols: 3, rows: 1 },
+    createRenderDrag(deps) {
+      moveArrow = deps.moveArrow;
+      return {};
+    },
+    createRenderSnail: () => ({}),
+    getApple: () => ({ r: 9, c: 9 }),
+    getStart: () => ({ r: 9, c: 9 }),
+    isObstacle: () => false,
+    refs: { ghostEl: createElement(), gridEl: createElement(), paletteEl: createElement() },
+    state: { arrows: {} },
+    text: { render: {} },
+    tileDefs: []
+  };
+  const render = createRender({ app, documentRef: createDocument() });
+
+  render.placeArrow(0, 0, 'right');
+  render.placeArrow(0, 1, 'right');
+  render.placeArrow(0, 2, 'up');
+  moveArrow(0, 0, 0, 1, 'right');
+  render.undoArrowEdit();
+
+  assert.deepEqual(app.state.arrows, { '0,0': 'right', '0,1': 'right', '0,2': 'up' });
+});
+
 test('render module stays independent from storage and global app state', () => {
   const source = fs.readFileSync(path.join(root, 'js/ui/render.js'), 'utf8');
 

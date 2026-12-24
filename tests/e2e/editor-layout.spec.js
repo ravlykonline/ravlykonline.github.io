@@ -9,6 +9,12 @@ test('step status does not move panels and run/stop occupies one toolbar slot', 
     const rect = element.getBoundingClientRect();
     return { x: rect.x + scrollX, y: rect.y + scrollY, width: rect.width, height: rect.height };
   });
+  // On narrow screens stepping happens on the canvas tab, where «Крок» moves with it.
+  const canvasTab = page.locator('#workspace-canvas-tab');
+  if (await canvasTab.isVisible()) {
+    await canvasTab.click();
+    await page.waitForTimeout(200);
+  }
   const panelBounds = () => documentBounds('.main-area');
   const before = await panelBounds();
   const stepBefore = await documentBounds('#step-btn');

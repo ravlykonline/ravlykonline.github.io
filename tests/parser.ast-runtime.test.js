@@ -82,7 +82,7 @@ await runAsyncTest('executeCommands rejects rainbow background as unsupported ba
     try {
         await assert.rejects(
             interpreter.executeCommands('фон веселка'),
-            (error) => error && error.name === 'RavlykError' && error.messageKey === 'UNKNOWN_COLOR'
+            (error) => error && error.name === 'RavlykError' && error.messageKey === 'BACKGROUND_RAINBOW'
         );
     } finally {
         globalThis.requestAnimationFrame = oldRAF;

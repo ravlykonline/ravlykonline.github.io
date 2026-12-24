@@ -56,7 +56,7 @@ export function setColor({
     createUnknownColorError,
 }) {
     const normalized = String(colorName || '').toLowerCase();
-    const mappedColor = colorMap[normalized];
+    const mappedColor = Object.hasOwn(colorMap, normalized) ? colorMap[normalized] : null;
     if (!mappedColor) {
         throw createUnknownColorError(colorName);
     }
@@ -80,7 +80,7 @@ export function setBackgroundColor({
     createUnknownColorError,
 }) {
     const normalized = String(colorName || '').toLowerCase();
-    const mappedColor = colorMap[normalized];
+    const mappedColor = Object.hasOwn(colorMap, normalized) ? colorMap[normalized] : null;
     if (!mappedColor || mappedColor === 'RAINBOW') {
         throw createUnknownColorError(colorName);
     }

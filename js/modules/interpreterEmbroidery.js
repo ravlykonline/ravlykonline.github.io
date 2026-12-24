@@ -16,7 +16,7 @@ export function drawEmbroideryStroke(ctx, x1, y1, x2, y2, penSize) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist < 1) return;
+    if (dist < 1e-6) return; // frames on 240 Hz screens move less than 1 px
 
     const half = Math.max(3, penSize * 1.5);
     const baseSpacing = Math.max(half * 3, penSize * 6);

@@ -65,6 +65,12 @@ export function updateLessonNavigationButtons({
     lessonContents.forEach((content) => {
         const prevBtn = content.querySelector('.nav-btn-prev');
         const nextBtn = content.querySelector('.nav-btn-next');
+        const progress = content.querySelector('.lesson-progress');
+
+        // Уроки нумеруються з нуля (урок 0 — знайомство).
+        if (progress && currentIndex >= 0) {
+            progress.textContent = `Урок ${currentIndex} з ${lessonsOrder.length - 1}`;
+        }
 
         if (prevBtn) {
             const hasPrev = currentIndex > 0;

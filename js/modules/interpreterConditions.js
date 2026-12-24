@@ -1,5 +1,7 @@
 export function normalizeConditionKey(rawKey) {
-    const value = String(rawKey || '').trim().toLowerCase();
+    const raw = String(rawKey || '').toLowerCase();
+    if (raw === ' ') return ' ';
+    const value = raw.trim();
     const aliases = {
         'вгору': 'arrowup',
         'вниз': 'arrowdown',
@@ -7,12 +9,15 @@ export function normalizeConditionKey(rawKey) {
         'ліворуч': 'arrowleft',
         'право': 'arrowright',
         'праворуч': 'arrowright',
+        'пробіл': ' ',
+        space: ' ',
+        spacebar: ' ',
         up: 'arrowup',
         down: 'arrowdown',
         left: 'arrowleft',
         right: 'arrowright',
     };
-    return aliases[value] || value;
+    return Object.hasOwn(aliases, value) ? aliases[value] : value;
 }
 function createConditionValueError(node, fallbackNode) {
     const error = new Error(ERROR_MESSAGES.CONDITION_VALUE_INVALID);
@@ -45,8 +50,18 @@ export function evaluateAstCondition(condition, { evalAstNumberExpression, env, 
         return !evaluateAstCondition(condition.condition, { evalAstNumberExpression, env, isAtCanvasEdge, pressedKeys });
     }
     if (condition.type === 'CompareCondition') {
-        const left = evalAstNumberExpression(condition.left, env);
-        const right = evalAstNumberExpression(condition.right, env);
+        const evaluateSide = (node) => {
+            try {
+                return evalAstNumberExpression(node, env);
+            } catch (error) {
+                if (error.messageKey === 'DIVISION_BY_ZERO' || error.messageKey === 'NUMBER_NOT_FINITE') {
+                    throw createConditionValueError(node, condition);
+                }
+                throw error;
+            }
+        };
+        const left = evaluateSide(condition.left);
+        const right = evaluateSide(condition.right);
         return evaluateCompareOp(left, right, condition.op, condition);
     }
     if (condition.type === 'EdgeCondition') {

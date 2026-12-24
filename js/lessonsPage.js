@@ -1,5 +1,6 @@
 import { CURRENT_YEAR } from './modules/constants.js';
 import { createLessonsPageController } from './modules/lessonsPageController.js';
+import { initCodeExampleActions } from './modules/codeExampleActions.js';
 
 const documentRef = typeof document !== 'undefined' ? document : null;
 const windowRef = typeof window !== 'undefined' ? window : null;
@@ -25,6 +26,7 @@ if (documentRef && windowRef) {
             windowRef,
         });
         controller.init();
+        initCodeExampleActions({ documentRef, windowRef, selector: 'pre.code-example' });
         resetInitialKeyboardFocus(documentRef);
     }, { once: true });
 }

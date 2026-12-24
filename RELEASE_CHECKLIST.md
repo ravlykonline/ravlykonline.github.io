@@ -20,4 +20,4 @@
 3. In an already-open tab, perform an upgrade smoke: reload after the new worker activates, verify current HTML/JS/CSS are used, then verify the warm-cache pages offline. `skipWaiting`/`clients.claim` do not by themselves guarantee that every already-open tab avoids mixed versions.
 4. Confirm public pages include the Cloudflare Web Analytics beacon and do not include Google Analytics scripts.
 5. Verify download, share and accessibility controls, including PNG/TXT/GIF smoke, still work on desktop and one mobile device.
-6. Confirm intended public projects (`old`, `artist`, `game`, `go`) return `200`, while tests, logs, backups, and `maisternia` remain unavailable.
+6. Confirm intended public projects (`old`, `artist`, `game`, `go`) return `200`, while tests, logs, backups remain unavailable.

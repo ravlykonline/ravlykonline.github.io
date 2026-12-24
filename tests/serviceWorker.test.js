@@ -241,4 +241,41 @@ runTest('headers do not claim a cache policy Cloudflare Pages overrides', () => 
     );
 });
 
+await runAsyncTest('sw: unversioned modules come from the network, cache only when offline', async () => {
+    const request = { url: 'https://ravlyk.org/js/modules/constants.js' };
+    const stale = { source: 'stale' };
+    const fresh = { source: 'fresh', status: 200, type: 'opaque' };
+    let online = true;
+    const harness = createServiceWorkerHarness({
+        entries: { [APP_CACHE]: { '/js/modules/constants.js': stale } },
+        fetchImpl: async () => {
+            if (!online) throw new Error('offline');
+            return fresh;
+        },
+    });
+    const handle = harness.getFunction('handleUnversionedCode');
+    assert.equal(await handle(request), fresh);
+    online = false;
+    assert.equal(await handle({ url: request.url }), stale);
+});
+
+await runAsyncTest('sw: sub-app navigations never fall back to the root shell', async () => {
+    const shell = { source: 'shell' };
+    const harness = createServiceWorkerHarness({
+        entries: { [APP_CACHE]: { '/index.html': shell } },
+        fetchImpl: async () => { throw new Error('offline'); },
+    });
+    const navigate = harness.getFunction('handleNavigation');
+    for (const path of ['/artist/', '/artist', '/old/manual.html', '/go/', '/game/', '/resources/x']) {
+        const response = await navigate({ url: `https://ravlyk.org${path}` });
+        assert.notEqual(response, shell, path);
+        assert.equal(response.status, 503, path);
+    }
+});
+
+runTest('sw: game precache bypasses the HTTP cache', () => {
+    const gameSource = fs.readFileSync('game/sw.js', 'utf8');
+    assert.match(gameSource, /new Request\(url, \{ cache: 'reload' \}\)/);
+});
+
 console.log('Service Worker contract tests completed.');

@@ -3,10 +3,10 @@
  * розміром) + справжній HTML-текст і поля. Дані вставляються лише через
  * createElement/textContent.
  */
-import { blockDefinitions, describeBlock } from '../data/blocks.js';
+import { blockDefinitions, describeBlock, unitText } from '../data/blocks.js';
 import { COLORS, colorHex } from '../data/colors.js';
 import { hatPath, loopPath, stackPath, SHAPE } from '../core/blockShape.js';
-import { closePopover, openList, openNumberPopover } from './popover.js';
+import { closePopover, openColorPopover, openNumberPopover } from './popover.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const partsByBlock = new WeakMap();
@@ -117,12 +117,11 @@ function buildStaticField(block, definition) {
   return field;
 }
 
-function buildNumberField(block, definition, handlers) {
+function buildNumberField(block, definition, handlers, onValue) {
   const { param } = definition;
   const input = document.createElement('input');
   input.type = 'text';
-  // На дотику екранна клавіатура закрила б спливаюче вікно з −/+ — там цифри вводять кнопками.
-  input.inputMode = window.matchMedia?.('(pointer: coarse)').matches ? 'none' : 'numeric';
+  input.inputMode = 'numeric';
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.maxLength = String(param.max).length;
@@ -133,17 +132,20 @@ function buildNumberField(block, definition, handlers) {
 
   // Одна «сесія редагування» = один запис в історії скасування.
   let session = { taken: false };
+  let selectOnClick = false;
   const current = () => Number.parseInt(input.value, 10) || param.default;
   const commit = (raw) => {
     const value = handlers.onParamChange(block.id, param.key, raw, session);
     input.value = String(value);
     sizeInput(input);
+    onValue(value);
     return value;
   };
   const backToBlock = () => input.closest('.blk')?.focus();
 
   input.addEventListener('focus', () => {
     session = { taken: false };
+    selectOnClick = true;
     input.select();
     openNumberPopover({
       anchor: input,
@@ -152,13 +154,20 @@ function buildNumberField(block, definition, handlers) {
       setValue: (value) => { commit(value); input.select(); },
     });
   });
+  input.addEventListener('click', () => {
+    if (selectOnClick) input.select();
+    selectOnClick = false;
+  });
   input.addEventListener('blur', () => {
     commit(input.value);
     closePopover();
   });
   input.addEventListener('input', () => {
+    selectOnClick = false;
     input.value = input.value.replace(/\D+/g, '');
     sizeInput(input);
+    const typed = Number.parseInt(input.value, 10);
+    if (Number.isFinite(typed)) onValue(typed);
   });
   input.addEventListener('keydown', (event) => {
     event.stopPropagation();
@@ -169,6 +178,7 @@ function buildNumberField(block, definition, handlers) {
     } else if (event.key === 'Escape') {
       event.preventDefault();
       input.value = String(block[param.key]);
+      onValue(block[param.key]);
       backToBlock();
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
@@ -198,7 +208,7 @@ function buildColorField(block, definition, handlers) {
 
   button.addEventListener('click', (event) => {
     event.stopPropagation();
-    openList({
+    openColorPopover({
       anchor: button,
       label: 'Колір олівця',
       items: COLORS.map((color) => ({
@@ -218,28 +228,24 @@ function buildColorField(block, definition, handlers) {
 }
 
 function buildPhrase(block, definition, handlers) {
-  const [before, after] = definition.text;
+  const [before] = definition.text;
   const nodes = [textSpan(before)];
+  const after = definition.param ? unitText(definition, block[definition.param.key]) : definition.text[1];
+  const unit = after ? textSpan(after) : null;
   if (definition.param) {
     if (!handlers) nodes.push(buildStaticField(block, definition));
     else if (definition.param.kind === 'color') nodes.push(buildColorField(block, definition, handlers));
-    else nodes.push(buildNumberField(block, definition, handlers));
+    else {
+      nodes.push(buildNumberField(block, definition, handlers, (value) => {
+        if (unit) unit.textContent = unitText(definition, value);
+      }));
+    }
   }
-  if (after) nodes.push(textSpan(after));
+  if (unit) nodes.push(unit);
   return nodes;
 }
 
 // ── Блоки ───────────────────────────────────────────────────────────────────
-
-function buildMenuButton() {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'blk-menu-btn';
-  button.textContent = '⋯';
-  button.setAttribute('aria-label', 'Дії з блоком');
-  button.setAttribute('aria-haspopup', 'menu');
-  return button;
-}
 
 /**
  * Блок програми.
@@ -261,7 +267,7 @@ export function buildBlockElement(block, handlers, renderChildren) {
 
   const head = document.createElement('div');
   head.className = 'blk-head';
-  head.append(...buildPhrase(block, definition, handlers), buildMenuButton());
+  head.append(...buildPhrase(block, definition, handlers));
   el.appendChild(head);
 
   if (isLoop) {
@@ -286,7 +292,7 @@ export function buildHatElement() {
   el.dataset.hat = 'true';
   el.tabIndex = 0;
   el.setAttribute('role', 'group');
-  el.setAttribute('aria-label', 'Початок програми: коли натиснуто «Запустити»');
+  el.setAttribute('aria-label', 'Початок програми: коли натиснуто «Старт»');
 
   const head = document.createElement('div');
   head.className = 'blk-head';

@@ -7,6 +7,13 @@ const GAME_CODE = [
   ')',
 ].join('\n');
 
+// On narrow screens a run switches to the canvas tab; go back before typing.
+async function fillEditor(page, code) {
+  const tab = page.locator('#workspace-editor-tab');
+  if (await tab.isVisible()) await tab.click();
+  await page.locator('#code-editor').fill(code);
+}
+
 async function enableAccessibilityModalStressMode(page) {
   await page.locator('#accessibility-toggle').click();
   await page.locator('#high-contrast-input').check({ force: true });
@@ -264,7 +271,7 @@ test.describe('Ravlyk UI smoke', () => {
     await expectButtonsNotToOverflow(page, ['confirm-example-btn', 'cancel-example-btn']);
     await page.keyboard.press('Escape');
 
-    await page.fill('#code-editor', GAME_CODE);
+    await fillEditor(page, GAME_CODE);
     await page.locator('#run-btn').click();
     await expect(page.locator('#stop-btn')).toBeEnabled();
 
@@ -374,7 +381,7 @@ test.describe('Ravlyk UI smoke', () => {
     expect(downloads).toHaveLength(0);
 
     // A cancelled export must leave the editor usable for an ordinary run.
-    await page.fill('#code-editor', 'вперед 30');
+    await fillEditor(page, 'вперед 30');
     await page.locator('#run-btn').click();
     await expect(page.locator('#run-btn')).toBeEnabled();
   });
@@ -398,7 +405,7 @@ test.describe('Ravlyk UI smoke', () => {
     const pixelsBeforeGifAttempt = await countDrawnPixels();
     expect(pixelsBeforeGifAttempt).toBeGreaterThan(0);
 
-    await page.fill('#code-editor', GAME_CODE);
+    await fillEditor(page, GAME_CODE);
     await page.locator('#download-btn').click();
     await page.locator('#download-gif-btn').click();
 
@@ -495,11 +502,11 @@ test.describe('Ravlyk UI smoke', () => {
     const pixelsBeforeInvalidCode = await countDrawnPixels();
     expect(pixelsBeforeInvalidCode).toBeGreaterThan(0);
 
-    await page.fill('#code-editor', 'вперед');
+    await fillEditor(page, 'вперед');
     await page.locator('#run-btn').click();
     await expect.poll(countDrawnPixels).toBe(pixelsBeforeInvalidCode);
 
-    await page.fill('#code-editor', 'вперед 80\nвперед 10 / 0');
+    await fillEditor(page, 'вперед 80\nвперед 10 / 0');
     await page.locator('#run-btn').click();
     await expect(page.locator('#run-btn')).toBeEnabled();
     await expect.poll(countDrawnPixels).toBeGreaterThan(0);
@@ -517,3 +524,15 @@ test.describe('Ravlyk UI smoke', () => {
     await expect(message).not.toContainText('Maximum call stack');
   });
 });
+
+test('lesson code examples can be opened in the editor', async ({ page }) => {
+  await page.goto('/lessons.html?lesson=lesson1');
+  const lesson = page.locator('#lesson1');
+  await expect(lesson.getByText('Приклад з помилкою')).toBeVisible();
+
+  const open = lesson.getByRole('link', { name: 'Відкрити в редакторі' }).first();
+  await expect(open).toHaveAttribute('href', /index\.html#code=/);
+  await page.goto(await open.getAttribute('href'));
+  await expect(page.locator('#code-editor')).toHaveValue('вперед 100');
+});
+

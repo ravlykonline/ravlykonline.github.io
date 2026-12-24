@@ -13,14 +13,14 @@
   <meta name="author" content="Равлик" />
   <meta name="robots" content="index, follow" />
   <title>Равлик — Онлайн програмування для дітей українською мовою</title>
-  <!-- Static deployment release token: 2026-11-19-5 -->
-  <link rel="stylesheet" type="text/css" href="css/global.css?v=2026-11-19-5" />
-  <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-11-19-5" />
-  <link rel="stylesheet" type="text/css" href="css/main-editor.css?v=2026-11-19-5" />
+  <!-- Static deployment release token: 2026-12-24-2 -->
+  <link rel="stylesheet" type="text/css" href="css/global.css?v=2026-12-24-2" />
+  <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-12-24-2" />
+  <link rel="stylesheet" type="text/css" href="css/main-editor.css?v=2026-12-24-2" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
-  <link rel="manifest" href="site.webmanifest?v=2026-11-19-5" />
+  <link rel="manifest" href="site.webmanifest?v=2026-12-24-2" />
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="uk_UA" />
@@ -93,7 +93,7 @@
 <body>
   <a class="skip-link" href="#main-content">Перейти до основного вмісту</a>
   <header class="main-header">
-    <h1>🐌 Малюй з Равликом! 🐌</h1>
+    <h1><span aria-hidden="true">🐌</span> Малюй з Равликом! <span aria-hidden="true">🐌</span></h1>
   </header>
   <main id="main-content" class="content-container">
     <div class="toolbar">
@@ -148,7 +148,7 @@
     </div>
     <section class="examples" aria-labelledby="examples-title">
       <h2 id="examples-title">Спробуй ці приклади!</h2>
-      <p class="examples-swipe-hint">Свайпни вліво або вправо, щоб побачити більше прикладів →</p>
+      <p class="examples-swipe-hint">Гортай, щоб побачити інші приклади →</p>
       <div class="example-blocks">
         <div class="example-block" tabindex="0" role="button" data-code="повторити 4 ( вперед 100 праворуч 90 )">Квадрат
         </div>
@@ -326,15 +326,13 @@
     </section>
     <h2 class="editor-subtitle">РАВЛИК — твоя перша текстова мова програмування!</h2>
     <nav class="manual-lessons-buttons-main site-links-uniform" aria-label="Додаткова навігація">
-      <button id="to-manual-btn" class="btn btn-primary"><span class="ui-icon icon-book-open" aria-hidden="true"></span>До
-        Посібника</button>
-      <button id="to-lessons-btn" class="btn btn-primary"><span class="ui-icon icon-graduation-cap" aria-hidden="true"></span>До
-        Уроків</button>
+      <button id="to-manual-btn" class="btn btn-primary"><span class="ui-icon icon-book-open" aria-hidden="true"></span>Посібник</button>
+      <button id="to-lessons-btn" class="btn btn-primary"><span class="ui-icon icon-graduation-cap" aria-hidden="true"></span>Уроки</button>
     </nav>
   </main>
   <!-- BEGIN shared:site-nav-links:index-footer -->
 <nav class="footer-site-nav site-links-uniform" aria-label="Нижня навігація сайтом">
-  <a href="resources.html" class="btn btn-primary"><span class="ui-icon icon-puzzle-piece" aria-hidden="true"></span>До Ресурсів</a>
+  <a href="resources.html" class="btn btn-primary"><span class="ui-icon icon-puzzle-piece" aria-hidden="true"></span>Ресурси</a>
   <a href="about.html" class="btn btn-info"><span class="ui-icon icon-info-circle" aria-hidden="true"></span>Про проєкт</a>
 </nav>
 <!-- END shared:site-nav-links:index-footer -->
@@ -469,11 +467,11 @@
   <div id="clear-confirm-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true"
     aria-labelledby="clear-modal-title-static">
     <div id="clear-confirm-modal-content" class="modal-content">
-      <h2 id="clear-modal-title-static" class="modal-title">Підтвердження очищення</h2>
-      <p>Ви впевнені, що хочете очистити малюнок, повернути білий фон і стерти поле команд?</p>
+      <h2 id="clear-modal-title-static" class="modal-title">Очистити код і малюнок?</h2>
+      <p>Код у редакторі й малюнок зникнуть, а фон знову стане білим.</p>
       <div class="modal-actions">
-        <button id="confirm-clear-btn" class="btn btn-danger">Так, очистити</button>
-        <button id="cancel-clear-btn" class="btn btn-secondary">Скасувати</button>
+        <button id="cancel-clear-btn" class="btn btn-secondary">Залишити</button>
+        <button id="confirm-clear-btn" class="btn btn-danger">Очистити</button>
       </div>
     </div>
   </div>
@@ -485,7 +483,7 @@
       <p>У редакторі вже є інший код. Якщо відкрити приклад, цей код буде замінено.</p>
       <div class="modal-actions">
         <button id="cancel-example-btn" class="btn btn-secondary">Залишити мій код</button>
-        <button id="confirm-example-btn" class="btn btn-warning">Так, відкрити приклад</button>
+        <button id="confirm-example-btn" class="btn btn-warning">Відкрити приклад</button>
       </div>
     </div>
   </div>
@@ -493,11 +491,11 @@
   <div id="stop-confirm-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true"
     aria-labelledby="stop-modal-title-static">
     <div id="stop-confirm-modal-content" class="modal-content">
-      <h2 id="stop-modal-title-static" class="modal-title">Підтвердження зупинки</h2>
-      <p>Зупинити виконання програми зараз?</p>
+      <h2 id="stop-modal-title-static" class="modal-title">Зупинити програму?</h2>
+      <p>Равлик зупиниться там, де він зараз. Намальоване залишиться.</p>
       <div class="modal-actions">
-        <button id="confirm-stop-btn" class="btn btn-warning">Так, зупинити</button>
         <button id="cancel-stop-btn" class="btn btn-secondary">Продовжити</button>
+        <button id="confirm-stop-btn" class="btn btn-warning">Зупинити</button>
       </div>
     </div>
   </div>
@@ -531,10 +529,10 @@
     </div>
   </div>
 
-  <script type="module" src="js/accessibility.js?v=2026-11-19-5"></script>
+  <script type="module" src="js/accessibility.js?v=2026-12-24-2"></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "46477cad50284d57abdf0b005192f4c0"}'></script><!-- End Cloudflare Web Analytics -->
-  <script type="module" src="js/registerServiceWorker.js?v=2026-11-19-5"></script>
-  <script type="module" src="js/main.js?v=2026-11-19-5"></script>
+  <script type="module" src="js/registerServiceWorker.js?v=2026-12-24-2"></script>
+  <script type="module" src="js/main.js?v=2026-12-24-2"></script>
 </body>
 
 </html>

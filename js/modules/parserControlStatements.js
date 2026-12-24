@@ -1,3 +1,5 @@
+import { createBlockError } from './parserBlocksConditions.js';
+
 export function parseGameStatementToAst({
     tokens,
     tokenMeta,
@@ -7,7 +9,7 @@ export function parseGameStatementToAst({
     createError,
 }) {
     if (startIndex + 1 >= tokens.length || tokens[startIndex + 1] !== '(') {
-        throw createError('REPEAT_EXPECT_OPEN_PAREN');
+        throw createBlockError(createError, 'OPEN', tokens, startIndex + 1);
     }
     const gameBlock = parseAstBlockOrThrow(tokens, tokenMeta, startIndex + 1);
     return {
@@ -57,7 +59,7 @@ export function parseIfStatementToAst({
 }) {
     const condition = parseAstConditionOrThrow(tokens, tokenMeta, startIndex + 1);
     if (condition.nextIndex >= tokens.length || tokens[condition.nextIndex] !== '(') {
-        throw createError('REPEAT_EXPECT_OPEN_PAREN');
+        throw createBlockError(createError, 'OPEN', tokens, condition.nextIndex);
     }
     const thenBlock = parseAstBlockOrThrow(tokens, tokenMeta, condition.nextIndex);
     let nextIndex = thenBlock.nextIndex;
@@ -65,7 +67,7 @@ export function parseIfStatementToAst({
     const maybeElse = tokens[nextIndex]?.toLowerCase();
     if (maybeElse === keywordElse || maybeElse === 'else') {
         if (nextIndex + 1 >= tokens.length || tokens[nextIndex + 1] !== '(') {
-            throw createError('REPEAT_EXPECT_OPEN_PAREN');
+            throw createBlockError(createError, 'OPEN', tokens, nextIndex + 1);
         }
         const elseBlock = parseAstBlockOrThrow(tokens, tokenMeta, nextIndex + 1);
         elseBody = elseBlock.body;

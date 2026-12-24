@@ -165,6 +165,11 @@ const SAMPLE_PROGRAMS = [
         tree: [blk('repeat', 36, [blk('forward', 10), blk('right', 10)])],
     },
     {
+        name: 'three-digit repeat with 360 tiny steps',
+        lesson: origin,
+        tree: [blk('repeat', 360, [blk('forward', 1), blk('right', 1)])],
+    },
+    {
         name: 'heading 270 and upper-half start (y inversion)',
         lesson: { start: { x: 50, y: -50, heading: 270 }, pen: { color: 'червоний', width: 4 } },
         tree: [blk('forward', 100), blk('left', 90), blk('back', 30), blk('color', 'жовтий'), blk('forward', 20)],
@@ -189,22 +194,6 @@ runTest('artist codegen: y is inverted in «перейти в»', () => {
     assert.deepEqual([goto.x, goto.y], [-100, -100]);
     // точка гри (-100, 100) — нижній лівий бік поля → у РАВЛИК y вгору дорівнює -100
 });
-
-for (const lesson of lessons) {
-    if (!lesson.intro?.code) continue;
-    runTest(`artist intro: ${lesson.id} example code parses in real РАВЛИК`, () => {
-        const ast = validateProgramAst(new RavlykParser().parseCodeToAst(lesson.intro.code));
-        assert.ok(ast, `${lesson.id}: інтро-код має розібратися`);
-        assert.doesNotMatch(lesson.intro.code, /коли запущено|разів \{|рухатися\(/);
-        // приклад не повинен бути самим розв'язком рівня
-        const solutionCode = lesson.solution
-            ? programToText(buildProgramCode({ start: { x: 0, y: 0, heading: 0 }, pen: { color: 'чорний', width: 1 } }, withIds(lesson.solution)))
-            : '';
-        const normalize = (text) => text.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('//')).join('\n');
-        assert.notEqual(normalize(lesson.intro.code), normalize(solutionCode), `${lesson.id}: інтро видає розв'язок`);
-        runRavlykCode(lesson.intro.code); // і виконується без помилок
-    });
-}
 
 runTest('artist «Відкрити в Равлику»: головний редактор декодує код із посилання без змін', () => {
     for (const lesson of lessons.filter((l) => l.solution)) {

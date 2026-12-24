@@ -1,12 +1,13 @@
 // Bounded frame capture for GIF export. The raw-pixel budget covers only the
 // retained RGBA frame buffers, not the encoder/Worker heap.
 
-export const MAX_GIF_SIDE = 320;
+export const MAX_GIF_SIDE = 240;
 export const MAX_GIF_FRAMES = 120;
 export const MAX_GIF_RAW_BYTES = 24 * 1024 * 1024;
 
-const CAPTURE_MS = 100;
-const FRAME_DELAY_CS = 10;
+// 5 fps at 240 px: the 20 s record limit (about 101 frames) fits the byte budget.
+const CAPTURE_MS = 200;
+const FRAME_DELAY_CS = 20;
 const FREEZE_START_TOTAL_CS = 2 * 80;
 const FREEZE_END_TOTAL_CS = 4 * 80;
 

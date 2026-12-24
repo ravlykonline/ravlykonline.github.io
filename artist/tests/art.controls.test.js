@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { blk, withIds } from '../js/core/blockTree.js';
 import { buildProgramCode } from '../js/core/codegen.js';
@@ -6,8 +7,9 @@ import { tokenizeLine } from '../js/core/codeHighlight.js';
 import { evaluateGoal } from '../js/core/goals.js';
 import { starsCaption, starsLabel, starsText } from '../js/core/stars.js';
 import { createStepper } from '../js/runtime/stepper.js';
+import { setEditorView } from '../js/ui/codeView.js';
 import {
-  SPEEDS, getStepDuration, isAtStart, speedFactor,
+  SPEEDS, chooseSnailSide, getStepDuration, speedFactor,
 } from '../js/domain/snail.js';
 
 function runTest(name, fn) {
@@ -40,6 +42,28 @@ runTest('tokenizer: tokens concatenate back to the original line', () => {
     assert.equal(tokenizeLine(line).map((t) => t.text).join(''), line);
   }
   assert.deepEqual(tokenizeLine(''), []);
+});
+
+runTest('code tab keeps the palette visible while making inactive block controls inert', () => {
+  const tab = () => ({
+    setAttribute(name, value) { this[name] = value; },
+  });
+  const dom = { paletteSection: {}, blocksView: {}, codeView: {}, tabBlocks: tab(), tabCode: tab() };
+  setEditorView(dom, 'code');
+  assert.equal(dom.paletteSection.inert, true);
+  assert.equal(dom.paletteSection.hidden, undefined);
+  assert.equal(dom.blocksView.hidden, true);
+  assert.equal(dom.blocksView.inert, true);
+  assert.equal(dom.codeView.hidden, false);
+  assert.equal(dom.tabCode['aria-selected'], 'true');
+  assert.equal(dom.tabBlocks.tabIndex, -1);
+  setEditorView(dom, 'blocks');
+  assert.equal(dom.paletteSection.inert, false);
+  assert.equal(dom.blocksView.inert, false);
+  assert.equal(dom.blocksView.hidden, false);
+  assert.equal(dom.codeView.hidden, true);
+  assert.equal(dom.tabBlocks['aria-selected'], 'true');
+  assert.equal(dom.tabCode.tabIndex, -1);
 });
 
 // ── Покроковий виконавець ───────────────────────────────────────────────────
@@ -88,12 +112,22 @@ runTest('speed: factors scale animation durations', () => {
   assert.ok(SPEEDS.slow.factor > SPEEDS.normal.factor && SPEEDS.normal.factor > SPEEDS.fast.factor);
 });
 
-runTest('start marker: arrow is hidden only while the snail sits at the start', () => {
-  const start = { x: 50, y: 100, heading: 90 };
-  assert.equal(isAtStart({ x: 50, y: 100, heading: 90 }, start), true);
-  assert.equal(isAtStart({ x: 50, y: 100, heading: 450 }, start), true);
-  assert.equal(isAtStart({ x: 50, y: 50, heading: 90 }, start), false);
-  assert.equal(isAtStart({ x: 50, y: 100, heading: 0 }, start), false);
+runTest('snail pose keeps the chosen side along a straight route', () => {
+  const start = { x: 0, y: 50, heading: 0 };
+  const end = { ...start, y: 0 };
+  const guide = [{ from: [0, 50], to: [0, -100] }];
+  assert.equal(chooseSnailSide(start, end, [guide], 1), 1);
+  assert.equal(chooseSnailSide(start, end, [guide], -1), -1);
+});
+
+runTest('snail pose avoids a nearby line and chooses the inward side at the edge', () => {
+  const start = { x: 0, y: 0, heading: 0 };
+  const rightBranch = [{ from: [0, 0], to: [50, 0] }];
+  assert.equal(chooseSnailSide(start, start, [rightBranch], 1), -1);
+  const rightEdge = { ...start, x: 190 };
+  assert.equal(chooseSnailSide(rightEdge, rightEdge, [], 1), -1);
+  const bottomEdge = { ...start, y: 145, heading: 90 };
+  assert.equal(chooseSnailSide(bottomEdge, bottomEdge, [], 1), -1);
 });
 
 // ── Зірки ───────────────────────────────────────────────────────────────────
@@ -127,4 +161,11 @@ runTest('stars: evaluateGoal feeds the modal (3 for best, fewer for longer progr
     expected,
   });
   assert.equal(long.stars, 1);
+});
+
+runTest('shortcuts use the physical key, support Cmd and stay off during drag or modals', () => {
+  const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /\(ctrlKey \|\| metaKey\) && !isInput && !isModalOpen\(\) && !dragController\?\.isDragging\(\)/);
+  assert.match(main, /code === 'KeyZ'/);
+  assert.match(main, /code === 'KeyY'/);
 });

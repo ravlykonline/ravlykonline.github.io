@@ -100,8 +100,25 @@ export function setupWorkspaceTabs(workspaceTabs, workspacePanels, scheduleResiz
     const mobileMedia = window.matchMedia('(max-width: 1024px)');
     let activeTarget = (Array.from(workspaceTabs).find((tab) => tab.classList.contains('active')) || workspaceTabs[0]).dataset.workspaceTarget;
 
+    // "Крок" and "Виконати все" must stay reachable while a phone shows the canvas.
+    const stepActions = globalThis.document?.querySelector('.editor-actions');
+    const stepHome = stepActions?.parentElement;
+    // On the canvas tab they get their own row above the panels, so the canvas keeps its size.
+    const mainArea = globalThis.document?.querySelector('.main-area');
+    const placeStepActions = (onCanvas) => {
+        if (!stepActions || !mainArea || !stepHome) return;
+        if (onCanvas) {
+            stepActions.style.justifyContent = 'flex-end';
+            if (stepActions.nextElementSibling !== mainArea) mainArea.before(stepActions);
+        } else if (stepActions.parentElement !== stepHome) {
+            stepActions.style.justifyContent = '';
+            stepHome.appendChild(stepActions);
+        }
+    };
+
     const setActiveWorkspace = (target) => {
         if (!mobileMedia.matches) {
+            placeStepActions(false);
             workspaceTabs.forEach((tab, idx) => {
                 const isActive = idx === 0;
                 tab.classList.toggle('active', isActive);
@@ -130,6 +147,7 @@ export function setupWorkspaceTabs(workspaceTabs, workspacePanels, scheduleResiz
             panel.setAttribute('aria-hidden', isActive ? 'false' : 'true');
         });
 
+        placeStepActions(target === 'canvas');
         if (target === 'canvas') {
             scheduleResize?.();
         }
@@ -159,4 +177,10 @@ export function setupWorkspaceTabs(workspaceTabs, workspacePanels, scheduleResiz
     mobileMedia.addEventListener('change', () => {
         setActiveWorkspace(activeTarget);
     });
+
+    return {
+        show(target) {
+            if (mobileMedia.matches && target !== activeTarget) setActiveWorkspace(target);
+        },
+    };
 }

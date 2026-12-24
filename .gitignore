@@ -11,7 +11,7 @@ playwright-report/
 Thumbs.db
 
 # Editor
-.claude/settings.local.json
+.claude/
 .idea/
 *.suo
 *.user

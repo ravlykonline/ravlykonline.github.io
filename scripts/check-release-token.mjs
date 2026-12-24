@@ -30,13 +30,21 @@ export function isTokenGovernedAsset(filePath) {
     return false;
 }
 
+// game/ has its own cache-first worker: published changes need a new
+// STATIC_CACHE name, so game/sw.js must change with them.
+export function isGameCachedAsset(filePath) {
+    return /^game\/(?:index\.html|offline\.html|manifest\.json|style\.css|tokens\.css|(?:assets|css|icons|js)\/.+)$/.test(filePath);
+}
+
 export function evaluateReleaseTokenContract(changedFiles) {
+    const gameStale = changedFiles.some(isGameCachedAsset) && !changedFiles.includes('game/sw.js');
     const governed = changedFiles.filter(isTokenGovernedAsset);
     const tokenChanged = changedFiles.includes(TOKEN_FILE);
     return {
         governed,
         tokenChanged,
-        ok: governed.length === 0 || tokenChanged,
+        gameStale,
+        ok: (governed.length === 0 || tokenChanged) && !gameStale,
     };
 }
 
@@ -67,14 +75,21 @@ function main() {
         return;
     }
 
-    const { governed, tokenChanged, ok } = evaluateReleaseTokenContract(changedFiles);
+    const { governed, tokenChanged, gameStale, ok } = evaluateReleaseTokenContract(changedFiles);
+
+    if (gameStale) {
+        console.error(`Release token check FAILED against ${baseRef}.`);
+        console.error('game/ assets changed but game/sw.js did not. Bump STATIC_CACHE in game/sw.js.');
+        process.exitCode = 1;
+        if (governed.length === 0 || tokenChanged) return;
+    }
 
     if (governed.length === 0) {
         console.log(`Release token check: no cache-versioned assets changed against ${baseRef}.`);
         return;
     }
 
-    if (ok) {
+    if (ok || tokenChanged) {
         console.log(`Release token check: ${governed.length} versioned asset(s) changed and ${TOKEN_FILE} was updated.`);
         return;
     }

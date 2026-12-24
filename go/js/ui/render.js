@@ -115,8 +115,10 @@ export function createRender({
     if (app.state.running || !canPlaceAt(toR, toC) || app.state.arrows[`${fromR},${fromC}`] !== dir) {
       return;
     }
+    // Якщо на цільовій клітинці вже така сама стрілка, запису немає й зв'язувати нічого.
+    const placed = app.state.arrows[`${toR},${toC}`] !== dir;
     applyArrowEdit(toR, toC, dir);
-    applyArrowEdit(fromR, fromC, undefined, true, true);
+    applyArrowEdit(fromR, fromC, undefined, true, placed);
   }
 
   const dragApi = app.createRenderDrag({

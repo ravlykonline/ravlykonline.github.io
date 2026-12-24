@@ -74,17 +74,12 @@
     --manual-ui-shadow-soft: 0 8px 24px rgba(47, 37, 92, 0.06);
     --manual-ui-shadow-details: 0 2px 6px rgba(63, 81, 181, 0.08);
     --manual-usage-border: rgba(106, 90, 205, 0.16);
-    --manual-code-action-bg: rgba(255, 255, 255, 0.96);
-    --manual-code-action-border: #cfc8ee;
-    --manual-code-action-text: #352d66;
-    --manual-code-action-hover-bg: #ede9f9;
-    --manual-code-action-hover-text: #2f255c;
     --manual-callout-tips-bg: var(--color-callout-tips-bg);
     --manual-callout-tips-accent: var(--color-callout-tips-accent);
     --manual-callout-tips-heading: var(--color-callout-tips-heading);
     --manual-callout-interactive-bg: #fff3cd;
     --manual-callout-interactive-accent: #ffc107;
-    --manual-callout-interactive-heading: #b08c00;
+    --manual-callout-interactive-heading: #806400;
     --manual-callout-challenge-bg: #e0f2f1;
     --manual-callout-challenge-accent: #009688;
     --manual-callout-challenge-heading: #00695c;
@@ -371,6 +366,14 @@
     .manual-mobile-menu-btn {
         --manual-mobile-menu-border: #6a5acd;
         --manual-mobile-menu-bg: #ede9f9;
+        --manual-mobile-control-gap: 8px;
+        --manual-mobile-menu-margin: 0 auto 14px auto;
+        --manual-mobile-menu-padding: 10px 16px;
+        --manual-mobile-menu-radius: 10px;
+        --manual-mobile-menu-font-size: 1.05rem;
+        --manual-mobile-control-text: #4b0082;
+        min-height: 44px;
+        width: calc(100% - 30px);
         gap: var(--manual-mobile-control-gap);
         margin: var(--manual-mobile-menu-margin);
         padding: var(--manual-mobile-menu-padding);
@@ -527,7 +530,7 @@ body.manual-paged-ready .guide-section.is-active {
     --manual-section-border: #ddd;
     --manual-section-title: #4b0082;
     --manual-section-title-border: #6a5acd;
-    --manual-section-subtitle: #ff6347;
+    --manual-section-subtitle: #c63d24;
     background-color: var(--manual-section-bg);
     border-radius: var(--manual-panel-radius);
     padding: 25px;
@@ -691,86 +694,6 @@ body.manual-paged-ready .guide-section.is-active {
     color: var(--manual-example-code-text);
 }
 
-.manual-code-block {
-    position: relative;
-    margin: 20px 0;
-    width: min(100%, 560px);
-    max-width: 100%;
-    margin-inline: auto;
-}
-
-.manual-code-block .example-code-manual {
-    margin: 0;
-    padding-top: 54px;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.manual-code-toolbar {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-    z-index: 1;
-}
-
-.manual-code-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 34px;
-    border-radius: 999px;
-    border: 1px solid var(--manual-code-action-border);
-    background: var(--manual-code-action-bg);
-    color: var(--manual-code-action-text);
-    font-weight: 700;
-    text-decoration: none;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-}
-
-.manual-code-action:hover,
-.manual-code-action:focus-visible {
-    background: var(--manual-code-action-hover-bg);
-    color: var(--manual-code-action-hover-text);
-    text-decoration: none;
-}
-
-.manual-code-action .ui-icon {
-    width: 1rem;
-    height: 1rem;
-    margin-right: 8px;
-}
-
-.manual-code-copy {
-    min-width: 34px;
-    padding: 0 9px;
-    gap: 6px;
-    cursor: pointer;
-}
-
-.manual-code-copy-label {
-    display: none;
-    font-size: 0.85rem;
-    line-height: 1;
-}
-
-.manual-code-copy.is-copied {
-    color: #2e7d32;
-}
-
-.manual-code-copy.is-copied .manual-code-copy-label {
-    display: inline;
-}
-
-.manual-code-editor {
-    padding: 0 12px;
-    font-size: 0.92rem;
-    white-space: nowrap;
-}
-
 .manual-example-subsection .manual-code-block {
     width: min(100%, 640px);
 }
@@ -780,13 +703,6 @@ body.manual-paged-ready .guide-section.is-active {
 }
 
 @media (max-width: 767px) {
-    .manual-code-toolbar {
-        left: 10px;
-        right: 10px;
-        justify-content: space-between;
-    }
-
-    .manual-code-block,
     .manual-example-subsection .manual-code-block {
         width: 100%;
     }
@@ -794,24 +710,12 @@ body.manual-paged-ready .guide-section.is-active {
     .manual-example-subsection .manual-code-block .example-code-manual {
         min-height: 0;
     }
-
-    .manual-code-editor {
-        font-size: 0.86rem;
-        padding: 0 10px;
-    }
 }
-
 
 .a11y-high-contrast .example-code-manual {
     background: var(--manual-high-contrast-muted-bg) !important;
     color: var(--manual-high-contrast-text) !important;
     border: 1px solid var(--manual-high-contrast-border) !important;
-}
-
-.a11y-high-contrast .manual-code-action {
-    background: var(--manual-high-contrast-bg) !important;
-    color: var(--manual-high-contrast-text) !important;
-    border-color: var(--manual-high-contrast-border) !important;
 }
 
 .manual-example-result {
@@ -1300,5 +1204,17 @@ body.mode-beginner .advanced-only {
 
     .manual-mode-btn {
         width: 100%;
+    }
+}
+
+/* Рядок тексту не довший за 70 знаків (код і таблиці не обмежуємо). */
+.guide-section p {
+    max-width: 70ch;
+}
+
+/* Прихована кнопка переходу не повинна лишати порожнє місце на вузьких екранах. */
+@media (max-width: 767px) {
+    .manual-section-toolbar button:disabled {
+        display: none;
     }
 }

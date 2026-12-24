@@ -113,6 +113,10 @@ function validateDeclarations(stmts, symbolTable) {
             continue;
         }
 
+        if (node.type === 'AssignmentStmt' && !node.declaredWithCreate && RESERVED_NAMES.has(node.name)) {
+            throw makeErrorAt(node, 'VARIABLE_NAME_RESERVED', node.name);
+        }
+
         if (node.type === 'AssignmentStmt' && node.declaredWithCreate) {
             const { name } = node;
 
@@ -130,12 +134,34 @@ function validateDeclarations(stmts, symbolTable) {
             continue;
         }
 
-        // повторити / якщо / грати — recurse into nested bodies using the SAME scope.
+        if (node.type === 'IfStmt') {
+            const before = new Set(symbolTable.vars);
+            validateDeclarations(node.thenBody || [], symbolTable);
+            const thenNames = new Set([...symbolTable.vars].filter((name) => !before.has(name)));
+            const repeated = findCreate(node.elseBody, thenNames);
+            if (repeated) {
+                throw makeErrorAt(repeated, 'VARIABLE_DECLARED_IN_BOTH_BRANCHES', repeated.name);
+            }
+            validateDeclarations(node.elseBody || [], symbolTable);
+            continue;
+        }
+
+        // повторити / грати — recurse into nested bodies using the SAME scope.
         const nested = getNestedStatements(node);
         if (nested.length > 0) {
             validateDeclarations(nested, symbolTable);
         }
     }
+}
+
+function findCreate(stmts, names) {
+    for (const node of stmts || []) {
+        if (node?.type === 'FunctionDefStmt') continue;
+        if (node?.type === 'AssignmentStmt' && node.declaredWithCreate && names.has(node.name)) return node;
+        const found = findCreate(getNestedStatements(node), names);
+        if (found) return found;
+    }
+    return null;
 }
 
 function validateFunctionCall(node, symbolTable) {
