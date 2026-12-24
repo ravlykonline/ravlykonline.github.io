@@ -29,6 +29,7 @@ export function getDomReferences() {
     blocksView: document.getElementById('ws-stack'),
     tabBlocks: document.getElementById('tab-blocks'),
     tabCode: document.getElementById('tab-code'),
+    viewCodeButton: document.getElementById('btn-view-code'),
     codeView: document.getElementById('code-view'),
     codeText: document.getElementById('code-text'),
     copyCodeButton: document.getElementById('btn-copy-code'),

@@ -82,7 +82,13 @@ function showSuccessModal(...args) {
   syncModalInert();
 }
 
+/** На телефоні поле велике, поки Равлик малює; програма й команди поступаються місцем (responsive.css). */
+function setStageLarge(isLarge) {
+  document.body.classList.toggle('is-stage-large', isLarge);
+}
+
 function hideSuccessModal() {
+  setStageLarge(false);
   hideSuccess(dom);
   syncModalInert();
 }
@@ -567,6 +573,7 @@ function animateStep(step, duration, isCancelled) {
 /** Завершує сеанс виконання: знімає блокування й підсвітку. */
 function endSession() {
   session = null;
+  setStageLarge(false);
   appState.animating = false;
   appState.autoRun = false;
   setRunning(false);
@@ -606,6 +613,8 @@ function beginSession() {
   });
   session = created;
   setRunning(true);
+  setStageLarge(true);
+  renderHint(dom, appState.currentLesson, false); // на телефоні підказка затуляє поле
   renderControls(dom, appState);
   updateWorkspaceUi();
   return created;
@@ -658,6 +667,7 @@ async function finishProgram() {
     bestBlocks: getBestBlocks(appState.currentLesson),
   });
   if (result.ok) {
+    setStageLarge(true); // готовий малюнок лишається великим до кінця вітання
     playSuccess();
     markLessonDone(appState.currentLessonIndex, result.stars);
     saveProgress({ done: appState.doneLessons, stars: appState.bestStars }, lessonIds);
@@ -794,6 +804,10 @@ function bindEvents() {
   });
   dom.tabBlocks.addEventListener('click', () => switchView('blocks'));
   dom.tabCode.addEventListener('click', () => switchView('code'));
+  dom.viewCodeButton.addEventListener('click', () => {
+    switchView(appState.view === 'code' ? 'blocks' : 'code');
+    workspaceMenu.close({ restoreFocus: true });
+  });
   dom.copyCodeButton.addEventListener('click', copyCode);
   dom.openRavlykLink?.addEventListener('click', onOpenRavlykClick);
   dom.speedSwitch.addEventListener('click', (event) => {

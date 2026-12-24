@@ -25,7 +25,7 @@ export function renderHint(dom, lesson, isOpen) {
   const open = hasHint && isOpen;
   dom.hintText.hidden = !open;
   dom.hintButton.setAttribute('aria-expanded', String(open));
-  dom.hintButton.textContent = open ? 'Сховати підказку' : 'Підказка';
+  dom.hintButton.textContent = open ? 'Сховати' : 'Підказка';
 }
 
 /** Точки рівнів, згруповані за розділами; пройдені показують найкращі зірки сесії. */
