@@ -756,4 +756,17 @@
   #feedback:not(.show) {
     display: none;
   }
+
+  /* прямокутні кнопки без тіней, як у «РАВЛИК Блоки» */
+  .home-link,
+  .lesson-nav-toggle,
+  .btn-help,
+  .btn-hint,
+  .run-controls button,
+  .more-menu :is(button, .speed-switch),
+  .btn-copy-code,
+  .link-open-ravlyk {
+    border-radius: var(--radius-md);
+    box-shadow: none;
+  }
 }
