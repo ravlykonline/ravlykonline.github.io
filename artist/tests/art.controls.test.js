@@ -49,8 +49,9 @@ runTest('code tab keeps the palette visible while making inactive block controls
   const tab = () => ({
     setAttribute(name, value) { this[name] = value; },
   });
-  const dom = { paletteSection: {}, blocksView: {}, codeView: {}, tabBlocks: tab(), tabCode: tab() };
+  const dom = { paletteSection: {}, blocksView: {}, codeView: {}, tabBlocks: tab(), tabCode: tab(), viewCodeButton: {} };
   setEditorView(dom, 'code');
+  assert.equal(dom.viewCodeButton.textContent, 'Показати блоки');
   assert.equal(dom.paletteSection.inert, true);
   assert.equal(dom.paletteSection.hidden, undefined);
   assert.equal(dom.blocksView.hidden, true);

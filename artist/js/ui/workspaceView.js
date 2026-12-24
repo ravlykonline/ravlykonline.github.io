@@ -9,7 +9,7 @@ import { closePopover } from './popover.js';
 import { revealInside } from './scrollView.js';
 
 export const LOOSE_HINT = 'Не приєднано до «коли натиснуто “Старт”» — не виконується';
-const MAIN_HINT = 'Натисни блок зліва, щоб додати його сюди, або перетягни його';
+const MAIN_HINT = 'Натисни блок у списку команд або перетягни його сюди';
 const MOUTH_HINT = 'Перетягни блок сюди';
 const MOUTH_TARGET_HINT = 'Нові блоки додаються сюди';
 

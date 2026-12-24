@@ -13,7 +13,7 @@ export function createPopupToggle({ button, panel, focusFirst = true }) {
     button.setAttribute('aria-expanded', String(next));
     if (next) {
       document.addEventListener('pointerdown', onOutside, true);
-      if (focusFirst) panel.querySelector('button:not([disabled])')?.focus();
+      if (focusFirst) [...panel.querySelectorAll('button:not([disabled])')].find((item) => item.offsetParent)?.focus();
     } else {
       document.removeEventListener('pointerdown', onOutside, true);
       if (restoreFocus && button.offsetParent) button.focus();

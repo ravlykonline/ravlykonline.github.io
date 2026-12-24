@@ -833,6 +833,10 @@
   bottom: calc(100% + var(--space-1));
 }
 
+#btn-view-code {
+  display: none;
+}
+
 #workspace-menu {
   top: calc(100% + var(--space-1));
   width: min(13rem, 100%);

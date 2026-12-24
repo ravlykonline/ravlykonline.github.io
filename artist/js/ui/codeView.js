@@ -60,4 +60,6 @@ export function setEditorView(dom, view) {
   dom.tabCode.setAttribute('aria-selected', String(isCode));
   dom.tabBlocks.tabIndex = isCode ? -1 : 0;
   dom.tabCode.tabIndex = isCode ? 0 : -1;
+  // На телефоні вкладок немає: перемикач стоїть у меню програми.
+  dom.viewCodeButton.textContent = isCode ? 'Показати блоки' : 'Показати код';
 }
