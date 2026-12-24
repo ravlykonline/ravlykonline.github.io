@@ -39,6 +39,8 @@ try {
             'old/manual.html',
             'artist/index.html',
             'artist/js/main.js',
+            'blocks/index.html',
+            'blocks/js/main.js',
             'game/index.html',
             'game/offline.html',
             'game/js/main.js',

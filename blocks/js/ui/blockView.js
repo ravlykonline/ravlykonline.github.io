@@ -1,0 +1,247 @@
+/**
+ * DOM одного блока: контур-пазл (SVG за виміряним розміром) і справжні
+ * HTML-поля. Дані вставляються лише через textContent/value.
+ */
+import { COLOR_MAP } from '../../../js/modules/constants.js';
+import { RANDOM, RAINBOW, blockDefinitions } from '../data/blocks.js';
+import { normalizeFieldValue } from '../core/blockTree.js';
+import { hatPath, loopPath, stackPath, SHAPE } from '../core/blockShape.js';
+import { closePopover, openListPopover, openNumberPopover } from './popover.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const partsByBlock = new WeakMap();
+let resizeObserver = null;
+
+const RAINBOW_DOT = 'conic-gradient(red, orange, yellow, green, blue, violet, red)';
+
+function colorDot(name) {
+    if (name === RANDOM) return null;
+    return name === RAINBOW ? RAINBOW_DOT : COLOR_MAP[name];
+}
+
+// ── Контур ──────────────────────────────────────────────────────────────────
+
+export function updateShape(el) {
+    const parts = partsByBlock.get(el);
+    if (!parts) return;
+    const { kind, head, mouth, foot, svg, path } = parts;
+    let width = el.offsetWidth;
+    let height = el.offsetHeight;
+    if (width === 0 || height === 0) return;
+    let d;
+    if (kind === 'loop') {
+        width = Math.max(head.offsetWidth, SHAPE.minWidth + SHAPE.arm);
+        height = head.offsetHeight + mouth.offsetHeight + foot.offsetHeight;
+        d = loopPath(width, head.offsetHeight, mouth.offsetHeight, foot.offsetHeight);
+    } else {
+        d = kind === 'hat' ? hatPath(width, height) : stackPath(width, height);
+    }
+    svg.setAttribute('width', String(width));
+    svg.setAttribute('height', String(height));
+    path.setAttribute('d', d);
+}
+
+/** Оновлює контури всіх блоків усередині root (після вставки в DOM). */
+export function syncShapes(root) {
+    const list = [...root.querySelectorAll('.blk')];
+    // Спершу вкладені, щоб розміри зовнішніх уже були остаточні.
+    for (let i = list.length - 1; i >= 0; i -= 1) updateShape(list[i]);
+}
+
+function attachShape(el, kind, head, mouth = null, foot = null) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'blk-shape');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const path = document.createElementNS(SVG_NS, 'path');
+    svg.appendChild(path);
+    el.insertBefore(svg, el.firstChild);
+    partsByBlock.set(el, { kind, head, mouth, foot, svg, path });
+    resizeObserver ??= new ResizeObserver((entries) => {
+        for (const entry of entries) updateShape(entry.target.closest('.blk') ?? entry.target);
+    });
+    for (const target of [el, head, mouth]) {
+        if (target) resizeObserver.observe(target);
+    }
+}
+
+// ── Поля ────────────────────────────────────────────────────────────────────
+
+function textSpan(text) {
+    const span = document.createElement('span');
+    span.className = 'blk-text';
+    span.textContent = text;
+    return span;
+}
+
+function numberField(block, key, field, onChange) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = field.decimals ? 'decimal' : 'numeric';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.className = 'blk-field blk-field-number';
+    input.setAttribute('aria-label', field.label);
+
+    const show = () => {
+        input.value = String(block[key]);
+        input.style.width = `${Math.max(2, input.value.length) + 1.6}ch`;
+    };
+    const commit = (raw) => {
+        // Поле з тим самим значенням не створює запис в історії скасування.
+        const value = normalizeFieldValue(field, raw);
+        if (value !== block[key]) onChange(block.id, key, value);
+        show();
+    };
+    const current = () => (block[key] === RANDOM ? field.default : block[key]);
+    const set = (value) => {
+        commit(value);
+        input.select();
+    };
+    show();
+
+    input.addEventListener('focus', () => {
+        input.select();
+        const steps = [
+            { text: '−', label: 'Менше', run: () => set(current() - field.step) },
+            { text: '+', label: 'Більше', run: () => set(current() + field.step) },
+        ];
+        if (field.min < 0) steps.push({ text: '±', label: 'Змінити знак', run: () => set(-current()) });
+        const quick = (field.quick ?? []).map((value) => (
+            { text: `${value}°`, label: `${value} градусів`, run: () => set(value) }
+        ));
+        if (field.allowRandom) quick.push({ text: RANDOM, label: 'Випадкове значення', run: () => set(RANDOM) });
+        openNumberPopover({ anchor: input, label: field.label, steps, quick });
+    });
+    input.addEventListener('blur', () => {
+        commit(input.value);
+        closePopover();
+    });
+    input.addEventListener('keydown', (event) => {
+        event.stopPropagation();
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            commit(input.value);
+            input.closest('.blk').focus();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            show();
+            input.closest('.blk').focus();
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            set(current() + (event.key === 'ArrowUp' ? field.step : -field.step));
+        }
+    });
+    return input;
+}
+
+function colorField(block, key, field, onChange) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'blk-field blk-field-color';
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-label', `${field.label}: ${block[key]}`);
+    const background = colorDot(block[key]);
+    if (background) {
+        const dot = document.createElement('span');
+        dot.className = 'blk-color-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        dot.style.background = background;
+        button.appendChild(dot);
+    }
+    button.append(textSpan(block[key]), textSpan('▾'));
+    button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const names = field.allowRandom ? [RANDOM, ...field.options] : field.options;
+        openListPopover({
+            anchor: button,
+            label: field.label,
+            items: names.map((name) => ({
+                label: name,
+                dot: colorDot(name),
+                selected: name === block[key],
+                onSelect: () => onChange(block.id, key, name, { refocus: true }),
+            })),
+        });
+    });
+    return button;
+}
+
+function staticField(block, key, field) {
+    const span = document.createElement('span');
+    span.className = 'blk-field';
+    const background = field.kind === 'color' ? colorDot(block[key]) : null;
+    if (background) {
+        const dot = document.createElement('span');
+        dot.className = 'blk-color-dot';
+        dot.style.background = background;
+        span.appendChild(dot);
+    }
+    span.append(String(block[key]));
+    return span;
+}
+
+function phrase(block, definition, onChange) {
+    return definition.parts.map((part) => {
+        if (typeof part === 'string') return textSpan(part);
+        const field = definition.fields[part.field];
+        if (!onChange) return staticField(block, part.field, field);
+        const build = field.kind === 'color' ? colorField : numberField;
+        return build(block, part.field, field, onChange);
+    });
+}
+
+/** «вперед 50», «перейти в x 0 y 0» — для читачів екрана. */
+export function describeBlock(block) {
+    return blockDefinitions[block.type].parts
+        .map((part) => (typeof part === 'string' ? part : block[part.field]))
+        .join(' ');
+}
+
+// ── Блоки ───────────────────────────────────────────────────────────────────
+
+/**
+ * @param tag 'button' для палітри; інакше блок програми або «привид»
+ * @param onChange null — статичні поля
+ */
+export function buildBlock(block, { onChange = null, renderChildren = null, tag = 'div' } = {}) {
+    const definition = blockDefinitions[block.type];
+    const inner = tag === 'button' ? 'span' : 'div';
+    const el = document.createElement(tag);
+    el.className = `blk cat-${definition.category}`;
+
+    const head = document.createElement(inner);
+    head.className = 'blk-head';
+    head.append(...phrase(block, definition, onChange));
+    el.appendChild(head);
+
+    if (!definition.container) {
+        attachShape(el, 'stack', head);
+        return el;
+    }
+    el.classList.add('blk-loop');
+    const mouth = document.createElement(inner);
+    mouth.className = renderChildren ? 'blk-mouth blk-list' : 'blk-mouth blk-mouth-static';
+    if (renderChildren) {
+        mouth.dataset.parent = String(block.id);
+        renderChildren(mouth, block);
+    }
+    const foot = document.createElement(inner);
+    foot.className = 'blk-foot';
+    el.append(mouth, foot);
+    attachShape(el, 'loop', head, mouth, foot);
+    return el;
+}
+
+/** Початок програми: не видаляється й не перетягується. */
+export function buildHat() {
+    const el = document.createElement('div');
+    el.className = 'blk blk-hat cat-start';
+    el.dataset.hat = 'true';
+    const head = document.createElement('div');
+    head.className = 'blk-head';
+    head.append(textSpan('коли натиснуто «Старт»'));
+    el.appendChild(head);
+    attachShape(el, 'hat', head);
+    return el;
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { listArtistModules, versionArtistIndex } from '../scripts/sync-artist-version.mjs';
+import { BLOCKS_INDEX, listArtistModules, listBlocksModules, versionArtistIndex } from '../scripts/sync-artist-version.mjs';
 
 function runTest(name, fn) {
     try {
@@ -127,4 +127,13 @@ runTest('artist/index.html versions its CSS, entry script and every module with 
     }
 
     assert.equal(versionArtistIndex(html, modules, releaseVersion), html, 'artist/index.html is out of sync: run npm run release:sync-version');
+});
+
+runTest('blocks/index.html versions its files and the root modules it imports', () => {
+    const { releaseVersion } = JSON.parse(fs.readFileSync('release-version.json', 'utf8'));
+    const html = fs.readFileSync(BLOCKS_INDEX, 'utf8');
+    const modules = listBlocksModules(process.cwd());
+    assert.ok(modules.includes('./js/main.js'));
+    assert.ok(modules.includes('/js/modules/ravlykInterpreter.js'));
+    assert.equal(versionArtistIndex(html, modules, releaseVersion, BLOCKS_INDEX), html, 'blocks/index.html is out of sync: run npm run release:sync-version');
 });

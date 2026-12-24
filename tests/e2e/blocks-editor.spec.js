@@ -1,0 +1,134 @@
+import { expect, test } from '@playwright/test';
+
+const palette = (page, type) => page.locator(`[data-palette-type="${type}"]`);
+const programBlocks = (page) => page.locator('#workspace [data-block-id]');
+
+/** Чи є на полотні хоч один намальований піксель. */
+const hasDrawing = (page) => page.locator('#ravlyk-canvas').evaluate((canvas) => {
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    return data.some((value, index) => index % 4 === 3 && value > 0);
+});
+
+async function code(page) {
+    await page.locator('#tab-code').click();
+    const lines = await page.locator('.code-line').allTextContents();
+    await page.locator('#tab-blocks').click();
+    return lines.join('\n');
+}
+
+async function dragTo(page, source, target, position) {
+    await source.scrollIntoViewIfNeeded();
+    const from = await source.boundingBox();
+    const to = await target.boundingBox();
+    await page.mouse.move(from.x + 14, from.y + 14);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 30, from.y + 30);
+    await page.mouse.move(to.x + 14 + (position?.x ?? 0), to.y + 14 + (position?.y ?? 0), { steps: 5 });
+    await page.mouse.up();
+}
+
+test.beforeEach(async ({ page }) => {
+    page.errors = [];
+    page.on('pageerror', (error) => page.errors.push(error.message));
+    page.on('console', (message) => {
+        if (message.type() === 'error') page.errors.push(message.text());
+    });
+    await page.goto('/blocks/');
+    await expect(palette(page, 'forward')).toBeVisible();
+});
+
+test.afterEach(async ({ page }) => {
+    expect(page.errors).toEqual([]);
+});
+
+test('@cross-browser-smoke blocks build a program that draws with the main interpreter', async ({ page }) => {
+    await palette(page, 'repeat').click();
+    await page.locator('#workspace .blk-loop > .blk-head').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'forward').click();
+    await palette(page, 'right').click();
+    expect(await code(page)).toBe('повторити 4 (\n  вперед 50\n  праворуч 90\n)');
+
+    expect(await hasDrawing(page)).toBe(false);
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#workspace .is-active')).toHaveCount(1);
+    await expect(page.locator('#status')).toHaveText('Готово!', { timeout: 15_000 });
+    expect(await hasDrawing(page)).toBe(true);
+    await expect(page.locator('.is-active')).toHaveCount(0);
+});
+
+test('field values reach the code and are limited', async ({ page }) => {
+    await palette(page, 'forward').click();
+    const field = page.locator('#workspace .blk-field');
+    await field.fill('5000');
+    await field.press('Enter');
+    await expect(field).toHaveValue('1000');
+    await field.click();
+    await page.locator('.blk-pop-quick', { hasText: 'випадково' }).click();
+    expect(await code(page)).toBe('вперед випадково');
+
+    await palette(page, 'color').click();
+    await page.locator('#workspace button.blk-field').click();
+    await page.getByRole('option', { name: 'темно-синій', exact: true }).click();
+    expect(await code(page)).toBe('вперед випадково\nколір темно-синій');
+});
+
+test('undo, redo, clear and keyboard editing', async ({ page }) => {
+    await palette(page, 'forward').click();
+    await palette(page, 'right').click();
+    await programBlocks(page).nth(1).focus();
+    await page.keyboard.press('ArrowUp');
+    expect(await code(page)).toBe('праворуч 90\nвперед 50');
+    await programBlocks(page).first().focus();
+    await page.keyboard.press('Delete');
+    await expect(programBlocks(page)).toHaveCount(1);
+    await page.locator('#undo-btn').click();
+    await expect(programBlocks(page)).toHaveCount(2);
+    await page.locator('#clear-btn').click();
+    await expect(programBlocks(page)).toHaveCount(0);
+    await page.locator('#undo-btn').click();
+    await page.locator('#redo-btn').click();
+    await expect(programBlocks(page)).toHaveCount(0);
+});
+
+test('stop interrupts a running program and editing is locked meanwhile', async ({ page }) => {
+    await palette(page, 'wait').click();
+    await page.locator('#workspace .blk-field').fill('60');
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#stop-btn')).toBeEnabled();
+    await palette(page, 'forward').click();
+    await expect(programBlocks(page)).toHaveCount(1);
+    await page.locator('#stop-btn').click();
+    await expect(page.locator('#status')).toHaveText('Виконання зупинено.');
+    await expect(page.locator('#run-btn')).toBeEnabled();
+    await expect(page.locator('#clear-btn')).toBeEnabled();
+});
+
+test('the editor link opens the same code in the main editor', async ({ page, context }) => {
+    await palette(page, 'forward').click();
+    await page.locator('#tab-code').click();
+    const [editor] = await Promise.all([context.waitForEvent('page'), page.locator('#open-link').click()]);
+    await expect(editor.locator('#code-editor')).toHaveValue('вперед 50');
+});
+
+test('the page has no horizontal scroll', async ({ page }) => {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('@desktop-chromium-only dragging inserts, nests and deletes blocks', async ({ page }) => {
+    await dragTo(page, palette(page, 'repeat'), page.locator('#workspace .blk-slot'));
+    await expect(programBlocks(page)).toHaveCount(1);
+    await dragTo(page, palette(page, 'forward'), page.locator('#workspace .blk-mouth'));
+    expect(await code(page)).toBe('повторити 4 (\n  вперед 50\n)');
+
+    // Повз програму — блок повертається на місце.
+    const inner = page.locator('#workspace [data-block-id="2"]');
+    await dragTo(page, inner, page.locator('#canvas-box'), { x: 100, y: 100 });
+    expect(await code(page)).toBe('повторити 4 (\n  вперед 50\n)');
+
+    // На палітру — видаляється.
+    await dragTo(page, inner, page.locator('#palette-title'));
+    expect(await code(page)).toBe('повторити 4 (\n)');
+    await page.locator('#undo-btn').click();
+    expect(await code(page)).toBe('повторити 4 (\n  вперед 50\n)');
+});

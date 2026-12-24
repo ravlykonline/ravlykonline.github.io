@@ -122,6 +122,16 @@ runTest('sw: generated critical and optional manifests match publication policy'
     assert.equal(new Set(expected.urls).size, expected.urls.length);
 });
 
+runTest('sw: the block editor is precached with the root modules it imports', () => {
+    const { criticalUrls, optionalUrls } = buildPrecacheManifest();
+    const html = fs.readFileSync('blocks/index.html', 'utf8');
+    const version = html.match(/js\/main\.js\?v=([^"]+)"/)[1];
+    for (const url of ['/blocks/', `/blocks/js/main.js?v=${version}`, `/blocks/css/page.css?v=${version}`, `/js/modules/ravlykInterpreter.js?v=${version}`]) {
+        assert.ok(optionalUrls.includes(url), url);
+    }
+    assert.equal(criticalUrls.some((url) => url.startsWith('/blocks/')), false);
+});
+
 runTest('sw: the artist game is precached as optional files with the versions it requests', () => {
     const { criticalUrls, optionalUrls } = buildPrecacheManifest();
     const artistIndex = fs.readFileSync('artist/index.html', 'utf8');

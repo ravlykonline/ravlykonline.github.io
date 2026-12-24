@@ -13,6 +13,8 @@ runTest('release token guard recognises cache-versioned assets', () => {
     assert.equal(isTokenGovernedAsset('artist/js/main.js'), true);
     assert.equal(isTokenGovernedAsset('artist/js/core/codegen.js'), true);
     assert.equal(isTokenGovernedAsset('artist/css/blocks.css'), true);
+    assert.equal(isTokenGovernedAsset('blocks/index.html'), true);
+    assert.equal(isTokenGovernedAsset('blocks/js/core/codegen.js'), true);
     assert.equal(isTokenGovernedAsset('artist/tests/art.core.test.js'), false);
     assert.equal(isTokenGovernedAsset('artist/README.md'), false);
 });
