@@ -5,7 +5,7 @@
 export default [
     {
         // Lint production JS only. Tests use assert/process which trigger some rules.
-        files: ['js/**/*.js', 'sw.js', 'artist/js/**/*.js'],
+        files: ['js/**/*.js', 'sw.js', 'artist/js/**/*.js', 'blocks/js/**/*.js'],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'module',
