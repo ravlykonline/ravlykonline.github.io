@@ -175,6 +175,7 @@ const OPTIONAL_PRECACHE_URLS = [
     '/assets/images/ravlyk-snail.svg',
     '/assets/images/ravlyk.png',
     '/assets/images/resources/artist-screenshot.png',
+    '/assets/images/resources/blocks-screenshot.png',
     '/assets/images/resources/game-screenshot.png',
     '/assets/images/resources/go-screenshot.png',
     '/favicon-16x16.png',
