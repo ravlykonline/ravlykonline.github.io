@@ -123,7 +123,7 @@ runTest('lessons page wires copy and open-in-editor actions to its code examples
     const html = fs.readFileSync('lessons.html', 'utf8');
 
     assert.match(script, /initCodeExampleActions\(\{[^}]*'pre\.code-example'/);
-    assert.equal((html.match(/class="lesson-progress"/g) ?? []).length, 10);
+    assert.equal((html.match(/class="lesson-progress"/g) ?? []).length, 17);
     assert.match(html, /<nav aria-label="Навігація уроками">\s*<div class="tabs-container" role="tablist"/);
 });
 
@@ -137,13 +137,13 @@ runTest('production lessons page keeps lesson0 structure and manual deep links',
 
     assert.equal(html.includes('id="lesson0-tab"'), true, 'lessons.html must expose lesson0 tab');
     assert.equal(html.includes('id="lesson0" class="lesson-content active"'), true, 'lessons.html must start from lesson0');
-    assert.equal(tabMatches.length, 10, 'lessons.html must expose 10 lesson tabs from lesson0 to lesson9');
-    assert.equal(panelMatches.length, 10, 'lessons.html must expose 10 lesson panels from lesson0 to lesson9');
-    assert.equal(pathRowMatches.length, 9, 'lessons.html must keep the lesson path table for lessons 1-9');
+    assert.equal(tabMatches.length, 17, 'lessons.html must expose 17 lesson tabs from lesson0 to lesson16');
+    assert.equal(panelMatches.length, 17, 'lessons.html must expose 17 lesson panels from lesson0 to lesson16');
+    assert.equal(pathRowMatches.length, 16, 'lessons.html must keep the lesson path table for lessons 1-16');
     assert.equal(html.includes('manual.html#movement'), true, 'lessons.html must keep movement manual link');
     assert.equal(html.includes('manual.html#game-mode'), true, 'lessons.html must keep game-mode manual link');
-    assert.equal(manualLinkMatches.length, 9, 'lessons.html must keep CTA-style manual deep links across the course');
-    assert.equal(html.includes('class="lesson-manual-link-group"'), true, 'lessons.html must keep grouped manual links for lesson7');
+    assert.equal(html.includes('manual.html#while-and-stop'), true, 'lessons.html must link the while and stop manual section');
+    assert.equal(manualLinkMatches.length, 10, 'lessons.html must keep CTA-style manual deep links across the course');
     assert.equal(html.includes('class="manual-table lesson-path-table"'), true, 'lessons.html must keep the lesson path table styling hook');
     assert.equal(detailsMatches.length >= 8, true, 'lessons.html must keep expandable hint and answer blocks');
     assert.equal(html.includes('class="bottom-nav-buttons"'), true, 'lessons.html must keep bottom site navigation');
@@ -151,30 +151,39 @@ runTest('production lessons page keeps lesson0 structure and manual deep links',
     assert.equal(html.includes('Подумай наприкінці циклу:'), true, 'lessons.html must keep the final reflection block label');
 });
 
-runTest('production lessons page keeps new structure hooks for lesson0 and lesson7', () => {
+runTest('production lessons page keeps new structure hooks for lesson0 and lesson9', () => {
     const html = fs.readFileSync('lessons.html', 'utf8');
 
     assert.equal(html.includes('class="lesson-subsection lesson-intro-subsection" aria-labelledby="lesson0-goal-title"'), true, 'lessons.html must keep lesson0 subsection wrappers');
     assert.equal(html.includes('class="lesson-subsection lesson-example-subsection lesson-path-section"'), true, 'lessons.html must keep the lesson path section');
-    assert.equal(html.includes('id="lesson7-function-title"'), true, 'lessons.html must keep the lesson7 functions subsection');
+    assert.equal(html.includes('id="lesson9-function-title"'), true, 'lessons.html must keep the lesson9 functions subsection');
     assert.equal(html.includes('manual.html#variables'), true, 'lessons.html must keep the variables deep link');
     assert.equal(html.includes('manual.html#functions'), true, 'lessons.html must keep the functions deep link');
 });
 
-runTest('lessons 4, 6, 7, 8 and 9 keep staged learning routes without changing ids', () => {
+runTest('every lesson has one tab and one panel, and lessons 7-16 introduce one idea each', () => {
     const html = fs.readFileSync('lessons.html', 'utf8');
-    for (let lesson = 0; lesson <= 9; lesson++) {
+    for (let lesson = 0; lesson <= 16; lesson++) {
         assert.equal((html.match(new RegExp(`<article id="lesson${lesson}"`, 'g')) || []).length, 1);
         assert.equal((html.match(new RegExp(`id="lesson${lesson}-tab"`, 'g')) || []).length, 1);
     }
     assert.match(html, /Додаткове дослідження: 360\/N/);
     assert.match(html, /На цьому можна завершити заняття\. До координат повернися наступного разу\./);
-    assert.match(html, /Етап А — змінна зі значенням/);
-    assert.match(html, /Етап Б — оновлення змінної/);
-    assert.match(html, /Етап В — функція без параметрів/);
-    assert.match(html, /Етап Г — функція з параметром/);
-    assert.match(html, /Етап А — <code>якщо число &gt; 5<\/code>/);
-    assert.match(html, /Етап Г — остача <code>%<\/code>/);
+    // New ideas must not appear in a lesson before the one that explains them.
+    const lessonCode = (lesson) => {
+        const start = html.indexOf(`<article id="lesson${lesson}"`);
+        const article = html.slice(start, html.indexOf('</article>', start));
+        return [...article.matchAll(/<pre class="code-example"[^>]*>([\s\S]*?)<\/pre>/g)].map((match) => match[1]).join('\n');
+    };
+    for (const [idea, firstLesson] of [
+        [/створити/, 7], [/(\S+) = \1 \+/, 8], [/створити \S+\(\)/, 9], [/створити \S+\([а-яіїєґ]/, 10],
+        [/якщо/, 11], [/ % /, 12], [/край/, 13], [/поки|стоп/, 14], [/грати|клавіша/, 15],
+    ]) {
+        for (let lesson = 0; lesson < firstLesson; lesson++) {
+            assert.doesNotMatch(lessonCode(lesson), idea, `lesson ${lesson} uses ${idea} before lesson ${firstLesson}`);
+        }
+        assert.match(lessonCode(firstLesson), idea);
+    }
     assert.match(html, /Завдання без клавіатури або офлайн/);
 });
 
