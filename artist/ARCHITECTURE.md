@@ -35,7 +35,7 @@ js/core/                 чиста логіка без DOM
   ghost.js               пунктир і bestBlocks із lesson.solution
   describe.js            тексти для читачів екрана (статус равлика, опис фігури)
   stars.js               форматування зірок
-  state.js               appState (пам'ять сесії; програми рівнів — лише в пам'яті сторінки)
+  state.js               appState (пам'ять сесії; програми рівнів — лише в пам'яті сторінки; hasUnsavedPrograms() вирішує, чи питати перед закриттям)
   levelLink.js           ?level=N — розбір і побудова (чисті функції)
   plural.js              pluralUk: «1 крок, 2 кроки, 5 кроків»
 

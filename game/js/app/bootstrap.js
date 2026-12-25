@@ -63,6 +63,8 @@ export function bootGame() {
     EventBus.reset();
 
     const campaignTotals = createCampaignTotals();
+    // Результат рівня, який чекає, поки дитина закриє завдання чи паузу.
+    let pendingResult = null;
 
     /**
      * Запустити рівень: перезаписати лічильники під його цілі
@@ -72,6 +74,7 @@ export function bootGame() {
     function startLevel(level) {
         const levelConfig = createLevelConfig(level);
 
+        pendingResult = null;
         resetSceneManager();
         ScoreSystem.init({
             eventBus: EventBus,
@@ -85,7 +88,7 @@ export function bootGame() {
         HUDController.expandTemporarily(2000);
     }
 
-    EventBus.on('level:completed', (result) => {
+    function showLevelResult(result) {
         campaignTotals.apples += result.apples;
         campaignTotals.pears += result.pears;
         campaignTotals.stars += result.stars;
@@ -109,6 +112,20 @@ export function bootGame() {
 
         // Останній рівень пройдено — фінальний екран із сумою за всю гру.
         EventBus.emit('game:won', { ...campaignTotals });
+    }
+
+    // Усі вікна мають спільну кнопку #dialog-btn. Якщо покласти екран рівня поверх
+    // відкритого вікна, натискання закриє не те вікно і гра зависне.
+    EventBus.on('level:completed', (result) => {
+        if (SceneManager.active instanceof GameScene) showLevelResult(result);
+        else pendingResult = result;
+    });
+
+    EventBus.on('game:resumed', () => {
+        if (!pendingResult) return;
+        const result = pendingResult;
+        pendingResult = null;
+        showLevelResult(result);
     });
 
     EventBus.on('game:won', (stats) => {

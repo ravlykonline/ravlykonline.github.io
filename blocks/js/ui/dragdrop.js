@@ -7,6 +7,9 @@
  *  - палець на палітрі: рух уздовж неї гортає список, рух убік від неї тягне блок;
  *    з гортання можна перейти в перетягування, не відриваючи пальця. Браузер тут
  *    не допоможе: почавши гортати сам, він забирає жест і скасовує pointer-події;
+ *  - палець на блоці довгої програми: рух угору чи вниз гортає полотно до кінця жесту
+ *    (палітра-смітник поруч, тож гортання не може стати видаленням); щоб узяти блок,
+ *    його тягнуть убік або притримують HOLD_DELAY мс;
  *  - беремо «хвіст» (блок і всі під ним у тому ж списку); оригінали зникають
  *    з моделі, під курсором — «привид»;
  *  - точки зчеплення збираються з DOM один раз на початку (у координатах вмісту
@@ -25,6 +28,8 @@ export const DRAG_THRESHOLD = 6;
 const PULL_RATIO = 0.4;
 /** Гортання стає перетягуванням, коли палець відійшов від лінії гортання на стільки px. */
 const PULL_DISTANCE = 20;
+/** Стільки мс притримати блок на полотні, щоб узяти його, а не гортати програму. */
+const HOLD_DELAY = 300;
 const EDGE_ZONE = 44;
 const MAX_SCROLL_SPEED = 18;
 
@@ -113,6 +118,7 @@ export function createDragController({
   // ── Життєвий цикл ────────────────────────────────────────────────────────
 
   function cleanupListeners() {
+    window.clearTimeout(candidate?.holdTimer);
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointercancel', onPointerCancel);
@@ -122,6 +128,9 @@ export function createDragController({
     window.removeEventListener('scroll', updateDrag);
   }
 
+  /** Програма гортається пальцем лише вниз і вгору; null — вона вміщується на полотні. */
+  const canvasAxis = () => (canvas.scrollHeight > canvas.clientHeight + 1 ? 'y' : null);
+
   /** Напрямок, у якому палітра зараз гортається, або null, якщо все вміщується. */
   function paletteAxis() {
     if (paletteList.scrollWidth > paletteList.clientWidth + 1) {
@@ -130,14 +139,15 @@ export function createDragController({
     return paletteList.scrollHeight > paletteList.clientHeight + 1 ? 'y' : null;
   }
 
-  /** true, якщо рух пішов на гортання палітри, а не на перетягування блока. */
-  function scrollPalette(event, dx, dy) {
-    const { axis } = candidate;
+  /** true, якщо рух пішов на гортання, а не на перетягування блока. */
+  function scrollByFinger(event, dx, dy) {
+    const { axis, scroller } = candidate;
     if (!axis) return candidate.locked;
     const along = Math.abs(axis === 'x' ? dx : dy);
     const across = Math.abs(axis === 'x' ? dy : dx);
-    const pulled = candidate.scrolling ? across >= PULL_DISTANCE && across > along * PULL_RATIO : across > along * PULL_RATIO;
+    const pulled = scroller === canvas ? !candidate.scrolling && across > along : candidate.scrolling ? across >= PULL_DISTANCE && across > along * PULL_RATIO : across > along * PULL_RATIO;
     if (pulled && !candidate.locked) return false;
+    window.clearTimeout(candidate.holdTimer);
     candidate.scrolling = true;
     const position = axis === 'x' ? event.clientX : event.clientY;
     const delta = candidate.last - position;
@@ -145,12 +155,12 @@ export function createDragController({
     candidate.velocity = 0.6 * (delta / elapsed) + 0.4 * candidate.velocity;
     candidate.last = position;
     candidate.lastTime = event.timeStamp;
-    paletteList[axis === 'x' ? 'scrollLeft' : 'scrollTop'] += delta;
+    scroller[axis === 'x' ? 'scrollLeft' : 'scrollTop'] += delta;
     return true;
   }
 
-  /** Після швидкого руху палітра ще трохи котиться, як під час звичайного гортання. */
-  function glide({ axis, velocity, lastTime }, now) {
+  /** Після швидкого руху список ще трохи котиться, як під час звичайного гортання. */
+  function glide({ axis, scroller, velocity, lastTime }, now) {
     if (now - lastTime > 60) return;
     const property = axis === 'x' ? 'scrollLeft' : 'scrollTop';
     let speed = velocity;
@@ -158,7 +168,7 @@ export function createDragController({
     const step = (time) => {
       const elapsed = Math.max(0, time - previous);
       previous = time;
-      paletteList[property] += speed * elapsed;
+      scroller[property] += speed * elapsed;
       speed *= Math.exp(-elapsed / 220);
       glideFrame = Math.abs(speed) > 0.03 ? window.requestAnimationFrame(step) : 0;
     };
@@ -322,15 +332,20 @@ export function createDragController({
 
   // ── Обробники подій ──────────────────────────────────────────────────────
 
+  function take(event) {
+    window.clearTimeout(candidate.holdTimer);
+    startDrag(event);
+    scrollFrame = window.requestAnimationFrame(autoScroll);
+  }
+
   function onPointerMove(event) {
     if (!candidate || event.pointerId !== candidate.pointerId) return;
     const dx = event.clientX - candidate.startX;
     const dy = event.clientY - candidate.startY;
     if (!session) {
       if (!candidate.scrolling && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-      if (candidate.touchPalette && scrollPalette(event, dx, dy)) return;
-      startDrag(event);
-      scrollFrame = window.requestAnimationFrame(autoScroll);
+      if (candidate.scroller && scrollByFinger(event, dx, dy)) return;
+      take(event);
       return;
     }
     event.preventDefault();
@@ -373,13 +388,14 @@ export function createDragController({
   }
 
   function begin(event, source, el) {
-    const touchPalette = source.kind === 'palette' && event.pointerType !== 'mouse';
+    const touch = event.pointerType !== 'mouse';
     const locked = isLocked();
-    // Під час виконання палітру все одно можна гортати пальцем.
-    if (candidate || session || (locked && !touchPalette)) return;
+    // Під час виконання палітру й програму все одно можна гортати пальцем.
+    if (candidate || session || (locked && !touch)) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const rect = el.getBoundingClientRect();
-    const axis = touchPalette ? paletteAxis() : null;
+    const fromPalette = source.kind === 'palette';
+    const axis = touch ? (fromPalette ? paletteAxis() : canvasAxis()) : null;
     candidate = {
       source,
       el,
@@ -387,7 +403,7 @@ export function createDragController({
       startX: event.clientX,
       startY: event.clientY,
       offset: { x: event.clientX - rect.left, y: event.clientY - rect.top },
-      touchPalette,
+      scroller: touch ? (fromPalette ? paletteList : canvas) : null,
       locked,
       axis,
       scrolling: false,
@@ -395,6 +411,10 @@ export function createDragController({
       lastTime: event.timeStamp,
       velocity: 0,
     };
+    if (axis && !fromPalette && !locked) {
+      const { clientX, clientY, pointerType } = event;
+      candidate.holdTimer = window.setTimeout(() => take({ clientX, clientY, pointerType }), HOLD_DELAY);
+    }
     window.addEventListener('pointermove', onPointerMove, { passive: false });
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerCancel);
@@ -403,7 +423,13 @@ export function createDragController({
 
   editor.addEventListener('dragstart', (event) => event.preventDefault());
 
+  // Притримування пальцем бере блок, а не відкриває меню браузера.
+  canvas.addEventListener('contextmenu', (event) => {
+    if (candidate?.scroller) event.preventDefault();
+  });
+
   canvas.addEventListener('pointerdown', (event) => {
+    window.cancelAnimationFrame(glideFrame);
     const el = event.target.closest('.blk');
     if (!el || el.dataset.hat) return;
     if (event.target.closest(INTERACTIVE)) return;

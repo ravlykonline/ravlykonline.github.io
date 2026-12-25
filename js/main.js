@@ -168,11 +168,11 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Make interpreter instance globally accessible for accessibility module if needed (alternative to event bus)
     window.ravlykInterpreterInstance = interpreter;
-    window.addEventListener('beforeunload', () => {
-        if (window.ravlykInterpreterInstance && typeof window.ravlykInterpreterInstance.destroy === 'function') {
-            window.ravlykInterpreterInstance.destroy();
-        }
-    }, { once: true });
+    // pagehide, а не beforeunload: на запит про незбережений код дитина може вибрати «залишитися».
+    window.addEventListener('pagehide', (event) => {
+        // Сторінка з кешу «Назад/Вперед» може повернутися, тож інтерпретатор їй ще потрібен.
+        if (!event.persisted) window.ravlykInterpreterInstance?.destroy?.();
+    });
 
 
     let workspace = null;
@@ -238,6 +238,8 @@ document.addEventListener('DOMContentLoaded', () => {
         executionController,
         onGifProgress,
         confirmCodeReplacement: () => window.confirm('Замінити поточний код кодом із файлу? Незбережені зміни буде втрачено.'),
+        confirmSharedCodeReplacement: () => window.confirm('Замінити твій код кодом із посилання? Незбережені зміни буде втрачено.'),
+        isExampleCode: (code) => Array.from(exampleBlocks).some((block) => block.getAttribute('data-code') === code),
         onCodeLoaded: () => {
             editorUi.setEditorErrorLine(null);
             editorUi.updateEditorDecorations();
@@ -349,6 +351,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     lifecycleController.initialize();
     fileActions.loadCodeFromUrlHash();
+    window.addEventListener('hashchange', fileActions.openSharedLink);
+    // Код ніде не зберігається сам, тому перед закриттям сторінки перепитуємо.
+    window.addEventListener('beforeunload', (event) => {
+        if (fileActions.hasUnsavedChanges()) event.preventDefault();
+    });
     workspace = setupWorkspaceTabs(workspaceTabs, workspacePanels, lifecycleController.scheduleResize);
     navigationPrefetch.scheduleSecondaryPagesPrefetch();
 

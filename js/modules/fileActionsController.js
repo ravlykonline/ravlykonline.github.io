@@ -20,6 +20,8 @@ export function createFileActionsController({
     showInfoMessage,
     onCodeLoaded,
     confirmCodeReplacement = () => false,
+    confirmSharedCodeReplacement = () => false,
+    isExampleCode = () => false,
     getCanvasBackgroundColor,
     interpreter,
     executionController,
@@ -31,10 +33,24 @@ export function createFileActionsController({
     let activeGifCapture = null;
     let activeGifEncoding = null;
     let importRequest = 0;
+    /** Код, який уже є у файлі дитини або в посиланні: його втрата не страшна. */
+    let savedCode = '';
+
+    const isBusy = () => Boolean(interpreter?.isExecuting || executionController?.isSessionActive?.());
+
+    function hasUnsavedChanges() {
+        const code = codeEditor.value || '';
+        return code.trim() !== '' && code !== savedCode && !isExampleCode(code);
+    }
+
+    /** Після збереження чи відкриття файлу старе посилання в адресі повернуло б інший код. */
+    function forgetSharedLink() {
+        if (typeof window === 'undefined' || !window.location?.hash) return;
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
 
     async function openCodeFromFile(file) {
         const request = ++importRequest;
-        const isBusy = () => interpreter?.isExecuting || executionController?.isSessionActive?.();
         if (!file || isBusy()) return;
         const originalCode = codeEditor.value;
         if (!/\.txt$/i.test(file.name)) {
@@ -77,6 +93,8 @@ export function createFileActionsController({
         if (originalCode.trim() && originalCode !== code && !confirmCodeReplacement()) return;
         // Treat even HTML/JavaScript-looking text only as editable source, never as DOM or JS.
         codeEditor.value = code;
+        savedCode = codeEditor.value;
+        forgetSharedLink();
         onCodeLoaded?.();
         showInfoMessage('Код відкрито з файлу. Переглянь його перед запуском.', 0);
     }
@@ -134,6 +152,8 @@ export function createFileActionsController({
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(link.href);
+            savedCode = code;
+            forgetSharedLink();
             showSuccessMessage('Код збережено!');
         } catch (error) {
             showError(errorMessages.SAVE_CODE_ERROR, 0);
@@ -166,36 +186,59 @@ export function createFileActionsController({
         }
     }
 
+    /** true, якщо код із посилання опинився в редакторі. */
     function loadCodeFromUrlHash() {
         const hashRaw = String(window.location.hash || '');
-        if (!hashRaw.startsWith('#')) return;
+        if (!hashRaw.startsWith('#')) return false;
         if (hashRaw.length > maxShareUrlLengthChars) {
             showError(errorMessages.SHARE_LINK_TOO_LONG, 0);
-            return;
+            return false;
         }
         const hashValue = hashRaw.slice(1);
-        if (!hashValue) return;
+        if (!hashValue) return false;
 
         const hashParams = new URLSearchParams(hashValue);
         const encodedCode = hashParams.get('code');
-        if (!encodedCode) return;
+        if (!encodedCode) return false;
         if (encodedCode.length > maxShareUrlLengthChars) {
             showError(errorMessages.SHARE_LINK_TOO_LONG, 0);
-            return;
+            return false;
         }
 
         try {
             const decodedCode = decodeCodeFromUrlHash(encodedCode);
             if (decodedCode.length > maxCodeLengthChars) {
                 showError(errorMessages.CODE_TOO_LONG, 0);
-                return;
+                return false;
             }
             codeEditor.value = decodedCode;
+            savedCode = codeEditor.value;
             onCodeLoaded?.();
             showInfoMessage('Код завантажено з посилання. Переглянь його перед запуском.', 0);
+            return true;
         } catch {
             showError(errorMessages.SHARE_LINK_INVALID, 0);
+            return false;
         }
+    }
+
+    /**
+     * Посилання вставили в адресу вже відкритого редактора. Якщо код лишається старий,
+     * повертаємо й стару адресу: інакше після перезавантаження він мовчки зміниться.
+     */
+    function openSharedLink({ oldURL }) {
+        if (!new URLSearchParams(window.location.hash.slice(1)).get('code')) return;
+        const keepCurrentCode = () => window.history.replaceState(null, '', oldURL);
+        if (isBusy()) {
+            keepCurrentCode();
+            showInfoMessage('Зачекай, поки завершиться поточне виконання, і відкрий посилання ще раз.');
+            return;
+        }
+        if (hasUnsavedChanges() && !confirmSharedCodeReplacement()) {
+            keepCurrentCode();
+            return;
+        }
+        if (!loadCodeFromUrlHash()) keepCurrentCode();
     }
 
     async function saveGif() {
@@ -304,5 +347,7 @@ export function createFileActionsController({
         isGifActive: () => gifExportActive && activeGifCapture !== null,
         shareCodeAsLink,
         loadCodeFromUrlHash,
+        openSharedLink,
+        hasUnsavedChanges,
     };
 }

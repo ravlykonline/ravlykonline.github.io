@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { blk, countBlocksIn, withIds } from '../js/core/blockTree.js';
 import { blockDefinitions } from '../js/data/blocks.js';
 import { createTurtle, moveBack, moveForward, turnRight, turnLeft, penUp, penDown, setColor } from '../js/domain/turtle.js';
-import { appState } from '../js/core/state.js';
+import { appState, clearLevelMemory, hasUnsavedPrograms, setLesson } from '../js/core/state.js';
+import { lessons } from '../js/data/lessons.js';
 import {
   clearWorkspace, countBlocks, createBlock, findBlock, insertBlock, moveBlockInList,
   moveBlockUp, moveBlockDown, moveBlockOut, updateBlockParam,
@@ -440,4 +441,27 @@ runTest('welcome demo: a closed house inside the demo viewBox that gives away no
     if (!lesson.solution) continue;
     assert.equal(compareShapes(segments, getGhostSegments(lesson)).ok, false, `${lesson.id} differs from the demo`);
   }
+});
+
+runTest('unsaved programs: unfinished levels and free drawing count, untouched and finished ones do not', () => {
+  const program = () => [{ ...blk('forward'), id: 9001 }];
+  const debugging = lessons.findIndex((lesson) => lesson.startBlocks);
+  const free = lessons.findIndex((lesson) => lesson.success.mode === 'free');
+  clearLevelMemory();
+  appState.doneLessons.clear();
+  setLesson(debugging);
+  assert.equal(hasUnsavedPrograms(), false, 'початкова програма рівня не є роботою дитини');
+  setLesson(0);
+  appState.workspace = program();
+  setLesson(1);
+  assert.equal(hasUnsavedPrograms(), true, 'програма іншого рівня теж зникне');
+  appState.doneLessons.add(0);
+  assert.equal(hasUnsavedPrograms(), false);
+  appState.doneLessons.add(free);
+  setLesson(free);
+  appState.workspace = program();
+  assert.equal(hasUnsavedPrograms(), true, 'вільний малюнок ніде не зберігається');
+  appState.doneLessons.clear();
+  clearLevelMemory();
+  setLesson(0);
 });
