@@ -55,6 +55,23 @@ function rememberCurrentLesson() {
   });
 }
 
+const withoutIds = (blocks) => JSON.stringify(blocks, (key, value) => (key === 'id' ? undefined : value));
+
+/**
+ * Чи є програма, яку шкода втратити: змінена на ще не пройденому рівні або малюнок
+ * на вільному. Результат пройденого рівня вже збережено, тож про нього не питаємо.
+ */
+export function hasUnsavedPrograms() {
+  rememberCurrentLesson();
+  return lessons.some((lesson, index) => {
+    const program = levelMemory.get(lesson.id);
+    if (!program || (appState.doneLessons.has(index) && lesson.success.mode !== 'free')) return false;
+    if (program.loose.length > 0) return true;
+    return program.workspace.length > 0
+      && withoutIds(program.workspace) !== withoutIds(withIds(lesson.startBlocks ?? [], 1));
+  });
+}
+
 /** Скидає пам’ять програм (для тестів). */
 export function clearLevelMemory() {
   levelMemory.clear();

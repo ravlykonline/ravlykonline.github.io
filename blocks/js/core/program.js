@@ -79,6 +79,11 @@ export function whileAround(program, id) {
     return found?.block ?? null;
 }
 
+/** Скільки блоків у списку разом із вкладеними. */
+export function countBlocks(list) {
+    return list.reduce((sum, block) => sum + 1 + childLists(block).reduce((inner, child) => inner + countBlocks(child.list), 0), 0);
+}
+
 export function maxId(list) {
     return list.reduce((max, block) => Math.max(max, block.id, ...childLists(block).map((child) => maxId(child.list))), 0);
 }

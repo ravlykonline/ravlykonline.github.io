@@ -422,6 +422,7 @@ dragController = createDragController({
         if (mode === 'snap') tree.insertAt(program, dragTail, slot);
         pushSnapshot(dragSnapshot);
         render();
+        if (mode === 'delete') setStatus(`Видалено блоків: ${tree.countBlocks(dragTail)}. Кнопка «Скасувати» (↶) поверне їх.`);
     },
     onCancel(source) {
         if (source.kind !== 'block') return;

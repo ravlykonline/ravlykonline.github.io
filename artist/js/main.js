@@ -9,7 +9,7 @@ import { createLessonMenu } from './ui/lessonMenu.js';
 import { createMoreMenu } from './ui/moreMenu.js';
 import { createPopupToggle } from './ui/popupToggle.js';
 import { createTurtleForLesson } from './domain/turtle.js';
-import { appState, markLessonDone, resetRuntimeState, resetToStartingProgram, setActiveBlock, setLesson, setRunning, setSpeed, setView } from './core/state.js';
+import { appState, hasUnsavedPrograms, markLessonDone, resetRuntimeState, resetToStartingProgram, setActiveBlock, setLesson, setRunning, setSpeed, setView } from './core/state.js';
 import {
   appendToTarget, attachAbove, clampBlockParam, cloneDoc, countBlocks, createBlock, findInDoc, getDoc,
   liftTail, moveDownInDoc, moveOutInDoc, moveUpInDoc, placeLoose, placeTail, pruneLoose, removeFromDoc,
@@ -844,6 +844,10 @@ function bindEvents() {
     if (event.target === dom.resetConfirmOverlay) setResetConfirmOpen(false);
   });
 
+  // Програми живуть лише в пам’яті сторінки, тому перед закриттям перепитуємо.
+  window.addEventListener('beforeunload', (event) => {
+    if (hasUnsavedPrograms()) event.preventDefault();
+  });
   document.addEventListener('keydown', (event) => {
     const { key, code, ctrlKey, metaKey, shiftKey } = event;
     const isInput = document.activeElement?.tagName === 'INPUT';

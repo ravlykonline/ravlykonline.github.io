@@ -155,6 +155,7 @@ export class GameScene {
     resume() {
         this.input.mouse.isDown = false;
         this.announcer.announce(t('announcer.gameResumed'));
+        this.eventBus.emit('game:resumed');
     }
 
     renderObstacles() {

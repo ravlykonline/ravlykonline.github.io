@@ -158,3 +158,50 @@ test('@desktop-chromium-only adventure places large animals without overlaps or 
   expect(result.bad).toBe(0);
   expect(result.size).toBeGreaterThanOrEqual(112);
 });
+
+/** Доводить лічильники до стану «лишилося одне завдання» і розв'язує його. */
+async function solveLastTask(page) {
+  await approachNpc(page, 'odd-one-out-leaves-acorn');
+  await page.evaluate(async () => {
+    const { ScoreSystem } = await import('/game/js/systems/score-system.js');
+    ScoreSystem.apples = ScoreSystem.totalApples;
+    ScoreSystem.pears = ScoreSystem.totalPears;
+    ScoreSystem.stars = ScoreSystem.totalStars - 1;
+  });
+  await page.getByRole('button', { name: 'Завдання · Мишка' }).click();
+  await page.getByRole('dialog').locator('button[data-choice-id="acorn"]').click();
+}
+
+const sceneNames = (page) => page.evaluate(async () => {
+  const { SceneManager } = await import('/game/js/scenes/scene-manager.js');
+  return SceneManager.stack.map(scene => scene.constructor.name);
+});
+
+test('@desktop-chromium-only the level result waits until the last task is closed', async ({ page }) => {
+  await page.goto('/game/');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Вирушити в подорож' }).click();
+  await solveLastTask(page);
+
+  // Довше за паузу перед екраном рівня: дитина розглядає розв'язане завдання.
+  await page.waitForTimeout(2000);
+  expect(await sceneNames(page)).toEqual(['GameScene', 'DialogScene']);
+  await dialog.getByRole('button', { name: 'Готово' }).click();
+  expect(await sceneNames(page)).toEqual(['GameScene', 'LevelCompleteScene']);
+
+  await page.locator('#dialog-btn').click();
+  expect(await sceneNames(page)).toEqual(['GameScene']);
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#stars-count')).toHaveText(/^0\//);
+});
+
+test('@desktop-chromium-only the level result still appears when the task is closed at once', async ({ page }) => {
+  await page.goto('/game/');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Вирушити в подорож' }).click();
+  await solveLastTask(page);
+  await dialog.getByRole('button', { name: 'Готово' }).click();
+  await expect.poll(() => sceneNames(page)).toEqual(['GameScene', 'LevelCompleteScene']);
+  await page.locator('#dialog-btn').click();
+  expect(await sceneNames(page)).toEqual(['GameScene']);
+});

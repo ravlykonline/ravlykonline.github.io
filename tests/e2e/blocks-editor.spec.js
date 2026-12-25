@@ -811,4 +811,59 @@ test.describe('touch gestures on the phone palette', () => {
         expect(await scrolled(page)).toBeGreaterThan(80);
         expect(await code(page)).toBe('праворуч 90');
     });
+
+    /** Довга програма, прокручена донизу, як після додавання блоків. */
+    async function longProgram(page) {
+        for (let i = 0; i < 14; i += 1) await palette(page, 'forward').click();
+        await expect(programBlocks(page)).toHaveCount(14);
+        const canvas = page.locator('#workspace');
+        await canvas.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+        return canvas;
+    }
+    const middleBlock = (page) => programBlocks(page).nth(10);
+    const scrollTop = (canvas) => canvas.evaluate((node) => node.scrollTop);
+
+    /** Рух від блока до середини палітри: під час гортання палець часто закінчує саме там. */
+    async function toPalette(page, source) {
+        const from = await source.boundingBox();
+        const bin = await page.locator('#palette-list').boundingBox();
+        return bin.y + bin.height / 2 - (from.y + 16);
+    }
+
+    test('@desktop-chromium-only a vertical swipe over blocks scrolls the program and deletes nothing', async ({ page }) => {
+        const canvas = await longProgram(page);
+        const before = await scrollTop(canvas);
+        expect(before).toBeGreaterThan(50);
+        // Дуга великого пальця: спершу вниз, потім помітно вбік, кінець — над палітрою.
+        const down = await toPalette(page, middleBlock(page));
+        await swipe(page, middleBlock(page), [[4, down / 2], [90, down / 2]]);
+        await expect(programBlocks(page)).toHaveCount(14);
+        expect(await scrollTop(canvas)).toBeLessThan(before - 40);
+    });
+
+    test('@desktop-chromium-only a block pulled sideways or held is dragged, and deleting is announced', async ({ page }) => {
+        await longProgram(page);
+        let down = await toPalette(page, middleBlock(page));
+        await swipe(page, middleBlock(page), [[60, 6], [0, down - 6]]);
+        await expect(programBlocks(page)).toHaveCount(10);
+        await expect(page.locator('#status')).toHaveText('Видалено блоків: 4. Кнопка «Скасувати» (↶) поверне їх.');
+        await page.locator('#undo-btn').click();
+        await expect(programBlocks(page)).toHaveCount(14);
+
+        const client = await page.context().newCDPSession(page);
+        const block = programBlocks(page).nth(12);
+        await block.scrollIntoViewIfNeeded();
+        const box = await block.boundingBox();
+        const x = box.x + 16;
+        let y = box.y + 16;
+        down = await toPalette(page, block);
+        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        await expect(page.locator('.blk-ghost')).toHaveCount(1);
+        for (let step = 0; step < 8; step += 1) {
+            y += down / 8;
+            await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+        }
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect(programBlocks(page)).toHaveCount(12);
+    });
 });
