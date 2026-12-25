@@ -205,3 +205,25 @@ test('@desktop-chromium-only the level result still appears when the task is clo
   await page.locator('#dialog-btn').click();
   expect(await sceneNames(page)).toEqual(['GameScene']);
 });
+
+test('@desktop-chromium-only the dialog button does not jitter under a cursor at its edge', async ({ page }) => {
+  await page.goto('/game/');
+  const button = page.locator('#dialog-btn');
+  const box = await button.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 1);
+  await page.waitForTimeout(300);
+  const positions = await button.evaluate(node => new Promise((resolve) => {
+    const tops = new Set();
+    let frames = 0;
+    const measure = () => {
+      tops.add(node.getBoundingClientRect().top);
+      frames += 1;
+      if (frames < 30) requestAnimationFrame(measure);
+      else resolve(tops.size);
+    };
+    measure();
+  }));
+  expect(positions).toBe(1);
+  await button.click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});

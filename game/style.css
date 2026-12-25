@@ -642,6 +642,7 @@ body[data-font-mode="readable"] {
 }
 
 .dialog-btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -669,6 +670,14 @@ body[data-font-mode="readable"] {
     background: var(--color-action-hover);
     transform: translateY(-2px);
     box-shadow: var(--shadow-2);
+}
+
+/* Піднята кнопка й далі накриває місце, з якого піднялася. Інакше курсор на її
+   нижньому краї опиняється поза нею, і кнопка безперервно сіпається. */
+.dialog-btn:hover::after {
+    content: '';
+    position: absolute;
+    inset: -2px -2px -4px;
 }
 
 .dialog-btn:focus {
