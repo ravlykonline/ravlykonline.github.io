@@ -1,4 +1,6 @@
 // js/modules/constants.js
+import { stripQuotes, suggestColor } from './wordHints.js';
+
 export const COLOR_REGISTRY = [
     { name: "білий", hex: "#FFFFFF", group: "Ахроматичні", core: true, aliases: ["white"] },
     { name: "світло-сірий", hex: "#D0D3DC", group: "Ахроматичні", core: false, aliases: ["light-gray", "light-grey"] },
@@ -114,6 +116,16 @@ export const DEFAULT_TURN_DEGREES_PER_SECOND = 360; // Швидкість пов
 export const GRID_ALIGN_OFFSET_X = -3;
 export const GRID_ALIGN_OFFSET_Y = -3;
 
+function describeUnknownColor(colorName) {
+    const name = stripQuotes(colorName);
+    if (name !== colorName && Object.hasOwn(COLOR_MAP, name.toLowerCase())) {
+        return 'Може, "' + name + '"? Лапки не потрібні.';
+    }
+    const suggestion = suggestColor(name, Object.keys(COLOR_MAP));
+    return 'Я не знаю кольору "' + name + '". '
+        + (suggestion ? 'Може, "' + suggestion + '"?' : 'Подивись назви кольорів у палітрі.');
+}
+
 export const ERROR_MESSAGES = {
     EXECUTION_IN_PROGRESS: 'Зачекай трішки: попередній запуск ще триває.',
     UNEXPECTED_EXECUTION_ERROR: 'Не вдалося виконати програму. Спробуй запустити її ще раз.',
@@ -140,15 +152,35 @@ export const ERROR_MESSAGES = {
     BLOCK_EXPECT_CLOSE_PAREN: (name) => 'У команді "' + name + '" бракує закриваючої дужки ")".',
     VARIABLE_DECLARED_IN_BOTH_BRANCHES: (name) => 'Змінну "' + name + '" створено і в "якщо", і в "інакше". Створи її один раз перед "якщо", а всередині лише змінюй: ' + name + ' = нове_значення.',
     UNCLOSED_STRING: 'У тексті не закриті лапки. Додай " наприкінці тексту.',
-    UNKNOWN_COMMAND: (command) => 'Я не знаю команди "' + command + '". Перевір написання за списком команд. Якщо це твоя функція — спочатку створи її.',
-    UNKNOWN_COLOR: (colorName) => 'Я не знаю кольору "' + colorName + '". Подивись назви кольорів у палітрі.',
+    UNKNOWN_COMMAND: (command, suggestion) => 'Я не знаю команди "' + command + '". ' + (suggestion
+        ? 'Може, "' + suggestion + '"?'
+        : 'Перевір написання за списком команд. Якщо це твоя функція — спочатку створи її.'),
+    SPACE_EXPECTED: (fixed) => 'Постав пробіл: ' + fixed + '.',
+    WRONG_ALPHABET: (word, letter, isLatin) => 'У слові "' + word + '" є ' + (isLatin ? 'англійська' : 'українська')
+        + ' літера "' + letter + '". Перемкни розкладку й напиши слово ще раз.',
+    EXTRA_SYMBOL: (symbol) => symbol === '(' || symbol === ')'
+        ? 'Тут зайва дужка "' + symbol + '". Прибери її.'
+        : 'Тут зайве "' + symbol + '". Прибери його або допиши перед ним команду.',
+    DECIMAL_COMMA: (number) => 'Дробові числа пиши з крапкою: ' + number + '.',
+    NUMBER_IN_DIGITS: (digits) => 'Напиши число цифрами: ' + digits + '.',
+    NUMBER_MALFORMED: (text, digits) => 'Я не розумію число "' + text + '". Залиш лише цифри: ' + digits + '.',
+    FUNCTION_CALL_NEEDS_PARENS: (call) => 'Щоб викликати функцію, потрібні дужки: ' + call + '.',
+    VARIABLE_EXPECT_EQUALS: (name, value) => 'Пропущено знак "=". Напиши так: створити ' + name + ' = ' + value + '.',
+    DOUBLE_EQUALS: (operator) => operator === '='
+        ? 'Для порівняння потрібен лише один знак "=". Наприклад: якщо x = 5 ( ... ).'
+        : 'Після "!=" зайвий знак "=". Наприклад: якщо x != 5 ( ... ).',
+    CONDITION_EXPECT_COMPARISON: 'В умові бракує порівняння. Наприклад: якщо x > 10 ( ... ).',
+    KEY_NEEDS_QUOTES: (name) => 'Назву клавіші візьми в прямі лапки: клавіша "' + name + '".',
+    UNKNOWN_KEY: (name) => 'Я не знаю клавіші "' + name + '". Напиши "вгору", "вниз", "ліво", "право", "пробіл" або одну літеру, наприклад "w".',
+    GAME_WHILE_KEY: 'У грі замість "поки" пиши "якщо": якщо клавіша "вгору" ( ... ). Блок "грати" сам повторює перевірку.',
+    UNKNOWN_COLOR: (colorName) => describeUnknownColor(String(colorName ?? '')),
     REPEAT_EXPECT_NUMBER: 'Після "повторити" треба вказати, скільки разів повторювати.',
     INVALID_REPEAT_COUNT: (value) => 'Кількість повторень "' + value + '" не підходить. Тут має бути ціле число.',
     REPEAT_EXPECT_OPEN_PAREN: 'Після числа в команді "повторити" потрібна дужка "(".',
     REPEAT_EXPECT_CLOSE_PAREN: 'У команді "повторити" бракує закриваючої дужки ")".',
     WHILE_EXPECT_OPEN_PAREN: 'Після умови в команді "поки" потрібна дужка "(". Наприклад: поки x < 10 ( ... ).',
     BREAK_OUTSIDE_LOOP: 'Команда "стоп" працює тільки всередині циклу "повторити" або "поки".',
-    MATH_FUNCTION_EXPECT_OPEN_PAREN: (name) => 'Після "' + name + '" потрібні дужки. Наприклад: ' + name + '(100).',
+    MATH_FUNCTION_EXPECT_OPEN_PAREN: (name) => 'Після "' + name + '" потрібні дужки. Наприклад: ' + name + (['випадково', 'random'].includes(String(name).toLowerCase()) ? '(10, 90).' : '(100).'),
     MATH_FUNCTION_ARGUMENT_COUNT: (name) => 'Функція "' + name + '" очікує одне число в дужках.',
     SQRT_NEGATIVE: 'Корінь можна брати тільки з числа 0 або більшого.',
     CONDITION_VALUE_INVALID: 'В умові не вдалося отримати число. Перевір обчислення: ділити на нуль не можна.',
@@ -207,7 +239,8 @@ export const SUCCESS_MESSAGES = {
 };
 
 export const INFO_MESSAGES = {
-    EXECUTION_STOPPED: "Виконання зупинено."
+    EXECUTION_STOPPED: "Виконання зупинено.",
+    GAME_VARIABLE_RESET: (name) => 'Змінна "' + name + '" створюється заново на кожному кроці гри. Щоб вона рахувала далі, перенеси рядок "створити ' + name + ' = ..." перед "грати".',
 };
 
 export const RAVLYK_SVG_DATA_URL = 'data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><polygon points="50,0 15,85 85,85" fill="%234a6fa5"/></svg>'; // Носик у (50,0)

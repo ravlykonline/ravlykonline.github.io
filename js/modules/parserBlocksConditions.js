@@ -1,3 +1,5 @@
+import { isValueMissing } from './parserHints.js';
+
 export function findClosingParenIndex(tokens, openParenIndex) {
     if (openParenIndex < 0 || openParenIndex >= tokens.length || tokens[openParenIndex] !== '(') {
         return -1;
@@ -55,6 +57,7 @@ export function parseAstConditionOrThrow({
     parseAstExpressionOrThrow,
     spanFromMeta,
     createUnknownCommandError,
+    hints = null,
 }) {
     if (startIndex >= tokens.length) throw createUnknownCommandError(keywordIf);
 
@@ -75,6 +78,8 @@ export function parseAstConditionOrThrow({
             nextIndex: conditionStartIndex + 1,
         };
     } else if (firstLower === keywordKey || firstLower === 'key') {
+        const keyProblem = hints?.describeKeyProblem(tokens, tokenMeta, conditionStartIndex + 1);
+        if (keyProblem) throw keyProblem;
         const keyToken = tokens[conditionStartIndex + 1];
         const keyValue = parseQuotedStringOrThrow(keyToken).toLowerCase();
         parsedCondition = {
@@ -82,8 +87,15 @@ export function parseAstConditionOrThrow({
             nextIndex: conditionStartIndex + 2,
         };
     } else {
+        if (hints && isValueMissing(tokens, conditionStartIndex)) {
+            throw hints.describeComparisonProblem(tokens, tokenMeta, conditionStartIndex);
+        }
         const left = parseAstExpressionOrThrow(tokens, tokenMeta, conditionStartIndex);
         const operator = tokens[left.nextIndex];
+        if (hints && (!comparisonOperators.has(operator) || tokens[left.nextIndex + 1] === '=')) {
+            const problem = hints.describeComparisonProblem(tokens, tokenMeta, left.nextIndex);
+            if (problem) throw problem;
+        }
         if (!comparisonOperators.has(operator)) throw createUnknownCommandError(operator || keywordIf);
         const right = parseAstExpressionOrThrow(tokens, tokenMeta, left.nextIndex + 1);
         parsedCondition = {

@@ -22,6 +22,7 @@ import {
 } from './parserCoreUtils.js';
 import { createParserStatementContext } from './parserStatementContext.js';
 import { validateProgramAst } from './semanticValidator.js';
+import { collectDeclaredNames, createParserHints } from './parserHints.js';
 
 const COMPARISON_OPERATORS = new Set(["=", "!=", "<", ">", "<=", ">="]);
 const KEYWORD_CREATE = "\u0441\u0442\u0432\u043e\u0440\u0438\u0442\u0438";
@@ -53,6 +54,11 @@ class RavlykError extends Error {
 export class RavlykParser {
     constructor() {
         this.lastTokenMeta = null;
+        this.declaredNames = collectDeclaredNames([]);
+        this.hints = createParserHints({
+            createError: (messageKey, ...params) => new RavlykError(messageKey, ...params),
+            getDeclaredNames: () => this.declaredNames,
+        });
     }
 
     resetUserState() {
@@ -104,6 +110,7 @@ export class RavlykParser {
             spanFromMeta: (meta, from, to) => this.spanFromMeta(meta, from, to),
             createUnknownCommandError: (token) => new RavlykError("UNKNOWN_COMMAND", token),
             createError: (messageKey, ...params) => new RavlykError(messageKey, ...params),
+            describeNumberProblem: this.hints.describeNumberProblem,
         }, options);
     }
 
@@ -154,6 +161,7 @@ export class RavlykParser {
                 this.parseAstExpressionOrThrow(inputTokens, inputMeta, inputStartIndex),
             spanFromMeta: (meta, from, to) => this.spanFromMeta(meta, from, to),
             createUnknownCommandError: (token) => new RavlykError("UNKNOWN_COMMAND", token),
+            hints: this.hints,
         });
     }
 
@@ -166,6 +174,7 @@ export class RavlykParser {
             throw new RavlykError("NESTING_TOO_DEEP");
         }
         const activeTokenMeta = tokenMeta || this.lastTokenMeta;
+        if (this._parseDepth === 1) this.declaredNames = collectDeclaredNames(tokens);
         const statementContext = createParserStatementContext({
             parser: this,
             RavlykErrorCtor: RavlykError,

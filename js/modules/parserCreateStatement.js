@@ -94,5 +94,8 @@ export function parseCreateStatementToAst({
         };
     }
 
+    if (/^\d/.test(tokens[startIndex + 2])) {
+        throw createError('VARIABLE_EXPECT_EQUALS', name, tokens[startIndex + 2]);
+    }
     throw createError('FUNCTION_DECLARATION_SYNTAX');
 }

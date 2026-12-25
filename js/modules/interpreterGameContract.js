@@ -13,6 +13,35 @@ export function hasGameStatement(node) {
     return false;
 }
 
+function usesVariable(expr, name) {
+    if (!expr || typeof expr !== 'object') return false;
+    if (expr.type === 'Identifier' && expr.name === name) return true;
+    return Object.values(expr).some((child) => usesVariable(child, name));
+}
+
+// `створити x = 0` inside `грати` runs on every game step, so a counter like
+// `x = x + 1` never grows. Returns the name of such a variable, or null.
+// Counters of an inner loop are fine and are not reported.
+export function findVariableResetEachTick(programAst) {
+    const game = programAst?.body?.find((stmt) => stmt?.type === 'GameStmt');
+    const created = new Set();
+
+    const visit = (stmts) => {
+        for (const stmt of stmts || []) {
+            if (stmt?.type === 'AssignmentStmt') {
+                if (stmt.declaredWithCreate) created.add(stmt.name);
+                else if (created.has(stmt.name) && usesVariable(stmt.expr, stmt.name)) return stmt.name;
+            }
+            if (stmt?.type === 'IfStmt') {
+                const found = visit(stmt.thenBody) || visit(stmt.elseBody);
+                if (found) return found;
+            }
+        }
+        return null;
+    };
+    return visit(game?.body);
+}
+
 export function validateGameProgramContract(programAst, options = {}) {
     const createError = options.createError || defaultCreateError;
     const hasGameStatementFn = options.hasGameStatementFn || hasGameStatement;

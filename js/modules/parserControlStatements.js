@@ -1,4 +1,5 @@
 import { createBlockError } from './parserBlocksConditions.js';
+import { isValueMissing } from './parserHints.js';
 
 export function parseGameStatementToAst({
     tokens,
@@ -31,6 +32,9 @@ export function parseRepeatStatementToAst({
     spanFromMeta,
     createError,
 }) {
+    if (startIndex + 1 < tokens.length && isValueMissing(tokens, startIndex + 1)) {
+        throw createError('REPEAT_EXPECT_NUMBER');
+    }
     const countExpr = parseAstExpressionOrThrow(tokens, tokenMeta, startIndex + 1);
     if (countExpr.nextIndex >= tokens.length || tokens[countExpr.nextIndex] !== '(') {
         throw createError('REPEAT_EXPECT_OPEN_PAREN');

@@ -5,6 +5,7 @@ import {
     ERROR_MESSAGES,
     GRID_ALIGN_OFFSET_X,
     GRID_ALIGN_OFFSET_Y,
+    INFO_MESSAGES,
     MAX_RECURSION_DEPTH,
     MAX_REPEATS_IN_LOOP,
     MAX_COMMAND_QUEUE_LENGTH,
@@ -19,7 +20,7 @@ import { evaluateAstCondition, normalizeConditionKey } from './interpreterCondit
 import { startGameLoopRuntime } from './interpreterGameLoop.js';
 import { createGameAstRunner } from './interpreterGameAstRunner.js';
 import { executeInterpreterCommand } from './interpreterCommandExecutor.js';
-import { hasGameStatement, validateGameProgramContract } from './interpreterGameContract.js';
+import { findVariableResetEachTick, hasGameStatement, validateGameProgramContract } from './interpreterGameContract.js';
 import { handlePrimitiveAstStatement } from './interpreterPrimitiveStatements.js';
 import {
     animatePen as animatePenHelper,
@@ -131,6 +132,8 @@ export function executeGameProgramRuntime(runtime, programAst) {
     });
 
     runtime.gameKeys = collectConditionKeys(programAst);
+    const resetVariable = findVariableResetEachTick(programAst);
+    if (resetVariable) runtime.infoNotifier?.(INFO_MESSAGES.GAME_VARIABLE_RESET(resetVariable), 10000);
     runtime.commandIndicatorUpdater("грати (...)", 0);
     runtime.updateRavlykVisualState(true);
 

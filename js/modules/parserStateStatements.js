@@ -1,4 +1,5 @@
 import { MAX_PEN_SIZE, MIN_PEN_SIZE } from './constants.js';
+import { isCommandWord } from './parserHints.js';
 
 function createNamedColorArg(value) {
     return {
@@ -23,7 +24,9 @@ export function parseColorStatementToAst({
     spanFromMeta,
     createError,
 }) {
-    if (startIndex + 1 >= tokens.length) throw createError('NO_COLOR_NAME', token);
+    if (startIndex + 1 >= tokens.length || isCommandWord(tokens[startIndex + 1])) {
+        throw createError('NO_COLOR_NAME', token);
+    }
     return {
         stmt: {
             type: 'ColorStmt',
@@ -42,7 +45,9 @@ export function parseBackgroundStatementToAst({
     spanFromMeta,
     createError,
 }) {
-    if (startIndex + 1 >= tokens.length) throw createError('NO_COLOR_NAME', token);
+    if (startIndex + 1 >= tokens.length || isCommandWord(tokens[startIndex + 1])) {
+        throw createError('NO_COLOR_NAME', token);
+    }
     return {
         stmt: {
             type: 'BackgroundStmt',

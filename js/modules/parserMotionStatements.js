@@ -1,3 +1,5 @@
+import { isCommandWord } from './parserHints.js';
+
 function isRandomToken(token) {
     const normalized = String(token || '').toLowerCase();
     return normalized === 'випадково' || normalized === 'random';
@@ -73,7 +75,7 @@ export function parseGotoStatementToAst({
     if (maybePrep === gotoPrepositionKeyword || maybePrep === 'to') {
         xStart += 1;
     }
-    if (xStart >= tokens.length) {
+    if (xStart >= tokens.length || isCommandWord(tokens[xStart])) {
         throw createError('NO_POSITION_X', tokens[startIndex]);
     }
     if (isRandomToken(tokens[xStart]) && tokens[xStart + 1] !== '(') {
@@ -112,7 +114,7 @@ export function parseGotoStatementToAst({
         yStart = xExpr.nextIndex;
         parseY = coordFn;
     }
-    if (yStart >= tokens.length) {
+    if (yStart >= tokens.length || isCommandWord(tokens[yStart])) {
         throw createError('NO_POSITION_Y', tokens[startIndex]);
     }
     const yExpr = parseY(tokens, tokenMeta, yStart);

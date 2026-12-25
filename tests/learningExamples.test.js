@@ -19,7 +19,7 @@ const SOURCE_FILES = ['lessons.html', 'manual.html'];
 
 const EXPECTATIONS = [
     { id: 'lesson1-forward', file: 'lessons.html', kind: 'runnable', primitiveCount: 1 },
-    { id: 'lesson1-invalid-word-number', file: 'lessons.html', kind: 'invalid', errorKey: 'UNDEFINED_VARIABLE' },
+    { id: 'lesson1-invalid-word-number', file: 'lessons.html', kind: 'invalid', errorKey: 'NUMBER_IN_DIGITS' },
     { id: 'lesson1-corrected-number', file: 'lessons.html', kind: 'runnable', primitiveCount: 1 },
     { id: 'lesson2-turn', file: 'lessons.html', kind: 'runnable', primitiveCount: 3 },
     // The lesson 2 exercise is meant to be broken: the last turn of 45° leaves the

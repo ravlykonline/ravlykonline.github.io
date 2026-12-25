@@ -13,15 +13,15 @@
     <meta name="author" content="Равлик" />
     <meta name="robots" content="index, follow" />
     <title>Посібник з мови програмування РАВЛИК 🐌 — Як програмувати та малювати кодом</title>
-    <!-- Static deployment release token: 2026-12-25-1 -->
+    <!-- Static deployment release token: 2026-12-25-2 -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
-    <link rel="manifest" href="site.webmanifest?v=2026-12-25-1" />
+    <link rel="manifest" href="site.webmanifest?v=2026-12-25-2" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="stylesheet" href="css/global.css?v=2026-12-25-1" />
-    <link rel="stylesheet" href="css/manual.css?v=2026-12-25-1" />
-    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-12-25-1" />
+    <link rel="stylesheet" href="css/global.css?v=2026-12-25-2" />
+    <link rel="stylesheet" href="css/manual.css?v=2026-12-25-2" />
+    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-12-25-2" />
     <meta property="og:type" content="article" />
     <meta property="og:locale" content="uk_UA" />
     <meta property="og:site_name" content="Мова програмування РАВЛИК" />
@@ -781,7 +781,8 @@ n = n + 1
   якщо клавіша "право" ( праворуч 10 )
 )</pre>
                         <p>Назви клавіш краще писати в лапках: <code>"вгору"</code>, <code>"вниз"</code>,
-                            <code>"ліво"</code>, <code>"право"</code>.
+                            <code>"ліво"</code>, <code>"право"</code>, <code>"пробіл"</code> або одна літера, наприклад <code>"w"</code>.
+                            Літери працюють і з українською, і з англійською розкладкою.
                         </p>
                         <div class="tips-box" role="region" aria-labelledby="manual-game-mode-rule-title">
                             <h4 id="manual-game-mode-rule-title">Правило режиму <code>грати</code>:</h4>
@@ -799,7 +800,8 @@ n = n + 1
 
                     <section class="manual-subsection" aria-labelledby="manual-game-mode-subsection-variables">
                         <h3 id="manual-game-mode-subsection-variables">Змінні у режимі гри</h3>
-                        <p>Змінні не скидаються щокроку, тому їх можна змінювати під час гри:</p>
+                        <p>Змінні, створені <strong>перед</strong> <code>грати</code>, не скидаються щокроку, тому їх можна змінювати під час гри.
+                            А <code>створити</code> всередині <code>грати</code> виконується на кожному кроці заново.</p>
                         <pre class="example-code-manual">створити крок = 2
 грати (
   якщо клавіша "вгору" (
@@ -1380,9 +1382,46 @@ n = n + 1
                             Перевір рядок із повідомлення і закрий текст другою лапкою, наприклад <code>клавіша "ArrowUp"</code>.</p> <!-- UNCLOSED_STRING -->
                         <p><code>Я не знаю команди "КОМАНДА". Перевір написання за списком команд. Якщо це твоя функція — спочатку створи її.</code><br><strong>Значення:</strong>
                             Равлик не розпізнав назву команди або функція ще не оголошена.<br><strong>Як виправити:</strong> Перевір орфографію, звірся зі списком команд або оголоси функцію командою <code>створити</code>.</p> <!-- UNKNOWN_COMMAND -->
+                        <p><code>Постав пробіл: вперед 100.</code><br><strong>Значення:</strong>
+                            Команда й число написані разом.<br><strong>Як виправити:</strong>
+                            Розділи їх пробілом: <code>вперед 100</code>, <code>повторити 4 ( ... )</code>.</p> <!-- SPACE_EXPECTED -->
+                        <p><code>У слові "СЛОВО" є англійська літера "ЛІТЕРА". Перемкни розкладку й напиши слово ще раз.</code><br><strong>Значення:</strong>
+                            Літери на вигляд однакові, але для комп'ютера українська й англійська «е» — різні.<br><strong>Як виправити:</strong>
+                            Перемкни клавіатуру на українську й набери слово заново.</p> <!-- WRONG_ALPHABET -->
+                        <p><code>Тут зайва дужка ")". Прибери її.</code><br><strong>Значення:</strong>
+                            У програмі є знак або число, яке ні до чого не належить.<br><strong>Як виправити:</strong>
+                            Прибери зайвий знак або допиши перед числом команду.</p> <!-- EXTRA_SYMBOL -->
+                        <p><code>Дробові числа пиши з крапкою: 1.5.</code><br><strong>Значення:</strong>
+                            У дробовому числі стоїть кома, а не крапка.<br><strong>Як виправити:</strong>
+                            Напиши <code>вперед 1.5</code>, а не <code>вперед 1,5</code>.</p> <!-- DECIMAL_COMMA -->
+                        <p><code>Напиши число цифрами: 100.</code><br><strong>Значення:</strong>
+                            Число написане словом.<br><strong>Як виправити:</strong>
+                            Напиши <code>вперед 100</code>, а не <code>вперед сто</code>.</p> <!-- NUMBER_IN_DIGITS -->
+                        <p><code>Я не розумію число "100px". Залиш лише цифри: 100.</code><br><strong>Значення:</strong>
+                            До числа приклеїлися літери або інші знаки.<br><strong>Як виправити:</strong>
+                            Залиш лише цифри, без одиниць виміру та знака градуса.</p> <!-- NUMBER_MALFORMED -->
+                        <p><code>Щоб викликати функцію, потрібні дужки: квадрат(100).</code><br><strong>Значення:</strong>
+                            Після назви твоєї функції немає дужок.<br><strong>Як виправити:</strong>
+                            Постав дужки навіть тоді, коли значень немає: <code>хатинка()</code>.</p> <!-- FUNCTION_CALL_NEEDS_PARENS -->
+                        <p><code>Пропущено знак "=". Напиши так: створити x = 100.</code><br><strong>Значення:</strong>
+                            Між назвою змінної та її значенням немає знака <code>=</code>.<br><strong>Як виправити:</strong>
+                            Допиши <code>=</code>.</p> <!-- VARIABLE_EXPECT_EQUALS -->
+                        <p><code>Для порівняння потрібен лише один знак "=". Наприклад: якщо x = 5 ( ... ).</code><br><strong>Значення:</strong>
+                            У деяких мовах пишуть <code>==</code>, а в РАВЛИК — один знак.<br><strong>Як виправити:</strong>
+                            Напиши <code>якщо x = 5 ( ... )</code>.</p> <!-- DOUBLE_EQUALS -->
+                        <p><code>В умові бракує порівняння. Наприклад: якщо x &gt; 10 ( ... ).</code><br><strong>Значення:</strong>
+                            Равлик не знає, що саме перевірити.<br><strong>Як виправити:</strong>
+                            Додай порівняння або умову <code>край</code> чи <code>клавіша</code>.</p> <!-- CONDITION_EXPECT_COMPARISON -->
+                        <p><code>Назву клавіші візьми в прямі лапки: клавіша "w".</code><br><strong>Значення:</strong>
+                            Лапок немає або вони інші: <code>“w”</code>, <code>«w»</code>, <code>'w'</code>.<br><strong>Як виправити:</strong>
+                            Постав прямі лапки <code>"</code> з обох боків.</p> <!-- KEY_NEEDS_QUOTES -->
+                        <p><code>Я не знаю клавіші "НАЗВА". Напиши "вгору", "вниз", "ліво", "право", "пробіл" або одну літеру, наприклад "w".</code><br><strong>Значення:</strong>
+                            Такої назви клавіші немає.<br><strong>Як виправити:</strong>
+                            Вибери назву з повідомлення.</p> <!-- UNKNOWN_KEY -->
                         <p><code>Я не знаю кольору "КОЛІР". Подивись назви кольорів у палітрі.</code><br><strong>Значення:</strong>
                             Вказано колір, якого немає у словнику Равлика.<br><strong>Як виправити:</strong> Використай
                             підтримувану назву кольору з розділу про кольори.</p> <!-- UNKNOWN_COLOR -->
+                        <p>Якщо слово схоже на команду, функцію чи колір, Равлик підкаже його: <code>Може, "праворуч"?</code></p>
                     </div>
                     </section>
 
@@ -1500,6 +1539,12 @@ n = n + 1
                         <p><code>Один крок гри виконує надто багато дій.</code><br><strong>Значення:</strong>
                             За один тік ігрового циклу виконується більше 500 операцій. Це може зависити браузер.<br><strong>Як виправити:</strong>
                             Спрости тіло блоку <code>грати</code>: зменш кількість повторень або розбий логіку на кілька тіків.</p> <!-- GAME_TICK_OVERFLOW -->
+                        <p><code>У грі замість "поки" пиши "якщо": якщо клавіша "вгору" ( ... ). Блок "грати" сам повторює перевірку.</code><br><strong>Значення:</strong>
+                            Протягом одного кроку гри клавіша не змінюється, тому такий цикл ніколи б не закінчився.<br><strong>Як виправити:</strong>
+                            Заміни <code>поки клавіша</code> на <code>якщо клавіша</code>.</p> <!-- GAME_WHILE_KEY -->
+                        <p><code>Змінна "НАЗВА" створюється заново на кожному кроці гри. Щоб вона рахувала далі, перенеси рядок "створити НАЗВА = ..." перед "грати".</code><br><strong>Значення:</strong>
+                            Це підказка, а не помилка: гра працює, але лічильник щоразу починає спочатку.<br><strong>Як виправити:</strong>
+                            Створи змінну перед блоком <code>грати</code>.</p> <!-- GAME_VARIABLE_RESET -->
                     </div>
                     </section>
 
@@ -1988,10 +2033,10 @@ n = n + 1
 </div>
 <!-- END shared:accessibility-panel -->
 
-    <script type="module" src="js/accessibility.js?v=2026-12-25-1"></script>
+    <script type="module" src="js/accessibility.js?v=2026-12-25-2"></script>
     <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "46477cad50284d57abdf0b005192f4c0"}'></script><!-- End Cloudflare Web Analytics -->
-    <script type="module" src="js/registerServiceWorker.js?v=2026-12-25-1"></script>
-    <script type="module" src="js/manualPage.js?v=2026-12-25-1"></script>
+    <script type="module" src="js/registerServiceWorker.js?v=2026-12-25-2"></script>
+    <script type="module" src="js/manualPage.js?v=2026-12-25-2"></script>
 </body>
 
 </html>

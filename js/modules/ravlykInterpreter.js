@@ -15,6 +15,7 @@ import {
 import {
     normalizeConditionKey as normalizeConditionKeyHelper,
 } from './interpreterConditions.js';
+import { getPressedKeyNames } from './keyNames.js';
 import {
     stopGameLoopRuntime,
 } from './interpreterGameLoop.js';
@@ -108,12 +109,21 @@ export class RavlykInterpreter {
         this.pressedKeys = new Set();
         this.scrollControlKeys = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "spacebar", "pageup", "pagedown", "home", "end"]);
         this.gameKeys = new Set();
-        this.onBlur = () => this.pressedKeys.clear();
-        this.onVisibilityChange = () => this.pressedKeys.clear();
+        // Physical key -> its names. A key is released by its place on the keyboard,
+        // because Shift or a new layout may change its letter while it is held.
+        this.heldKeys = new Map();
+        const releaseAllKeys = () => {
+            this.heldKeys.clear();
+            this.pressedKeys.clear();
+        };
+        this.onBlur = releaseAllKeys;
+        this.onVisibilityChange = releaseAllKeys;
         this.onKeyDown = (event) => {
             if (!event || typeof event.key !== "string") return;
             const key = event.key.toLowerCase();
-            this.pressedKeys.add(key);
+            const names = getPressedKeyNames(event);
+            this.heldKeys.set(event.code || key, names);
+            names.forEach((name) => this.pressedKeys.add(name));
             const isGameLoopActive = this.gameLoopTimerId !== null;
             if (isGameLoopActive && this.scrollControlKeys.has(key) && event.cancelable) {
                 // A focused button keeps Space/Home/End, unless the game itself uses that key.
@@ -124,7 +134,11 @@ export class RavlykInterpreter {
         };
         this.onKeyUp = (event) => {
             if (!event || typeof event.key !== "string") return;
-            this.pressedKeys.delete(event.key.toLowerCase());
+            const key = event.key.toLowerCase();
+            const names = this.heldKeys.get(event.code || key) || [key];
+            this.heldKeys.delete(event.code || key);
+            const stillHeld = new Set([...this.heldKeys.values()].flat());
+            names.filter((name) => !stillHeld.has(name)).forEach((name) => this.pressedKeys.delete(name));
         };
         if (typeof window !== "undefined" && window.addEventListener) {
             window.addEventListener("keydown", this.onKeyDown);
@@ -243,7 +257,9 @@ export class RavlykInterpreter {
     getCurrentAngle() {
         const angle = Number(this.state?.angle);
         if (!Number.isFinite(angle)) return NaN;
-        return ((angle - RAVLYK_INITIAL_ANGLE) % 360 + 360) % 360;
+        // An animated turn is a sum of small parts, so 90 may arrive as 90.00000000000001.
+        const rounded = Math.round((angle - RAVLYK_INITIAL_ANGLE) * 1e6) / 1e6;
+        return (rounded % 360 + 360) % 360;
     }
 
     attachAstErrorLocation(error, node) {
