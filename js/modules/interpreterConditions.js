@@ -1,24 +1,9 @@
-export function normalizeConditionKey(rawKey) {
-    const raw = String(rawKey || '').toLowerCase();
-    if (raw === ' ') return ' ';
-    const value = raw.trim();
-    const aliases = {
-        'вгору': 'arrowup',
-        'вниз': 'arrowdown',
-        'ліво': 'arrowleft',
-        'ліворуч': 'arrowleft',
-        'право': 'arrowright',
-        'праворуч': 'arrowright',
-        'пробіл': ' ',
-        space: ' ',
-        spacebar: ' ',
-        up: 'arrowup',
-        down: 'arrowdown',
-        left: 'arrowleft',
-        right: 'arrowright',
-    };
-    return Object.hasOwn(aliases, value) ? aliases[value] : value;
-}
+import { ERROR_MESSAGES } from './constants.js';
+import { attachAstErrorLocation } from './interpreterAstEval.js';
+import { normalizeConditionKey } from './keyNames.js';
+
+export { normalizeConditionKey };
+
 function createConditionValueError(node, fallbackNode) {
     const error = new Error(ERROR_MESSAGES.CONDITION_VALUE_INVALID);
     error.name = 'RavlykError';
@@ -73,5 +58,3 @@ export function evaluateAstCondition(condition, { evalAstNumberExpression, env, 
     }
     return false;
 }
-import { ERROR_MESSAGES } from './constants.js';
-import { attachAstErrorLocation } from './interpreterAstEval.js';

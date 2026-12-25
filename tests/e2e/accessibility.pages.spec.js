@@ -57,7 +57,7 @@ test.describe('Lessons tab keyboard accessibility', () => {
   test('arrows wrap, Home and End select and focus the intended tab', async ({ page }) => {
     await page.goto('/lessons.html?lesson=lesson0');
     const first = page.locator('#lesson0-tab');
-    const last = page.locator('#lesson9-tab');
+    const last = page.locator('#lesson16-tab');
 
     await first.focus();
     await page.keyboard.press('ArrowLeft');

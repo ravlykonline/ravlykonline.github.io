@@ -251,6 +251,10 @@ function validateGameContract(ast, functionDefs) {
         if (waitStmt) {
             throw makeErrorAt(waitStmt, 'WAIT_IN_GAME_MODE');
         }
+        const whileKeyStmt = findEndlessKeyLoop(gameStmt.body);
+        if (whileKeyStmt) {
+            throw makeErrorAt(whileKeyStmt, 'GAME_WHILE_KEY');
+        }
     }
 
     for (const stmt of topLevelStatements) {
@@ -260,6 +264,24 @@ function validateGameContract(ast, functionDefs) {
         if (stmt.type === 'AssignmentStmt' && stmt.declaredWithCreate) continue;
         throw makeErrorAt(stmt, 'GAME_MODE_TOP_LEVEL_ONLY');
     }
+}
+
+function contains(stmts, matches) {
+    return (stmts || []).some((node) => matches(node) || contains(getNestedStatements(node), matches));
+}
+
+// Keys do not change within one game step, so `поки клавіша` without `стоп` never ends.
+function findEndlessKeyLoop(stmts) {
+    for (const node of stmts || []) {
+        if (node?.type === 'WhileStmt') {
+            let condition = node.condition;
+            while (condition?.type === 'NotCondition') condition = condition.condition;
+            if (condition?.type === 'KeyCondition' && !contains(node.body, (stmt) => stmt?.type === 'BreakStmt')) return node;
+        }
+        const found = findEndlessKeyLoop(getNestedStatements(node));
+        if (found) return found;
+    }
+    return null;
 }
 
 function findReachableWaitStatement(stmts, functionDefs, visitedFunctions = new Set()) {

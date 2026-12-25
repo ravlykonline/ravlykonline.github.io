@@ -19,7 +19,7 @@ const SOURCE_FILES = ['lessons.html', 'manual.html'];
 
 const EXPECTATIONS = [
     { id: 'lesson1-forward', file: 'lessons.html', kind: 'runnable', primitiveCount: 1 },
-    { id: 'lesson1-invalid-word-number', file: 'lessons.html', kind: 'invalid', errorKey: 'UNDEFINED_VARIABLE' },
+    { id: 'lesson1-invalid-word-number', file: 'lessons.html', kind: 'invalid', errorKey: 'NUMBER_IN_DIGITS' },
     { id: 'lesson1-corrected-number', file: 'lessons.html', kind: 'runnable', primitiveCount: 1 },
     { id: 'lesson2-turn', file: 'lessons.html', kind: 'runnable', primitiveCount: 3 },
     // The lesson 2 exercise is meant to be broken: the last turn of 45° leaves the
@@ -38,13 +38,30 @@ const EXPECTATIONS = [
     { id: 'lesson6-buggy-connected-squares', file: 'lessons.html', kind: 'runnable', primitiveCount: 17 },
     { id: 'lesson6-corrected-pen-up', file: 'lessons.html', kind: 'runnable', primitiveCount: 19, primitiveCounts: { PenStmt: 2, GotoStmt: 1 } },
     { id: 'lesson7-variable', file: 'lessons.html', kind: 'runnable', primitiveCount: 1, variables: { сторона: 100 } },
-    { id: 'lesson7-parameter-function', file: 'lessons.html', kind: 'runnable', primitiveCount: 16 },
-    { id: 'lesson8-basic-if', file: 'lessons.html', kind: 'runnable', primitiveCount: 1, variables: { число: 7 } },
-    { id: 'lesson8-modulo', file: 'lessons.html', kind: 'runnable', primitiveCount: 18, variables: { n: 6 }, closesPath: true },
+    { id: 'lesson7-house', file: 'lessons.html', kind: 'runnable', primitiveCount: 16, variables: { сторона: 80 } },
+    { id: 'lesson7-invalid-order', file: 'lessons.html', kind: 'invalid', errorKey: 'UNDEFINED_VARIABLE' },
+    { id: 'lesson7-corrected-order', file: 'lessons.html', kind: 'runnable', primitiveCount: 1 },
+    { id: 'lesson8-update', file: 'lessons.html', kind: 'runnable', primitiveCount: 3, variables: { сторона: 40 } },
+    { id: 'lesson8-spiral', file: 'lessons.html', kind: 'runnable', primitiveCount: 10, variables: { крок: 120 }, closesPath: false },
+    // Without the update the snail walks the same square and the variable never changes.
+    { id: 'lesson8-buggy-constant', file: 'lessons.html', kind: 'runnable', primitiveCount: 10, variables: { сторона: 20 } },
+    { id: 'lesson9-function', file: 'lessons.html', kind: 'runnable', primitiveCount: 12 },
+    { id: 'lesson9-staircase', file: 'lessons.html', kind: 'runnable', primitiveCount: 20 },
+    // The function is defined but never called, so nothing is drawn.
+    { id: 'lesson9-buggy-no-call', file: 'lessons.html', kind: 'runnable', primitiveCount: 0 },
+    { id: 'lesson10-parameter-function', file: 'lessons.html', kind: 'runnable', primitiveCount: 16, closesPath: true },
+    { id: 'lesson10-growing-squares', file: 'lessons.html', kind: 'runnable', primitiveCount: 40, variables: { розмір: 120 }, closesPath: true },
+    { id: 'lesson10-invalid-missing-argument', file: 'lessons.html', kind: 'invalid', errorKey: 'FUNCTION_ARGUMENT_COUNT' },
+    { id: 'lesson11-basic-if', file: 'lessons.html', kind: 'runnable', primitiveCount: 1, variables: { число: 7 } },
+    { id: 'lesson11-else', file: 'lessons.html', kind: 'runnable', primitiveCount: 2, colorSequence: ['синій'] },
+    // The answer says the first red side is the seventh one.
+    { id: 'lesson11-spiral-colors', file: 'lessons.html', kind: 'runnable', primitiveCount: 36, colorSequence: [...Array(6).fill('синій'), ...Array(6).fill('червоний')] },
+    { id: 'lesson11-buggy-boundary', file: 'lessons.html', kind: 'runnable', primitiveCount: 0 },
+    { id: 'lesson12-modulo', file: 'lessons.html', kind: 'runnable', primitiveCount: 18, variables: { n: 6 }, closesPath: true },
     // The bug is the repeated `якщо`: on every even step both colours are applied
     // back to back, so червоний always wins and синій is never visible.
     {
-        id: 'lesson8-buggy-duplicate-if',
+        id: 'lesson12-buggy-duplicate-if',
         file: 'lessons.html',
         kind: 'runnable',
         primitiveCount: 24,
@@ -52,9 +69,24 @@ const EXPECTATIONS = [
         closesPath: true,
         colorSequence: ['синій', 'червоний', 'синій', 'червоний', 'синій', 'червоний', 'синій', 'червоний'],
     },
-    { id: 'lesson9-game', file: 'lessons.html', kind: 'runnable', gameTicks: 1, pressedKeys: ['arrowup'], primitiveCount: 1 },
-    { id: 'lesson9-invalid-game-contract', file: 'lessons.html', kind: 'invalid', errorKey: 'GAME_MODE_TOP_LEVEL_ONLY' },
-    { id: 'lesson9-corrected-game', file: 'lessons.html', kind: 'runnable', gameTicks: 1, pressedKeys: ['arrowup'], primitiveCount: 1, variables: { крок: 5 } },
+    // edgeAfterMoves: the snail is at the edge once it has made this many moves.
+    { id: 'lesson13-edge', file: 'lessons.html', kind: 'runnable', primitiveCount: 201, edgeAfterMoves: 200 },
+    { id: 'lesson13-buggy-check-outside', file: 'lessons.html', kind: 'runnable', primitiveCount: 201, edgeAfterMoves: 60 },
+    { id: 'lesson14-while-edge', file: 'lessons.html', kind: 'runnable', primitiveCount: 12, edgeAfterMoves: 10 },
+    { id: 'lesson14-while-number', file: 'lessons.html', kind: 'runnable', primitiveCount: 18, variables: { крок: 100 } },
+    { id: 'lesson14-break', file: 'lessons.html', kind: 'runnable', primitiveCount: 12, edgeAfterMoves: 10 },
+    { id: 'lesson14-frame', file: 'lessons.html', kind: 'runnable', primitiveCount: 22, edgeAfterMoves: 10 },
+    // The variable never changes: only the operation limit ends this loop.
+    { id: 'lesson14-buggy-endless', file: 'lessons.html', kind: 'invalid', errorKey: 'COMMAND_QUEUE_OVERFLOW' },
+    { id: 'lesson15-game', file: 'lessons.html', kind: 'runnable', gameTicks: 1, pressedKeys: ['arrowup'], primitiveCount: 1 },
+    { id: 'lesson15-invalid-outside', file: 'lessons.html', kind: 'invalid', errorKey: 'GAME_MODE_TOP_LEVEL_ONLY' },
+    { id: 'lesson15-corrected-game', file: 'lessons.html', kind: 'runnable', gameTicks: 2, pressedKeys: ['arrowup', 'arrowright'], primitiveCount: 4 },
+    // At the edge the snail turns only after a move, so it does not spin when it stands still.
+    { id: 'lesson16-edge-rule', file: 'lessons.html', kind: 'runnable', gameTicks: 3, pressedKeys: [], primitiveCount: 0, edgeAfterMoves: 0 },
+    { id: 'lesson16-speed', file: 'lessons.html', kind: 'runnable', gameTicks: 5, pressedKeys: ['arrowup'], primitiveCount: 5, variables: { швидкість: 7 } },
+    { id: 'lesson16-goal', file: 'lessons.html', kind: 'runnable', gameTicks: 5, pressedKeys: ['arrowup'], primitiveCount: 11, variables: { відбиття: 5 }, edgeAfterMoves: 0 },
+    // The variable is created again on every tick, so the speed never grows.
+    { id: 'lesson16-buggy-create-inside', file: 'lessons.html', kind: 'runnable', gameTicks: 5, pressedKeys: ['arrowup'], primitiveCount: 5, variables: { швидкість: 3 } },
     { id: 'manual-repeat-square', file: 'manual.html', kind: 'runnable', primitiveCount: 8, closesPath: true },
     { id: 'manual-math-functions', file: 'manual.html', kind: 'runnable', primitiveCount: 3, variables: { крок: 20 } },
     { id: 'manual-game-color-after20', file: 'manual.html', kind: 'runnable', gameTicks: 5, pressedKeys: ['arrowup'], primitiveCount: 5, variables: { кроки: 5 } },
@@ -139,9 +171,18 @@ function countPrimitiveTypes(primitives) {
     return counts;
 }
 
-function executeRegular(ast) {
-    const runtime = createAstRuntime({ programAst: ast, ...makeRuntimeOptions() });
+// Examples with `край` need a canvas edge: it is reached after a known number of moves.
+function createEdgeCheck(primitives, edgeAfterMoves) {
+    if (edgeAfterMoves == null) return () => false;
+    return () => primitives.filter((primitive) => primitive.type === 'MoveStmt').length >= edgeAfterMoves;
+}
+
+function executeRegular(ast, expectation) {
     const primitives = [];
+    const runtime = createAstRuntime({
+        programAst: ast,
+        ...makeRuntimeOptions(new Set(), createEdgeCheck(primitives, expectation.edgeAfterMoves)),
+    });
     let item = runtime.step();
     while (item !== null) {
         assert.notEqual(item.stmt.type, 'GameStmt', 'game examples must use the bounded game runner');
@@ -155,7 +196,7 @@ function executeGame(ast, expectation) {
     const primitives = [];
     const pressedKeys = new Set(expectation.pressedKeys || []);
     let sharedEnv = null;
-    const options = makeRuntimeOptions(pressedKeys);
+    const options = makeRuntimeOptions(pressedKeys, createEdgeCheck(primitives, expectation.edgeAfterMoves));
     const runner = createGameAstRunner({
         programAst: ast,
         ...options,
@@ -232,7 +273,7 @@ for (const expectation of EXPECTATIONS) {
         let result;
         try {
             const ast = new RavlykParser().parseCodeToAst(example.code);
-            result = expectation.gameTicks ? executeGame(ast, expectation) : executeRegular(ast);
+            result = expectation.gameTicks ? executeGame(ast, expectation) : executeRegular(ast, expectation);
         } catch (error) {
             if (expectation.kind !== 'invalid') throw error;
             assert.equal(error.messageKey, expectation.errorKey);

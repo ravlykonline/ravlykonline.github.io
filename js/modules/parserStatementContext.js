@@ -20,6 +20,7 @@ export function createParserStatementContext({
                 token,
                 tokenLower,
                 ...statementHandlers,
+                hints: parser.hints,
                 createUnknownCommandError: (rawToken) => createError('UNKNOWN_COMMAND', rawToken),
                 keywordCreate: keywords.create,
                 keywordGame: keywords.game,

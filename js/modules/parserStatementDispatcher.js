@@ -26,6 +26,7 @@ export function parseNextStatementToAst({
     parseHomeStatementToAst,
     parseWaitStatementToAst,
     createUnknownCommandError,
+    hints = null,
     keywordCreate,
     keywordGame,
     keywordBackward,
@@ -116,8 +117,12 @@ export function parseNextStatementToAst({
     }
 
     if (isValidIdentifier(token) && index + 1 < tokens.length && tokens[index + 1] === '(') {
+        const problem = hints?.describeWord(tokens, tokenMeta, index);
+        if (problem) throw problem;
         return parseFunctionCallStatementToAst(tokens, tokenMeta, index);
     }
+
+    if (hints) throw hints.describeStatement(tokens, tokenMeta, index);
 
     if (token === '(' || token === ')') {
         throw createUnknownCommandError(`${token} (неочікувана дужка)`);

@@ -30,6 +30,7 @@ export function parseAstExpressionOrThrow(tokens, tokenMeta, startIndex, helpers
         spanFromMeta,
         createUnknownCommandError,
         createError,
+        describeNumberProblem = () => null,
     } = helpers;
     const makeError = createError || ((messageKey, ...params) => createUnknownCommandError(params[0] || messageKey));
     let expressionDepth = 0;
@@ -46,7 +47,8 @@ export function parseAstExpressionOrThrow(tokens, tokenMeta, startIndex, helpers
         }
     };
 
-    const numberExpected = (index) => makeError('NUMBER_EXPECTED', tokens[index - 1]);
+    const numberExpected = (index) => describeNumberProblem(tokens, tokenMeta, index)
+        || makeError('NUMBER_EXPECTED', tokens[index - 1]);
 
     const parseFunctionArguments = (openParenIndex) => {
         const args = [];
@@ -134,6 +136,8 @@ export function parseAstExpressionOrThrow(tokens, tokenMeta, startIndex, helpers
                     startIndex: index,
                 };
             }
+            const problem = describeNumberProblem(tokens, tokenMeta, index);
+            if (problem) throw problem;
             return {
                 expr: { type: 'Identifier', name: normalizeIdentifier(token), span: spanFromMeta(tokenMeta, index, index + 1) },
                 nextIndex: index + 1,
