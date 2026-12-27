@@ -43,7 +43,10 @@ export const BLOCK_CATEGORIES = [
     { id: 'pen', title: 'Олівець' },
     { id: 'canvas', title: 'Полотно й Равлик', short: 'Полотно' },
     { id: 'control', title: 'Керування' },
-    { id: 'data', title: 'Змінні й функції', short: 'Змінні, функції' },
+    { id: 'operators', title: 'Оператори' },
+    { id: 'data', title: 'Змінні' },
+    { id: 'sensors', title: 'Датчики' },
+    { id: 'functions', title: 'Функції' },
 ];
 
 const number = (label, defaultValue, min, max, extra = {}) => ({
@@ -194,20 +197,29 @@ export const blockDefinitions = {
     },
     assign: {
         category: 'data',
-        parts: [{ field: 'name' }, '=', { field: 'value' }],
+        parts: ['надати', { field: 'name' }, 'значення', { field: 'value' }],
         fields: {
             name: variableName('Змінна', false),
-            value: {
-                ...VALUE_FIELD,
-                label: 'Нове значення змінної',
-                default: { kind: 'op', op: '+', left: { kind: 'var', name: DEFAULT_VARIABLE }, right: 10 },
-            },
+            value: { ...VALUE_FIELD, label: 'Нове значення змінної', default: 0 },
         },
         code: (block) => `${block.name} = ${valueToCode(block.value)}`,
     },
+    change: {
+        category: 'data',
+        parts: ['змінити', { field: 'name' }, 'на', { field: 'value' }],
+        fields: {
+            name: { ...variableName('Змінна', false), allowEmpty: true },
+            value: { ...VALUE_FIELD, label: 'На скільки змінити', default: 1 },
+        },
+        code: ({ name, value }) => {
+            const target = name || '…';
+            const sum = { kind: 'op', op: '+', left: { kind: 'var', name: target }, right: value };
+            return `${target} = ${valueToCode(sum)}`;
+        },
+    },
 
     function: {
-        category: 'data',
+        category: 'functions',
         parts: ['функція', { field: 'name' }],
         // Поле назви відкриває вікно, у якому змінюють і параметри.
         fields: {
@@ -219,7 +231,7 @@ export const blockDefinitions = {
         code: (block) => `створити ${signatureOf(block)} (`,
     },
     call: {
-        category: 'data',
+        category: 'functions',
         parts: ['викликати', { field: 'name' }, { field: 'args' }],
         fields: {
             name: { kind: 'function', label: 'Функція', default: DEFAULT_FUNCTION },

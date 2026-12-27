@@ -206,7 +206,8 @@ export function runAstAnimationWithRuntime(runtime, programAst) {
         maxRepeatsInLoop: MAX_REPEATS_IN_LOOP,
         maxCommandQueueLength: MAX_COMMAND_QUEUE_LENGTH,
         evalAstNumberExpression: (expr, envRef) => runtime.evalAstNumberExpression(expr, envRef),
-        evaluateCondition: (condition, envCtx) => evaluateAstCondition(condition, {
+        evaluateCondition: (condition, envCtx, trace) => evaluateAstCondition(condition, {
+            trace,
             evalAstNumberExpression: (expr, envRef) => runtime.evalAstNumberExpression(expr, envRef),
             env: envCtx,
             isAtCanvasEdge: () => runtime.isAtCanvasEdge(),

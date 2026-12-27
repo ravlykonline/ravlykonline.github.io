@@ -4,7 +4,9 @@
  *   { kind: 'var', name }
  *   { kind: 'op', op, left, right }   — op з OPERATORS
  *   { kind: 'random', from, to }      — випадково(від, до)
- * У полі умови — { kind: 'compare', op, left, right } з op з COMPARISONS або { kind: 'edge' }.
+ *   { kind: 'angle' } — поточний кут
+ * У полі умови — { kind: 'compare', op, left, right }, { kind: 'edge' },
+ * { kind: 'not', condition } або порожнє гніздо { kind: 'empty' }.
  * Вкладені значення адресує шлях із ключів: ['left', 'to'].
  */
 import { getOperatorPrecedence } from '../../../js/modules/parserExpressions.js';
@@ -29,8 +31,12 @@ export const COMPARISONS = Object.freeze({
 export const MAX_VALUE_DEPTH = 5;
 
 const CHILD_KEYS = {
-    var: [], op: ['left', 'right'], random: ['from', 'to'], compare: ['left', 'right'], edge: [],
+    var: [], angle: [], op: ['left', 'right'], random: ['from', 'to'],
+    compare: ['left', 'right'], edge: [], not: ['condition'], empty: [],
 };
+
+export const hasEmptyCondition = (value) => value?.kind === 'empty'
+    || (value?.kind === 'not' && hasEmptyCondition(value.condition));
 
 export const isExpression = (value) => typeof value === 'object' && value !== null;
 
@@ -62,6 +68,11 @@ export function valueParts(value, path = []) {
         ];
     }
     if (value.kind === 'edge') return [{ text: 'край', path }];
+    if (value.kind === 'angle') return [{ text: 'кут', path }];
+    if (value.kind === 'empty') return [{ text: '…', path }];
+    if (value.kind === 'not') {
+        return [{ text: 'не', path }, { text: ' ' }, ...valueParts(value.condition, [...path, 'condition'])];
+    }
     if (value.kind === 'compare') {
         return [
             ...valueParts(value.left, [...path, 'left']),

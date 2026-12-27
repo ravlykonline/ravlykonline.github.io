@@ -23,6 +23,8 @@ import {
 } from '../core/snap.js';
 import { syncShapes } from './blockView.js';
 
+import { slotAt } from './valueEditor.js';
+
 export const DRAG_THRESHOLD = 6;
 /** Рух на палітрі тягне блок, якщо відхилився від напрямку гортання більш як на ~22°. */
 const PULL_RATIO = 0.4;
@@ -183,6 +185,7 @@ export function createDragController({
     if (!session) return;
     window.cancelAnimationFrame(scrollFrame);
     scrollFrame = 0;
+    session.socket?.classList.remove('is-over');
     session.marker.remove();
     session.ghost.remove();
     document.body.classList.remove('is-dragging');
@@ -206,7 +209,7 @@ export function createDragController({
       stripGhost(ghost);
       lift(source.id);
     } else {
-      ghost.appendChild(createPaletteBlock(source.type));
+      ghost.appendChild(source.value ? el.cloneNode(true) : createPaletteBlock(source.type));
     }
     document.body.appendChild(ghost);
     syncShapes(ghost);
@@ -259,6 +262,15 @@ export function createDragController({
     ghost.classList.toggle('is-deleting', deleting);
     canvas.classList.toggle('is-drop-target', overCanvas);
 
+    if (session.source.value) {
+      const socket = overCanvas ? slotAt(document.elementFromPoint(pointer.x, pointer.y), session.source.value) : null;
+      session.socket?.classList.remove('is-over');
+      socket?.classList.add('is-over');
+      session.socket = socket;
+      session.slot = socket;
+      session.mode = socket ? 'value' : 'none';
+      return;
+    }
     session.slot = null;
     if (overPalette) {
       session.mode = 'delete';
@@ -441,7 +453,8 @@ export function createDragController({
     window.cancelAnimationFrame(glideFrame);
     const el = event.target.closest('.blk-palette');
     if (!el) return;
-    begin(event, { kind: 'palette', type: el.dataset.paletteType }, el);
+    const value = el.dataset.expression ? JSON.parse(el.dataset.expression) : null;
+    begin(event, { kind: 'palette', type: el.dataset.paletteType, value }, el);
   });
 
   return {

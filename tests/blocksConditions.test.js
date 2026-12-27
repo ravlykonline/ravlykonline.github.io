@@ -10,8 +10,8 @@ import { loopPath } from '../blocks/js/core/blockShape.js';
 import { buildProgramCode } from '../blocks/js/core/codegen.js';
 import * as tree from '../blocks/js/core/program.js';
 import { connectionPointsFromLists, snapKey } from '../blocks/js/core/snap.js';
-import { COMPARISONS, renameInValue, valueToCode } from '../blocks/js/core/values.js';
-import { nameNewBlock, renameVariable, variablesAbove } from '../blocks/js/core/variables.js';
+import { COMPARISONS, hasEmptyCondition, renameInValue, valueToCode } from '../blocks/js/core/values.js';
+import { guaranteedVariablesAbove, nameNewBlock, renameVariable, variablesAbove } from '../blocks/js/core/variables.js';
 import { runTest } from './testUtils.js';
 
 const parse = (code) => new RavlykParser().parseCodeToAst(code);
@@ -62,7 +62,7 @@ function blockOfError(program, messageKey) {
 }
 
 runTest('blocks conditions: every sign and kind of value is parsed back as written', () => {
-    const values = [-3, 0.5, variable('а'), op(op(variable('а'), '+', 1), '*', -2), { kind: 'random', from: 1, to: variable('а') }];
+    const values = [-3, 0.5, variable('а'), { kind: 'angle' }, op(op(variable('а'), '+', 1), '*', -2), { kind: 'random', from: 1, to: variable('а') }];
     for (const sign of Object.keys(COMPARISONS)) {
         values.forEach((left, index) => {
             const right = values[(index + 1) % values.length];
@@ -139,6 +139,33 @@ runTest('blocks conditions: «поки» repeats and «стоп» leaves only th
     ], { edgeAfter: 4 }), [1, 1, 1, 1]);
 });
 
+runTest('blocks conditions: negated edge, nested references and empty drafts', () => {
+    const not = (condition) => ({ kind: 'not', condition });
+    assert.deepEqual(run([make('while', { condition: not(edge), blocks: [forward(5)] })], { edgeAfter: 2 }), [5, 5]);
+    const condition = not(compare(variable('а'), '=', { kind: 'angle' }));
+    assert.equal(valueToCode(renameInValue(condition, 'а', 'б')), 'не б = кут');
+    assert.equal(hasEmptyCondition(condition), false);
+    const loop = make('while');
+    nameNewBlock([loop], loop);
+    assert.equal(valueToCode(loop.condition), '…');
+    assert.equal(hasEmptyCondition(not(loop.condition)), true);
+});
+
+runTest('blocks conditions: automatic suggestions skip names from uncertain branches', () => {
+    const loop = make('while');
+    const branch = make('if', { blocks: [create('а', 10)] });
+    const program = [branch, loop];
+    nameNewBlock(program, loop);
+    assert.equal(hasEmptyCondition(loop.condition), true);
+    const change = make('change');
+    nameNewBlock([branch, change], change);
+    assert.equal(change.name, '');
+    program.unshift(create('б', 10));
+    assert.deepEqual(guaranteedVariablesAbove(program, loop.id), ['б']);
+    const both = make('if_else', { blocks: [assign('лічильник', 1)], elseBlocks: [assign('лічильник', 2)] });
+    assert.deepEqual(guaranteedVariablesAbove([both]), ['лічильник']);
+});
+
 runTest('blocks conditions: variable scopes match the validator', () => {
     const user = () => forward(variable('б'));
     const inThen = user();
@@ -152,12 +179,15 @@ runTest('blocks conditions: variable scopes match the validator', () => {
     assert.deepEqual(variablesAbove(program, inThen.id), ['а', 'б']);
     assert.deepEqual(variablesAbove(program, inElse.id), ['а']);
     assert.deepEqual(variablesAbove(program, after.id), ['а', 'б']);
+    assert.deepEqual(guaranteedVariablesAbove(program, inThen.id), ['а', 'б']);
+    assert.deepEqual(guaranteedVariablesAbove(program, after.id), ['а']);
 
     const inLoop = user();
     const loop = make('while', { blocks: [create('в2', 1), inLoop] });
     assert.deepEqual(variablesAbove([loop, after], loop.id), []);
     assert.deepEqual(variablesAbove([loop, after], inLoop.id), ['в2']);
     assert.deepEqual(variablesAbove([loop, after], after.id), ['в2']);
+    assert.deepEqual(guaranteedVariablesAbove([loop, after], after.id), []);
 
     // Та сама назва в обох гілках і після них: валідатор відмовляє, редактор дає вільну.
     const again = create('б', 2);

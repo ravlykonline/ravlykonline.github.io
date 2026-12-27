@@ -13,11 +13,15 @@ import {
 import { clearHistory, canRedo, canUndo, pushSnapshot, redo, undo } from './core/history.js';
 import * as tree from './core/program.js';
 import { FILE_ERRORS, MAX_FILE_BYTES, readProgram, serializeProgram } from './core/programFile.js';
-import { renameVariable, variablesAbove } from './core/variables.js';
+import { hasEmptyCondition } from './core/values.js';
+import {
+    eachBlock, guaranteedVariablesAbove, renameVariable, variableRenameError, variablesAbove, variableTargets,
+} from './core/variables.js';
 import { buildBlock, buildHat, describeBlock, syncShapes } from './ui/blockView.js';
 import { createDragController } from './ui/dragdrop.js';
 import { downloadText, programFileName, readText } from './ui/files.js';
 import { closePopover, openListPopover } from './ui/popover.js';
+import { insertValue, paletteValues, slotAt, valueLabel, valueSample } from './ui/valueEditor.js';
 import { createStage } from './ui/stage.js';
 
 /** Головний редактор не відкриває довші посилання. */
@@ -69,6 +73,7 @@ let dragTail = [];
 let dragController = null;
 
 const stage = createStage({
+    watch: byId('step-watch'),
     box: byId('canvas-box'),
     canvas: byId('ravlyk-canvas'),
     backgroundCanvas: byId('ravlyk-background-canvas'),
@@ -97,6 +102,11 @@ function insertNew(type, slot) {
     const block = createBlock(type, nextId);
     const added = commit(() => {
         if (!tree.insertAt(program, [block], slot)) return false;
+        if (type === 'change' && !variablesAbove(program, block.id).length) {
+            tree.removeBlock(program, block.id);
+            setStatus('Спершу додай вище блок «створити» з групи «Змінні».', true);
+            return false;
+        }
         prepareNewBlock(program, block);
         return true;
     });
@@ -114,7 +124,7 @@ function addBlock(type) {
     setStatus(`Додано блок «${describeBlock(block)}».${isOrphan ? ' Самої функції ще немає: додай і блок «функція».' : ''}`);
 }
 
-function changeField(id, key, value, { refocus = false, fieldId = key } = {}) {
+function changeField(id, key, value, { refocus = false, fieldId = key, path } = {}) {
     if (running) return;
     const { block } = tree.locate(program, id);
     if (JSON.stringify(block[key]) === JSON.stringify(value)) return;
@@ -126,7 +136,7 @@ function changeField(id, key, value, { refocus = false, fieldId = key } = {}) {
     if (refocus) {
         // Поле-кнопку треба перебудувати, а нова назва змінює й інші блоки.
         render();
-        focusField(id, fieldId);
+        focusField(id, fieldId, path);
     } else {
         // Число вже показане в полі: перемальовування забрало б фокус.
         blockElement(id)?.setAttribute('aria-label', describeBlock(block));
@@ -134,11 +144,12 @@ function changeField(id, key, value, { refocus = false, fieldId = key } = {}) {
     }
 }
 
-function focusField(id, fieldId) {
+function focusField(id, fieldId, path) {
     const el = blockElement(id);
     const field = el.querySelector(`[data-field="${fieldId}"]`);
     // Фокус у полі введення знову відкрив би клавіатуру на телефоні.
-    (field.matches('button') ? field : el).focus();
+    const slot = path ? field.querySelector(`[data-path="${path}"]`) : field;
+    (slot?.matches('button') ? slot : slot?.querySelector(':scope > .expr-choice') ?? el).focus();
 }
 
 /** Нові назва й параметри функції разом з усіма її викликами — один крок скасування. */
@@ -154,6 +165,9 @@ const fieldContext = {
     onChange: changeField,
     onFunctionChange: changeFunction,
     checkFunction: (id, draft) => checkFunction(program, tree.locate(program, id).block, draft),
+    notice: setStatus,
+    renameError: (block, to) => variableRenameError(program, block, to),
+    knownFor: (id) => guaranteedVariablesAbove(program, id),
     variablesFor: (id) => variablesAbove(program, id),
     functionNames: () => listFunctions(program).map((fn) => fn.name),
     paramsOf: (name) => functionNamed(program, name)?.params ?? [],
@@ -188,6 +202,8 @@ function fillList(listEl, blocks, emptyText) {
 }
 
 function render() {
+    clearSelection();
+    refreshVariables();
     closePopover();
     if (target && !tree.locate(program, target.parentId)) target = null;
     const { scrollLeft, scrollTop } = dom.canvas;
@@ -203,7 +219,16 @@ function render() {
 }
 
 /** Код, посилання на редактор і доступність кнопок. */
+function incompleteBlock() {
+    for (const block of eachBlock(program)) {
+        if (hasEmptyCondition(block.condition) || (block.type === 'change' && !block.name)) return block;
+    }
+    return null;
+}
+
 function updateOutput() {
+    if (!running) stage.clearWatch();
+    const incomplete = incompleteBlock();
     const { code } = buildProgramCode(program);
     dom.code.replaceChildren(...code.split('\n').map((line) => {
         const row = document.createElement('span');
@@ -212,9 +237,9 @@ function updateOutput() {
         return row;
     }));
     const link = buildShareLink(code, `${window.location.origin}/`);
-    dom.open.hidden = !code || link.length > MAX_SHARE_URL_LENGTH;
+    dom.open.hidden = !code || Boolean(incomplete) || link.length > MAX_SHARE_URL_LENGTH;
     dom.open.href = link;
-    dom.copy.disabled = !code;
+    dom.copy.disabled = !code || Boolean(incomplete);
     syncControls();
 }
 
@@ -285,6 +310,16 @@ async function run({ byStep = false } = {}) {
     const { code, blockIdByLine, lineByBlockId } = buildProgramCode(program);
     if (!code) {
         setStatus('Спочатку додай хоча б один блок.');
+        return;
+    }
+    clearSelection();
+    const incomplete = incompleteBlock();
+    if (incomplete) {
+        showView('blocks');
+        mark('is-error', incomplete.id, lineByBlockId.get(incomplete.id));
+        const missingName = incomplete.type === 'change';
+        setStatus(missingName ? 'Вибери змінну, яку хочеш змінити.' : 'Додай умову в порожнє гніздо.', true);
+        blockElement(incomplete.id).querySelector(missingName ? '[data-field="name"]' : '.expr-empty button')?.focus();
         return;
     }
     if (!byStep) document.activeElement?.blur?.();
@@ -358,6 +393,86 @@ function restore(step) {
     render();
 }
 
+// Дотик до елемента палітри, потім до гнізда — альтернатива перетягуванню.
+let selected = null;
+
+function clearSelection() {
+    if (!selected) return;
+    selected.button.setAttribute('aria-pressed', 'false');
+    dom.canvas.querySelectorAll('.can-insert').forEach((el) => el.classList.remove('can-insert'));
+    selected = null;
+}
+
+function expressionButton(spec) {
+    const button = valueSample(spec);
+    button.classList.add('blk-palette');
+    button.dataset.expression = JSON.stringify(spec);
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+        if (running || dragController.shouldSuppressClick()) return;
+        const cancel = selected?.button === button;
+        clearSelection();
+        if (cancel) {
+            setStatus('Вибір скасовано.');
+            return;
+        }
+        const available = spec.kind === 'var' ? variableTargets(program, spec.name) : null;
+        const slots = [...dom.canvas.querySelectorAll('[data-socket]')].filter((el) => {
+            if (available) return el.dataset.socket === 'number' && available.has(Number(el.closest('.blk').dataset.blockId));
+            return slotAt(el, spec);
+        });
+        if (!slots.length) {
+            setStatus('Немає відповідного поля. Спершу додай команду з таким полем.');
+            return;
+        }
+        selected = { button, spec };
+        button.setAttribute('aria-pressed', 'true');
+        slots.forEach((el) => el.classList.add('can-insert'));
+        setStatus(`Вибери підсвічене поле для «${valueLabel(spec)}».`);
+    });
+    return button;
+}
+
+function refreshVariables() {
+    const names = new Set();
+    for (const block of eachBlock(program)) {
+        if (block.type === 'create' || block.type === 'assign') names.add(block.name);
+        if (block.type === 'function') block.params.forEach((name) => names.add(name));
+    }
+    const group = dom.paletteList.querySelector('.cat-data');
+    group.querySelectorAll('[data-expression]').forEach((button) => button.remove());
+    for (const name of names) group.append(expressionButton({ kind: 'var', name }));
+}
+
+dom.canvas.addEventListener('click', (event) => {
+    if (!selected) return;
+    const { spec } = selected;
+    const slot = slotAt(event.target, spec);
+    clearSelection();
+    if (!slot) {
+        setStatus('Вибір скасовано.');
+        return;
+    }
+    event.stopPropagation();
+    closePopover();
+    insertValue(slot, spec);
+    setStatus(`Вставлено «${valueLabel(spec)}».`);
+}, true);
+
+document.addEventListener('keydown', (event) => {
+    if (!selected) return;
+    if (event.key === 'Enter' && event.target.matches('input.can-insert')) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.target.click();
+        return;
+    }
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    clearSelection();
+    setStatus('Вибір скасовано.');
+}, true);
+
 function buildPalette() {
     for (const category of BLOCK_CATEGORIES) {
         const group = document.createElement('div');
@@ -383,6 +498,7 @@ function buildPalette() {
             });
             group.appendChild(button);
         }
+        for (const spec of paletteValues[category.id] ?? []) group.append(expressionButton(spec));
         dom.paletteList.appendChild(group);
 
         const chip = document.createElement('button');
@@ -415,6 +531,12 @@ dragController = createDragController({
         render();
     },
     onDrop({ source, mode, slot }) {
+        if (mode === 'value') {
+            clearSelection();
+            insertValue(slot, source.value);
+            setStatus(`Вставлено «${valueLabel(source.value)}».`);
+            return;
+        }
         if (source.kind === 'palette') {
             if (mode === 'snap') insertNew(source.type, slot);
             return;
@@ -442,7 +564,7 @@ function setTarget(id, index = 0) {
 }
 
 dom.canvas.addEventListener('click', (event) => {
-    if (running || dragController.shouldSuppressClick() || event.target.closest('input, button, a')) return;
+    if (running || dragController.shouldSuppressClick() || event.target.closest('input, button, a, .expr')) return;
     const el = event.target.closest('.blk-loop');
     // Список вибирає остання шапка блока («якщо» чи «інакше»), вище від якої не торкнулися.
     const index = el ? [...el.children].filter((child) => child.classList.contains('blk-head'))

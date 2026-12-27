@@ -29,10 +29,12 @@ function evaluateCompareOp(left, right, op, condition) {
     return false;
 }
 
-export function evaluateAstCondition(condition, { evalAstNumberExpression, env, isAtCanvasEdge, pressedKeys }) {
+export function evaluateAstCondition(condition, options) {
+    const { evalAstNumberExpression, env, isAtCanvasEdge, pressedKeys, trace } = options;
     if (!condition || !condition.type) return false;
     if (condition.type === 'NotCondition') {
-        return !evaluateAstCondition(condition.condition, { evalAstNumberExpression, env, isAtCanvasEdge, pressedKeys });
+        if (trace) trace.notCount++;
+        return !evaluateAstCondition(condition.condition, options);
     }
     if (condition.type === 'CompareCondition') {
         const evaluateSide = (node) => {
@@ -47,12 +49,15 @@ export function evaluateAstCondition(condition, { evalAstNumberExpression, env, 
         };
         const left = evaluateSide(condition.left);
         const right = evaluateSide(condition.right);
+        // A watch must not re-evaluate live expressions such as random numbers.
+        if (trace) Object.assign(trace, { left, op: condition.op, right });
         return evaluateCompareOp(left, right, condition.op, condition);
     }
     if (condition.type === 'EdgeCondition') {
         return isAtCanvasEdge();
     }
     if (condition.type === 'KeyCondition') {
+        if (trace) trace.key = condition.key;
         const expected = normalizeConditionKey(condition.key);
         return pressedKeys.has(expected);
     }

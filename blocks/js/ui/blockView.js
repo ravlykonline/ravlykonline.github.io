@@ -6,10 +6,10 @@ import { COLOR_MAP } from '../../../js/modules/constants.js';
 import { ARGUMENT_FIELD, RANDOM, RAINBOW, blockDefinitions, signatureOf } from '../data/blocks.js';
 import { normalizeFieldValue } from '../core/blockTree.js';
 import { hatPath, loopPath, stackPath, SHAPE } from '../core/blockShape.js';
-import { isExpression, valueToCode } from '../core/values.js';
+import { valueToCode } from '../core/values.js';
 import { openFunctionEditor } from './functionEditor.js';
 import { closePopover, openListPopover, openNumberPopover } from './popover.js';
-import { openNameEditor, openValueEditor } from './valueEditor.js';
+import { buildValue, openNameEditor, variableLabel } from './valueEditor.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const partsByBlock = new WeakMap();
@@ -94,24 +94,8 @@ function fieldButton(text, label, popup, { canEdit }, onOpen) {
     return button;
 }
 
-function editValue(anchor, block, key, field, { onChange, variablesFor, canEdit }, startKind) {
-    if (!canEdit()) return;
-    openValueEditor({
-        anchor,
-        field,
-        value: block[key],
-        variables: variablesFor(block.id),
-        startKind,
-        onSave: (value) => onChange(block.id, key, value, { refocus: true }),
-    });
-}
-
-/** Вираз не вміщується в рядок введення, тому це кнопка, що відкриває вікно. */
 function valueField(block, key, field, context) {
-    const button = fieldButton(valueToCode(block[key]), field.label, 'dialog', context,
-        (anchor) => editValue(anchor, block, key, field, context));
-    button.classList.add('blk-field-value');
-    return button;
+    return buildValue(block, key, field, context, numberField);
 }
 
 function nameField(block, key, field, context) {
@@ -119,14 +103,24 @@ function nameField(block, key, field, context) {
     const save = (name) => onChange(block.id, key, name, { refocus: true });
     if (field.declares) {
         return fieldButton(block[key], field.label, 'dialog', context,
-            (anchor) => openNameEditor({ anchor, field, value: block[key], onSave: save }));
+            (anchor) => openNameEditor({ anchor, field, value: block[key], check: (to) => context.renameError(block, to), onSave: save }));
     }
-    const button = fieldButton(block[key], field.label, 'listbox', context, (anchor) => {
-        const names = [...new Set([block[key], ...(field.kind === 'function' ? functionNames() : variablesFor(block.id))])];
+    const button = fieldButton(block[key] || 'Вибери змінну', field.label, 'listbox', context, (anchor) => {
+        const options = field.kind === 'function' ? functionNames() : variablesFor(block.id);
+        const names = [...new Set([block[key], ...options])].filter(Boolean);
+        if (!names.length) {
+            context.notice('Спершу додай блок «створити».');
+            return;
+        }
+        const known = new Set(field.kind === 'function' ? names : context.knownFor(block.id));
         openListPopover({
             anchor,
             label: field.label,
-            items: names.map((name) => ({ label: name, selected: name === block[key], onSelect: () => save(name) })),
+            items: names.map((name) => ({
+                label: variableLabel(name, known),
+                selected: name === block[key],
+                onSelect: () => save(name),
+            })),
         });
     });
     button.append(textSpan('▾'));
@@ -155,7 +149,7 @@ function argumentFields(block, key, field, context) {
         // Поле читає значення щоразу заново, тому дивиться у сам блок, а не в копію.
         const holder = { id: block.id, get value() { return block.args[index]; } };
         const label = params[index] ?? '';
-        const input = numberField(holder, 'value', { ...ARGUMENT_FIELD, label: label || ARGUMENT_FIELD.label }, {
+        const input = valueField(holder, 'value', { ...ARGUMENT_FIELD, label: label || ARGUMENT_FIELD.label }, {
             ...context,
             onChange: (id, _key, value, options) => context.onChange(
                 id, key, block.args.map((other, at) => (at === index ? value : other)), { ...options, fieldId },
@@ -171,7 +165,6 @@ function argumentFields(block, key, field, context) {
 }
 
 function numberField(block, key, field, context) {
-    if (isExpression(block[key])) return valueField(block, key, field, context);
     const { onChange } = context;
     const input = document.createElement('input');
     input.type = 'text';
@@ -204,7 +197,7 @@ function numberField(block, key, field, context) {
 
     const openEditor = (startKind) => {
         input.blur(); // спершу зберігає щойно введене число
-        editValue(input, block, key, field, context, startKind);
+        context.open(input, startKind);
     };
 
     input.addEventListener('focus', () => {
@@ -225,9 +218,10 @@ function numberField(block, key, field, context) {
         });
         const kinds = field.literal ? [] : [
             kind('змінна', 'Вставити змінну', 'var'),
-            kind('дія', 'Вставити дію: додати, відняти, помножити, поділити', 'op'),
+            kind('кут', 'Поточний кут', 'angle'),
         ];
-        if (!field.literal && !field.integer) {
+        if (!field.literal && context.canGrow) kinds.push(kind('дія', 'Вставити дію', 'op'));
+        if (!field.literal && context.canGrow && !context.integer) {
             kinds.push(kind('випадково від…до', 'Випадкове число від і до', 'random'));
         }
         openNumberPopover({ anchor: input, label: field.label, steps, quick, kinds });
@@ -304,7 +298,7 @@ function staticField(block, key, field) {
 }
 
 const FIELD_BUILDERS = {
-    number: numberField,
+    number: (block, key, field, context) => (field.literal ? numberField : valueField)(block, key, field, context),
     condition: valueField,
     color: colorField,
     name: nameField,

@@ -45,6 +45,11 @@ runTest('blocks file: every block survives saving, also inside every nested list
 });
 
 runTest('blocks file: every kind of value survives saving', () => {
+    assertRoundTrip([
+        make('while', { condition: { kind: 'not', condition: { kind: 'empty' } } }),
+        make('change', { value: { kind: 'angle' } }),
+        make('change', { name: '' }),
+    ]);
     const random = { kind: 'random', from: -5, to: variable('крок') };
     for (const op of Object.keys(OPERATORS)) {
         const value = { kind: 'op', op, left: random, right: { kind: 'op', op: '-', left: 1.25, right: -3 } };

@@ -13,15 +13,15 @@
     <meta name="author" content="Равлик" />
     <meta name="robots" content="index, follow" />
     <title>Посібник з мови програмування РАВЛИК 🐌 — Як програмувати та малювати кодом</title>
-    <!-- Static deployment release token: 2026-12-25-2 -->
+    <!-- Static deployment release token: 2026-12-27-1 -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
-    <link rel="manifest" href="site.webmanifest?v=2026-12-25-2" />
+    <link rel="manifest" href="site.webmanifest?v=2026-12-27-1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="stylesheet" href="css/global.css?v=2026-12-25-2" />
-    <link rel="stylesheet" href="css/manual.css?v=2026-12-25-2" />
-    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-12-25-2" />
+    <link rel="stylesheet" href="css/global.css?v=2026-12-27-1" />
+    <link rel="stylesheet" href="css/manual.css?v=2026-12-27-1" />
+    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-12-27-1" />
     <meta property="og:type" content="article" />
     <meta property="og:locale" content="uk_UA" />
     <meta property="og:site_name" content="Мова програмування РАВЛИК" />
@@ -1149,9 +1149,9 @@ n = n + 1
                     </section>
                 </article>
 
-                <article id="blocks" class="guide-section" data-keywords="блоки блок блоковий редактор скласти перетягнути палітра художник scratch файл" aria-labelledby="manual-section-blocks">
+                <article id="blocks" class="guide-section" data-keywords="блоки блок блоковий редактор скласти перетягнути палітра художник scratch файл гніздо оператори датчики змінні умови" aria-labelledby="manual-section-blocks">
                     <h2 id="manual-section-blocks">РАВЛИК Блоки</h2>
-                    <p>У редакторі <a href="/blocks/" target="_blank" rel="noopener noreferrer">РАВЛИК Блоки</a> програму не набирають, а складають із блоків. Кожен блок — це команда мови РАВЛИК, тому поруч завжди є справжній код.</p>
+                    <p>У редакторі <a href="/blocks/" target="_blank" rel="noopener noreferrer">РАВЛИК Блоки</a> ти складаєш програму з блоків. Одні блоки дають Равлику команди, інші обчислюють числа або перевіряють умови. На вкладці «Код» можна побачити свою програму мовою РАВЛИК.</p>
                     <p>У «<a href="/artist/" target="_blank" rel="noopener noreferrer">Равлику Художнику</a>» теж є блоки, але то гра з рівнями й завданнями. А тут рівнів немає: малюй, що хочеш.</p>
                     <section class="manual-subsection" aria-labelledby="manual-blocks-first-title">
                         <h3 id="manual-blocks-first-title">Перша програма</h3>
@@ -1169,7 +1169,7 @@ n = n + 1
 )</pre>
                     </section>
                     <section class="manual-subsection" aria-labelledby="manual-blocks-nesting-title">
-                        <h3 id="manual-blocks-nesting-title">Куди стане наступний блок</h3>
+                        <h3 id="manual-blocks-nesting-title">Куди стане наступна команда</h3>
                         <ul>
                             <li>Зазвичай новий блок стає в кінець програми. Блок <code>функція</code> після дотику стає туди завжди.</li>
                             <li>Щоб додавати блоки всередину, торкнись <code>повторити</code>, <code>якщо</code>, <code>поки</code> або <code>функція</code> у програмі. У блоці з <code>інакше</code> торкнись тієї частини, яка потрібна.</li>
@@ -1182,7 +1182,7 @@ n = n + 1
                         <h3 id="manual-blocks-run-title">«Старт», «Крок» і «Стоп»</h3>
                         <ul>
                             <li><strong>«Старт»</strong> виконує всю програму. Щоразу Равлик починає на чистому полотні.</li>
-                            <li><strong>«Крок»</strong> виконує одну дію Равлика, наприклад рух чи поворот, і чекає. Натискай його далі, щоб побачити, що робить кожен блок. Змінні й умови програма обчислює між кроками. Кнопка «До кінця» виконає решту без зупинок.</li>
+                            <li><strong>«Крок»</strong> виконує одну дію Равлика, наприклад рух чи поворот, і чекає. На паузі можна побачити значення змінних і результати перевірок умов за цей крок. Кнопка «До кінця» виконає решту без зупинок.</li>
                             <li><strong>«Стоп»</strong> зупиняє Равлика. Поки програма працює, блоки змінювати не можна.</li>
                         </ul>
                         <p>На телефоні малюнок відкривається на окремій вкладці «Малюнок». Щоб повернутися до програми, торкнись «Блоки».</p>
@@ -1190,9 +1190,16 @@ n = n + 1
                     </section>
                     <section class="manual-subsection" aria-labelledby="manual-blocks-values-title">
                         <h3 id="manual-blocks-values-title">Числа, змінні та дії</h3>
-                        <p>Торкнись числа в блоці, щоб його змінити. Поруч з’являться кнопки <code>−</code> і <code>+</code>, а майже для всіх чисел ще й «змінна» та «дія». «Дія» — це додавання, віднімання, множення або ділення.</p>
-                        <p>Змінна — це число з назвою. Блок <code>створити</code> дає їй назву й перше значення, а блок зі знаком <code>=</code> без слова «створити» змінює його. Обидва є в групі «Змінні й функції» (на телефоні «Змінні, функції»). <code>створити</code> має стояти вище від блоків, які беруть цю змінну.</p>
-                        <p>Ось спіраль: щоразу крок довший на 10. У блоці <code>вперед</code> торкнись числа, вибери «змінна» і натисни «Готово».</p>
+                        <p>В овальне гніздо команди <code>вперед</code> можна вписати число або вставити блок, який дає число. Перетягни такий блок із палітри в гніздо або торкнись гнізда й вибери потрібний варіант. У групі «Оператори» є додавання, віднімання, множення, ділення й випадкове число.</p>
+                        <p>Спробуй у команді <code>вперед 50</code> торкнутися числа, вибрати «дія», а потім множення. У праве гніздо впиши 2. Як далеко тепер піде Равлик?</p>
+                        <p>Змінна зберігає число під певною назвою. У групі «Змінні» спробуй три команди.</p>
+                        <ul>
+                            <li><code>створити крок = 10</code> дає змінній назву й перше значення. Постав цю команду вище від усіх команд, яким потрібна змінна.</li>
+                            <li><code>змінити крок на 10</code> додає 10 до попереднього числа. Якщо було 10, стане 20.</li>
+                            <li><code>надати крок значення 10</code> записує 10 незалежно від того, що було раніше.</li>
+                        </ul>
+                        <p>Бачиш біля назви «може не мати значення»? Так буває, коли змінну створюють усередині <code>якщо</code>, а використовують після нього. Якщо умова не справдиться, Равлик пропустить створення змінної. Перенеси <code>створити</code> перед умовою.</p>
+                        <p>Склади спіраль. Створи змінну <code>крок</code> зі значенням 10. У цикл на 12 повторів додай <code>вперед</code>, <code>праворуч</code> і <code>змінити крок на 10</code>. Встав овальний блок <code>крок</code> замість числа в команді <code>вперед</code>. Кожен наступний відрізок буде довший на 10.</p>
                         <pre class="example-code-manual" data-example-id="manual-blocks-spiral" data-example-kind="runnable">створити крок = 10
 повторити 12 (
   вперед крок
@@ -1202,24 +1209,30 @@ n = n + 1
                     </section>
                     <section class="manual-subsection" aria-labelledby="manual-blocks-conditions-title">
                         <h3 id="manual-blocks-conditions-title">Умови та «поки»</h3>
-                        <p>Блок <code>якщо</code> виконує команди всередині лише тоді, коли умова справджується. У блоці з <code>інакше</code> є ще й команди на випадок, коли ні. Торкнись умови, щоб вибрати «Порівняння» двох чисел або «Край» — чи торкається Равлик краю полотна.</p>
+                        <p>У шестикутне гніздо вставляють умову. Вона дає відповідь «так» або «ні». Якщо відповідь «так», Равлик виконує команди всередині <code>якщо</code>. Якщо «ні», він виконує команди з частини <code>інакше</code>, коли вона є.</p>
+                        <p>Спочатку в блоці <code>якщо</code> стоїть умова <code>край</code>. Вона перевіряє, чи торкається Равлик краю полотна. Замість неї встав порівняння з групи «Оператори». Числа з обох боків і знак між ними можна змінювати окремо. Спробуй вставити зліва <code>кут</code> із групи «Датчики» і перевірити <code>кут = 90</code> після повороту праворуч на 90°.</p>
                         <p>Блок <code>поки</code> повторює команди, доки умова справджується. Усередині щось має змінюватися, інакше цикл не закінчиться сам. Якщо Равлик ніяк не зупиняється, натисни «Стоп». Блок <code>стоп</code> виходить із циклу раніше.</p>
-                        <p>Та сама спіраль, але тепер Равлик зупиниться, коли крок стане 100:</p>
+                        <p>Заміни в спіралі <code>повторити</code> на <code>поки</code> з умовою <code>крок &lt; 100</code>. Натискай «Крок» і стеж за значенням змінної. Якою буде довжина останнього відрізка?</p>
                         <pre class="example-code-manual" data-example-id="manual-blocks-while" data-example-kind="runnable">створити крок = 10
 поки крок &lt; 100 (
   вперед крок
   праворуч 90
   крок = крок + 10
 )</pre>
+                        <p>Останній відрізок має довжину 90. Коли значення змінної стає 100, перевірка <code>100 &lt; 100</code> дає відповідь «ні».</p>
+                        <p>Спробуй тепер у порожній програмі додати <code>поки</code>. Якщо змінних ще немає, гніздо умови порожнє. Встав у нього <code>не</code> з групи «Оператори», а всередину — <code>край</code> з групи «Датчики». Равлик ітиме вперед, доки не торкнеться краю.</p>
+                        <pre class="example-code-manual" data-example-id="manual-blocks-edge" data-example-kind="runnable">поки не край (
+  вперед 5
+)</pre>
                     </section>
                     <section class="manual-subsection" aria-labelledby="manual-blocks-functions-title">
                         <h3 id="manual-blocks-functions-title">Функції</h3>
                         <p>Функція — це твоя власна команда. Блок <code>функція</code> пояснює, що вона робить, а блок <code>викликати</code> її виконує. Доки функцію не викликати, вона нічого не малює.</p>
                         <ol>
-                            <li>Додай блок <code>функція</code> і торкнись назви в ньому.</li>
+                            <li>У групі «Функції» додай блок <code>функція</code> і торкнись назви в ньому.</li>
                             <li>Натисни «Додати параметр», а потім «Готово». Параметр — це число, яке ти вкажеш під час виклику.</li>
                             <li>Торкнись слова <code>функція</code> і додай усередину <code>повторити</code>. Торкнись його й додай <code>вперед</code> та <code>праворуч</code>.</li>
-                            <li>Торкнись числа у <code>вперед</code>, вибери «змінна», а тоді <code>розмір</code> і «Готово».</li>
+                            <li>Торкнись числа в команді <code>вперед</code>, вибери «змінна», а тоді параметр <code>розмір</code>.</li>
                             <li>Торкнись порожнього місця, додай два блоки <code>викликати</code> і дай їм різні числа.</li>
                         </ol>
                         <pre class="example-code-manual" data-example-id="manual-blocks-function" data-example-kind="runnable">створити фігура(розмір) (
@@ -1246,7 +1259,7 @@ n = n + 1
                         <h4 id="manual-blocks-limits-title">Чого в блоках немає</h4>
                         <ul>
                             <li>Гри з клавішами: <code>грати</code> і <code>клавіша</code>.</li>
-                            <li>Слів <code>не</code>, <code>кут</code>, <code>модуль</code> і <code>корінь</code>.</li>
+                            <li>Математичних функцій <code>модуль</code> і <code>корінь</code>.</li>
                         </ul>
                         <p>Усе це можна дописати текстом у головному редакторі. Правила ті самі, що й для тексту: наприклад, <code>повторити</code> працює не більше ніж 500 разів.</p>
                     </div>
@@ -2033,10 +2046,10 @@ n = n + 1
 </div>
 <!-- END shared:accessibility-panel -->
 
-    <script type="module" src="js/accessibility.js?v=2026-12-25-2"></script>
+    <script type="module" src="js/accessibility.js?v=2026-12-27-1"></script>
     <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "46477cad50284d57abdf0b005192f4c0"}'></script><!-- End Cloudflare Web Analytics -->
-    <script type="module" src="js/registerServiceWorker.js?v=2026-12-25-2"></script>
-    <script type="module" src="js/manualPage.js?v=2026-12-25-2"></script>
+    <script type="module" src="js/registerServiceWorker.js?v=2026-12-27-1"></script>
+    <script type="module" src="js/manualPage.js?v=2026-12-27-1"></script>
 </body>
 
 </html>

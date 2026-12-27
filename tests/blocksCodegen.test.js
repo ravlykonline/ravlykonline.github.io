@@ -15,7 +15,7 @@ const EXPECTED_AST_TYPE = {
     pen_up: 'PenStmt', pen_down: 'PenStmt', color: 'ColorStmt', thickness: 'ThicknessStmt',
     embroidery_on: 'EmbroideryStmt', embroidery_off: 'EmbroideryStmt',
     background: 'BackgroundStmt', clear: 'ClearStmt', hide: 'VisibilityStmt', show: 'VisibilityStmt',
-    repeat: 'RepeatStmt', wait: 'WaitStmt', create: 'AssignmentStmt', assign: 'AssignmentStmt',
+    repeat: 'RepeatStmt', wait: 'WaitStmt', create: 'AssignmentStmt', assign: 'AssignmentStmt', change: 'AssignmentStmt',
     if: 'IfStmt', if_else: 'IfStmt', while: 'WhileStmt', stop: 'BreakStmt',
     function: 'FunctionDefStmt',
     call: 'FunctionCallStmt',
@@ -23,7 +23,7 @@ const EXPECTED_AST_TYPE = {
 
 // Українські слова мови, для яких блоків ще немає (наступні черги).
 const DEFERRED_WORDS = [
-    'не', 'грати', 'клавіша', 'модуль', 'корінь', 'кут',
+    'грати', 'клавіша', 'модуль', 'корінь',
 ];
 // Не окрема команда: службове слово, синонім «повторити» і «чекати».
 const ALIAS_WORDS = ['повтори', 'пауза'];
@@ -72,7 +72,10 @@ runTest('every Ukrainian language word has a block or is listed as deferred', ()
             .map(([key]) => [key, RANDOM]));
         return buildProgramCode([createBlock(type, 1, random)]).code;
     }).join(' ');
-    const used = new Set(generated.match(/\p{L}+/gu));
+    const reporters = buildProgramCode([createBlock('if', 1, {
+        condition: { kind: 'not', condition: { kind: 'compare', op: '=', left: { kind: 'angle' }, right: 0 } },
+    })]).code;
+    const used = new Set(`${generated} ${reporters}`.match(/\p{L}+/gu));
     const words = [...RESERVED_NAMES].filter((word) => /^[а-щьюяєіїґ]+$/u.test(word) && word !== 'в');
     const missing = words.filter((word) => !used.has(word) && !ALIAS_WORDS.includes(word));
     assert.deepEqual(missing.sort(), [...DEFERRED_WORDS].sort());
@@ -134,11 +137,12 @@ runTest('the block examples in the manual are exactly what the editor generates'
     let id = 0;
     const block = (type, values) => createBlock(type, id += 1, values);
     const variable = (name) => ({ kind: 'var', name });
-    const spiral = () => [block('forward', { distance: variable('крок') }), block('right'), block('assign')];
+    const spiral = () => [block('forward', { distance: variable('крок') }), block('right'), block('change', { value: 10 })];
     const programs = {
         square: [block('repeat', { blocks: [block('forward'), block('right')] })],
         spiral: [block('create'), block('repeat', { count: 12, blocks: spiral() })],
         while: [block('create'), block('while', { blocks: spiral() })],
+        edge: [block('while', { condition: { kind: 'not', condition: { kind: 'edge' } }, blocks: [block('forward', { distance: 5 })] })],
         function: [
             block('function', {
                 params: ['розмір'],

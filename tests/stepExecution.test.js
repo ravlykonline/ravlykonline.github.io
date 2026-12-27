@@ -7,7 +7,7 @@ import { evaluateAstCondition } from '../js/modules/interpreterConditions.js';
 import { runAsyncTest } from './testUtils.js';
 import { createExecutionController } from '../js/modules/executionController.js';
 
-function harness(source, { stepping = true, frames = 1, budget = 50000 } = {}) {
+function harness(source, { stepping = true, frames = 1, budget = 50000, onWatch } = {}) {
     const ticks = [];
     const log = [];
     const lines = [];
@@ -15,14 +15,16 @@ function harness(source, { stepping = true, frames = 1, budget = 50000 } = {}) {
     let paused = false;
     let stop;
     let done = false;
-    const control = { enabled: stepping, requested: true, waiting: false, onCommand: (stmt) => lines.push(stmt.span.start.line) };
+    const control = { enabled: stepping, requested: true, waiting: false, onWatch, onCommand: (stmt) => lines.push(stmt.span.start.line) };
     const evaluate = (expr, env) => evalAstNumberExpression(expr, env, {});
     const promise = runAstAnimationRuntime({
         programAst: new RavlykParser().parseCodeToAst(source),
         EnvironmentCtor: Environment, RavlykErrorCtor: RavlykError,
         maxRecursionDepth: 20, maxRepeatsInLoop: 500, maxCommandQueueLength: budget,
         evalAstNumberExpression: evaluate,
-        evaluateCondition: (condition, env) => evaluateAstCondition(condition, { env, evalAstNumberExpression: evaluate }),
+        evaluateCondition: (condition, env, trace) => evaluateAstCondition(condition, {
+            env, trace, evalAstNumberExpression: evaluate, isAtCanvasEdge: () => false,
+        }),
         attachAstErrorLocation() {},
         convertStmtToCommand: (stmt, env) => ({ stmt, env, remaining: frames }),
         executeAnimatedCommand: (command) => {
@@ -52,6 +54,35 @@ function harness(source, { stepping = true, frames = 1, budget = 50000 } = {}) {
     }
     return { promise, log, lines, control, tick, advance, stop: () => stop(), pause: (value) => { paused = value; }, done: () => done };
 }
+
+await runAsyncTest('step watch shows visible bindings, actual operands and the final failed loop test', async () => {
+    const samples = [];
+    const h = harness([
+        'створити x = 1', 'створити рух(x) ( якщо не край ( вперед x ) )',
+        'поки x + 1 < 3 ( рух(7) x = x + 1 )',
+    ].join('\n'), { onWatch: (vars, checks) => samples.push([vars.get('x'), checks]) });
+    h.advance();
+    h.advance();
+    await h.promise;
+    assert.deepEqual(samples, [
+        [7, [{ notCount: 0, left: 2, op: '<', right: 3, result: true }, { notCount: 1, result: true }]],
+        [2, [{ notCount: 0, left: 3, op: '<', right: 3, result: false }]],
+    ]);
+});
+
+await runAsyncTest('step watch is bounded and stops when continuing without pauses', async () => {
+    const samples = [];
+    const h = harness('повторити 100 ( якщо край ( вперед 1 ) ) вперед 2 вперед 3', {
+        onWatch: (_, checks) => samples.push(checks),
+    });
+    h.advance();
+    h.control.enabled = false;
+    h.advance();
+    await h.promise;
+    assert.equal(samples.length, 1);
+    assert.equal(samples[0].length, 3);
+    assert.deepEqual(h.log.map((entry) => entry[1]), [2, 3]);
+});
 
 await runAsyncTest('step waits after an entire multi-frame command without starting the next', async () => {
     const h = harness('вперед 10\nвперед 20', { frames: 3 });
