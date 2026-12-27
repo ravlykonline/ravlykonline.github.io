@@ -45,6 +45,18 @@ export function runAstAnimationRuntime({
     onFrameCapture = null,
     stepControl = null,
 }) {
+    // A single step may run a whole loop before reaching a drawing command.
+    // Keep only the last few checks, with one UI update per step.
+    const checks = [];
+    function watchedCondition(condition, env) {
+        if (!stepControl.enabled) return evaluateCondition(condition, env);
+        const trace = { notCount: 0 };
+        trace.result = evaluateCondition(condition, env, trace);
+        if (checks.length === 3) checks.shift();
+        checks.push(trace);
+        return trace.result;
+    }
+
     const astRuntime = createAstRuntime({
         programAst,
         EnvironmentCtor,
@@ -61,7 +73,7 @@ export function runAstAnimationRuntime({
         maxAstSteps: maxCommandQueueLength,
         maxAstStepsErrorKey: 'COMMAND_QUEUE_OVERFLOW',
         evalAstNumberExpression,
-        evaluateCondition,
+        evaluateCondition: stepControl?.onWatch ? watchedCondition : evaluateCondition,
         attachAstErrorLocation,
     });
 
@@ -139,6 +151,15 @@ export function runAstAnimationRuntime({
                 // (assign, funcdef, funccall, repeat, if) and only surfaces
                 // primitive drawing / game statements to the caller.
                 const next = astRuntime.step();
+                if (stepControl?.enabled && stepControl.onWatch) {
+                    const variables = new Map();
+                    for (let scope = next?.env ?? astRuntime.env; scope; scope = scope.parent) {
+                        for (const [name, value] of scope.vars) {
+                            if (!variables.has(name)) variables.set(name, value);
+                        }
+                    }
+                    stepControl.onWatch(variables, checks.splice(0));
+                }
                 if (next === null) {
                     finish();
                     return;

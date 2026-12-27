@@ -17,7 +17,7 @@ import { buildProgramCode } from './codegen.js';
 import { fitCalls } from './functions.js';
 
 const FILE_FORMAT = 'ravlyk-blocks';
-export const FILE_VERSION = 2; // 2 — функції
+export const FILE_VERSION = 3; // 3 — «змінити на», кут, заперечення й порожня умова
 
 /** Найдовша дозволена програма (MAX_CODE_LENGTH_CHARS) займає в кілька разів менше. */
 export const MAX_FILE_BYTES = 512 * 1024;

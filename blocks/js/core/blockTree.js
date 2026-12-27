@@ -19,6 +19,7 @@ const isSign = (table, op) => typeof op === 'string' && Object.hasOwn(table, op)
 /** Вкладене значення: відомі види вузлів, імена за правилами мови, решта — числа. */
 function normalizeExpression(value) {
     if (!isExpression(value)) return normalizeFieldValue(VALUE_FIELD, value);
+    if (value.kind === 'angle') return { kind: 'angle' };
     if (value.kind === 'var') {
         const { name, error } = checkVariableName(value.name);
         return error ? VALUE_FIELD.default : { kind: 'var', name };
@@ -35,6 +36,10 @@ function normalizeExpression(value) {
 
 function normalizeCondition(field, value) {
     if (value?.kind === 'edge') return { kind: 'edge' };
+    if (value?.kind === 'empty') return { kind: 'empty' };
+    if (value?.kind === 'not') {
+        return { kind: 'not', condition: normalizeCondition({ default: { kind: 'empty' } }, value.condition) };
+    }
     if (value?.kind !== 'compare' || !isSign(COMPARISONS, value.op)) return field.default;
     const { op, left, right } = value;
     return { kind: 'compare', op, left: normalizeExpression(left), right: normalizeExpression(right) };
@@ -46,6 +51,7 @@ function normalizeCondition(field, value) {
  */
 export function normalizeFieldValue(field, raw) {
     if (field.kind === 'name') {
+        if (field.allowEmpty && raw === '') return '';
         const { name, error } = checkVariableName(raw);
         return error ? field.default : name;
     }

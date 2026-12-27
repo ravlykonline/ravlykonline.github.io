@@ -96,6 +96,8 @@ test('field values reach the code and are limited', async ({ page }) => {
 });
 
 const field = (page, name) => page.locator(`#workspace [data-field="${name}"]`);
+const option = (page, name) => page.getByRole('option', { name, exact: true });
+const expression = (page, name) => page.locator('#palette').getByRole('button', { name: 'Вставити ' + name, exact: true });
 const inDialog = (page, name) => page.getByRole('dialog').getByRole('button', { name, exact: true });
 
 test('@cross-browser-smoke a program with a variable is built by tapping and draws', async ({ page }) => {
@@ -109,19 +111,20 @@ test('@cross-browser-smoke a program with a variable is built by tapping and dra
     // (крок + 10) * випадково(2, 100) — без клавіатури, крім однієї межі.
     await field(page, 'distance').click();
     await page.locator('.blk-pop-kind', { hasText: 'змінна' }).click();
-    await inDialog(page, 'Дія').click();
-    await inDialog(page, 'Додати ще одну дію').click();
-    await inDialog(page, '* помножити').click();
-    await page.locator('.value-part').last().click();
-    await inDialog(page, 'Випадково').click();
-    await page.locator('.value-part').nth(-2).click();
-    await page.getByRole('dialog').getByRole('textbox').fill('2');
-    const viewport = page.viewportSize();
-    const done = await inDialog(page, 'Готово').boundingBox();
-    expect(done.x >= 0 && done.x + done.width <= viewport.width && done.y + done.height <= viewport.height).toBe(true);
-    await inDialog(page, 'Готово').click();
+    await option(page, 'крок').click();
+    const distance = field(page, 'distance');
+    await distance.getByRole('button', { name: 'крок' }).click();
+    await option(page, '+ додати').click();
+    await distance.getByRole('button', { name: '+ додати' }).click();
+    await option(page, 'Ще дія ×').click();
+    await distance.locator('[data-path="right"]').click();
+    await page.locator('.blk-pop-kind', { hasText: 'випадково' }).click();
+    await distance.locator('[data-path="right.from"]').fill('2');
+    await distance.locator('[data-path="right.from"]').press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await palette(page, 'assign').click();
+    await palette(page, 'change').click();
+    await page.locator('.type-change input').fill('10');
     await field(page, 'name').first().click();
     await page.getByRole('dialog').getByRole('textbox').fill('бік');
     await page.keyboard.press('Enter');
@@ -130,10 +133,8 @@ test('@cross-browser-smoke a program with a variable is built by tapping and dra
     ].join('\n'));
 
     // Простіше значення, щоб малюнок був швидким.
-    await field(page, 'distance').click();
-    await page.locator('.value-part', { hasText: '*' }).click();
-    await inDialog(page, 'Змінна').click();
-    await inDialog(page, 'Готово').click();
+    await distance.getByRole('button', { name: '× помножити' }).click();
+    await option(page, 'бік').click();
     expect(await code(page)).toContain('  вперед бік\n');
     await page.locator('#run-btn').click();
     await expect(page.locator('#status')).toHaveText('Готово!', { timeout: 15_000 });
@@ -141,11 +142,9 @@ test('@cross-browser-smoke a program with a variable is built by tapping and dra
 });
 
 test('variable mistakes are explained and their block is highlighted', async ({ page }) => {
-    await palette(page, 'assign').click();
-    await page.locator('#run-btn').click();
-    await expect(page.locator('#status')).toContainText('Я не знайшов змінну "крок"');
-    await expect(page.locator('#workspace .blk.is-error')).toHaveAttribute('data-block-id', '1');
-    await page.locator('#clear-btn').click();
+    await palette(page, 'change').click();
+    await expect(page.locator('#status')).toContainText('Спершу додай');
+    await expect(programBlocks(page)).toHaveCount(0);
 
     await palette(page, 'create').click();
     await palette(page, 'create').click();
@@ -156,36 +155,69 @@ test('variable mistakes are explained and their block is highlighted', async ({ 
     await expect(page.getByRole('alert')).toContainText('вже зайнята командою');
     await name.fill('крок');
     await inDialog(page, 'Готово').click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.locator('#run-btn').click();
-    await expect(page.locator('#status')).toContainText('Змінна "крок" вже створена');
-    await expect(page.locator('#workspace .blk.is-error')).toHaveCount(1);
-    await expect(programBlocks(page).nth(1)).toHaveClass(/is-error/);
+    await expect(page.getByRole('alert')).toContainText('уже існує');
+    await page.keyboard.press('Escape');
+    expect(await code(page)).toBe('створити крок = 10\nстворити крок2 = 10');
 });
 
-test('the value window can be cancelled and is undone in one step', async ({ page }) => {
+test('a number accepts inline operations and undo', async ({ page }) => {
     await palette(page, 'right').click();
     await field(page, 'angle').click();
     await page.locator('.blk-pop-kind', { hasText: 'змінна' }).click();
-    await expect(page.getByRole('dialog')).toContainText('Вище ще немає змінних');
-    await inDialog(page, 'Дія').click();
-    // Дотик до краю самого вікна його не закриває.
-    const box = await page.getByRole('dialog').boundingBox();
-    await page.mouse.click(box.x + 4, box.y + 4);
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(programBlocks(page).first()).toBeFocused();
-    expect(await code(page)).toBe('праворуч 90');
-
-    await field(page, 'angle').focus();
-    await page.keyboard.press('Alt+ArrowDown');
-    await inDialog(page, 'Дія').press('Enter');
-    await inDialog(page, '/ поділити').click();
-    await page.mouse.click(5, 5); // повз вікно — зберегти
+    await expect(page.locator('#status')).toContainText('Вище ще немає змінних');
+    await field(page, 'angle').press('Alt+ArrowDown');
+    await option(page, '÷ поділити').click();
     expect(await code(page)).toBe('праворуч 90 / 10');
     await page.locator('#undo-btn').click();
     expect(await code(page)).toBe('праворуч 90');
+});
+
+test('empty condition, nested sensors and palette insertion', async ({ page }) => {
+    await palette(page, 'while').click();
+    await page.locator('#run-btn').click();
+    await expect(page.locator('#status')).toContainText('Додай умову');
+    await expect(page.locator('#workspace .is-error')).toHaveCount(1);
+    const condition = field(page, 'condition');
+    await expression(page, 'не').click();
+    await condition.locator('button').click();
+    await condition.locator('.expr-empty button').click();
+    await option(page, 'край').click();
+    expect(await code(page)).toContain('поки не край');
+    await condition.getByRole('button', { name: 'край' }).click();
+    await option(page, '= дорівнює').click();
+    await expression(page, 'кут').click();
+    await condition.locator('input').first().click();
+    expect(await code(page)).toContain('поки не кут = 100');
+});
+
+test('possible variables need a deliberate choice, a counter follows its selected name', async ({ page }) => {
+    await palette(page, 'if').click();
+    await page.locator('#workspace .type-if > .blk-head').click({ position: { x: 4, y: 4 } });
+    await palette(page, 'create').click();
+    await page.locator('#workspace .blk-hat').click();
+    await palette(page, 'change').click();
+    await page.locator('#step-btn').click();
+    await expect(page.locator('#status')).toContainText('Вибери змінну');
+    await page.locator('#workspace .type-change [data-field=name]').click();
+    await option(page, 'крок (може не мати значення)').click();
+    expect(await code(page)).toContain('крок = крок + 1');
+    await page.locator('#clear-btn').click();
+    await palette(page, 'create').click();
+    await palette(page, 'create').click();
+    await palette(page, 'change').click();
+    await page.locator('#workspace .type-change [data-field=name]').click();
+    await option(page, 'крок').click();
+    await palette(page, 'assign').click();
+    expect(await code(page)).toContain('крок = крок + 1\nкрок = 0');
+});
+
+test('drag a variable into a number, reject a sensor of the wrong type', async ({ page }) => {
+    await palette(page, 'create').click();
+    await palette(page, 'forward').click();
+    await dragTo(page, expression(page, 'край'), field(page, 'distance'));
+    await expect(field(page, 'distance')).toHaveValue('50');
+    await dragTo(page, expression(page, 'крок'), field(page, 'distance'));
+    await expect(field(page, 'distance')).toHaveText('крок');
 });
 
 const head = (page, name) => page.locator('#workspace .blk-head', { hasText: name });
@@ -196,7 +228,8 @@ test('@cross-browser-smoke a program with conditions is built by tapping and dra
     await palette(page, 'while').click();
     await head(page, 'поки').click({ position: { x: 4, y: 4 } });
     await palette(page, 'if_else').click();
-    await palette(page, 'assign').click();
+    await palette(page, 'change').click();
+    await page.locator('.type-change input').fill('10');
     await head(page, 'якщо').click({ position: { x: 4, y: 4 } });
     await expect(page.locator('#status')).toHaveText('Нові блоки додаються в «якщо».');
     await palette(page, 'right').click();
@@ -204,28 +237,13 @@ test('@cross-browser-smoke a program with conditions is built by tapping and dra
     await expect(page.locator('#status')).toHaveText('Нові блоки додаються в «інакше».');
     await palette(page, 'forward').click();
 
-    // якщо край → якщо крок >= крок / 2 + 10: без клавіатури, крім чисел.
-    await field(page, 'condition').nth(1).click();
-    await inDialog(page, 'Порівняння').click();
-    await expect(page.locator('.value-line')).toHaveText('крок < 100');
-    await inDialog(page, '>= більше або дорівнює').click();
-    const viewport = page.viewportSize();
-    const dialog = page.getByRole('dialog');
-    const box = await dialog.boundingBox();
-    expect(box.x >= 0 && box.x + box.width <= viewport.width && box.y >= 0 && box.y + box.height <= viewport.height).toBe(true);
-    expect(await dialog.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
-    await page.locator('.value-part').last().click();
-    await dialog.getByRole('textbox').fill('30');
-    // «Край» і назад: порівняння не губиться.
-    await page.locator('.value-part', { hasText: '>=' }).click();
-    await inDialog(page, 'Край').click();
-    await inDialog(page, 'Порівняння').click();
-    await inDialog(page, 'Готово').click();
-
-    await field(page, 'condition').first().click();
-    await page.locator('.value-part').last().click();
-    await dialog.getByRole('textbox').fill('50');
-    await page.keyboard.press('Enter');
+    const inner = field(page, 'condition').nth(1);
+    await inner.locator('button').click();
+    await option(page, '≥ більше або дорівнює').click();
+    await inner.locator('input').fill('30');
+    const limit = field(page, 'condition').first().locator('input');
+    await limit.fill('50');
+    await limit.press('Enter');
     expect(await code(page)).toBe([
         'створити крок = 10', 'поки крок < 50 (', '  якщо крок >= 30 (', '    праворуч 90', '  ) інакше (',
         '    вперед 50', '  )', '  крок = крок + 10', ')',
@@ -283,6 +301,7 @@ test('Step goes through a condition and highlights the branch that runs', async 
     await head(page, 'інакше').click({ position: { x: 4, y: 4 } });
     await palette(page, 'right').click();
     await page.locator('#step-btn').click();
+    await expect(page.locator('#step-watch')).toContainText('край → Ні');
     await expect(status).toHaveText('Виконано «праворуч 90 °». Далі — «Крок».');
     await expect(page.locator('#workspace .is-active')).toHaveAttribute('aria-label', 'праворуч 90 °');
     await page.locator('#run-btn').click();
@@ -318,8 +337,7 @@ test('@cross-browser-smoke a function with a parameter is built by tapping, call
     // Параметр є серед змінних у тілі.
     await field(page, 'distance').click();
     await page.locator('.blk-pop-kind', { hasText: 'змінна' }).click();
-    await expect(inDialog(page, 'сторона').last()).toHaveAttribute('aria-pressed', 'true');
-    await inDialog(page, 'Готово').click();
+    await option(page, 'сторона').click();
 
     await page.locator('#workspace .blk-hat').click();
     await palette(page, 'call').click();
@@ -335,7 +353,7 @@ test('@cross-browser-smoke a function with a parameter is built by tapping, call
     expect(await code(page)).toBe(expected);
 
     const { text } = await saveFile(page);
-    expect(JSON.parse(text).version).toBe(2);
+    expect(JSON.parse(text).version).toBe(3);
     await page.locator('#clear-btn').click();
     await openFile(page, jsonFile(text));
     await expect(page.locator('#status')).toHaveText('Програму відкрито.');
@@ -507,7 +525,9 @@ test('Step runs one command at a time and Start finishes the rest', async ({ pag
 test('Step names the block with its variable and stops at a mistake', async ({ page }) => {
     const status = page.locator('#status');
     await palette(page, 'forward').click();
-    await palette(page, 'assign').click();
+    await palette(page, 'create').click();
+    await palette(page, 'change').click();
+    await page.locator('#workspace .type-create').press('Delete');
     await page.locator('#step-btn').click();
     await expect(status).toHaveText('Виконано «вперед 50». Далі — «Крок».');
     await page.locator('#step-btn').click();
@@ -522,9 +542,10 @@ test('Step names the block with its variable and stops at a mistake', async ({ p
     await palette(page, 'forward').click();
     await field(page, 'distance').click();
     await page.locator('.blk-pop-kind', { hasText: 'змінна' }).click();
-    await inDialog(page, 'Готово').click();
+    await option(page, 'крок').click();
     await palette(page, 'right').click();
     await page.locator('#step-btn').click();
+    await expect(page.locator('#step-watch')).toContainText('крок = 10');
     await expect(status).toHaveText('Виконано «вперед крок». Далі — «Крок».');
     await page.locator('#step-btn').click();
     await expect(status).toHaveText('Готово!');
@@ -670,7 +691,7 @@ test('the group dots in the phone palette stay round', async ({ page }) => {
         const { width, height } = node.getBoundingClientRect();
         return [width, height];
     }));
-    expect(dots).toEqual(Array(5).fill([8, 8]));
+    expect(dots).toEqual(Array(8).fill([8, 8]));
 });
 
 test('the editor fits one screen and its controls are not cut off', async ({ page }) => {
@@ -709,6 +730,8 @@ test('on a phone the drawing has its own tab and Start opens it', async ({ page 
     await expect(page.locator('.pal-chip[aria-current]')).toHaveText('Керування');
     await page.setViewportSize({ width: 360, height: 640 });
     expect(await page.locator('#palette-nav').evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Датчики', exact: true }).click();
+    await expect(expression(page, 'кут')).toBeInViewport();
     await palette(page, 'forward').click();
     await page.locator('#run-btn').click();
     await expect(page.locator('#tab-stage')).toHaveAttribute('aria-selected', 'true');

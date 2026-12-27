@@ -468,8 +468,10 @@ body:not([data-view="code"]) #copy-btn,
   }
 
   .palette-nav {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4, auto);
     justify-content: space-between;
+    overflow-x: auto;
     margin-bottom: 6px;
   }
 
@@ -477,8 +479,7 @@ body:not([data-view="code"]) #copy-btn,
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    width: min-content; /* «Змінні, функції» — у два рядки */
-    min-height: 2.75rem;
+    min-height: 2.125rem;
     line-height: 1.15;
     text-align: left;
     padding: 0 4px;
@@ -491,7 +492,7 @@ body:not([data-view="code"]) #copy-btn,
     font-weight: 700;
   }
 
-  /* П'ять груп мають уміститися на екрані 360 px. */
+  /* Усі вісім категорій у двох рядках. */
   .pal-chip .pal-heading-dot {
     width: 8px;
     height: 8px;
@@ -566,4 +567,42 @@ body:not([data-view="code"]) #copy-btn,
   .program-header {
     margin-bottom: 4px;
   }
+}
+
+/* Покази «Кроку» не змінюють розмір полотна й не потрапляють у малюнок. */
+.step-watch {
+  position: absolute;
+  z-index: 11;
+  top: var(--space-2);
+  left: var(--space-2);
+  max-width: calc(100% - 1rem);
+  padding: 0 var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  border: 1px solid var(--color-workspace-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.step-watch summary {
+  padding: 0.375rem 0;
+  cursor: pointer;
+}
+
+.step-watch [role="status"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-height: min(14vh, 7rem);
+  overflow: auto;
+  padding-bottom: var(--space-2);
+}
+
+.step-watch span {
+  background: var(--popover-hover);
+  border-radius: var(--radius-md);
+  padding: 0.125rem 0.4rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }

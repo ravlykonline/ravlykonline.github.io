@@ -13,8 +13,8 @@ import {
     checkFunction, chooseFunction, prepareNewBlock, updateFunction,
 } from '../blocks/js/core/functions.js';
 import * as tree from '../blocks/js/core/program.js';
-import { FILE_ERRORS, readProgram, serializeProgram } from '../blocks/js/core/programFile.js';
-import { renameVariable, variablesAbove } from '../blocks/js/core/variables.js';
+import { FILE_ERRORS, FILE_VERSION, readProgram, serializeProgram } from '../blocks/js/core/programFile.js';
+import { guaranteedVariablesAbove, renameVariable, variablesAbove } from '../blocks/js/core/variables.js';
 import { runTest } from './testUtils.js';
 
 const parse = (code) => new RavlykParser().parseCodeToAst(code);
@@ -135,6 +135,7 @@ runTest('blocks functions: the body sees parameters and program variables, the p
         fn('б', ['інший'], create('чужа')),
     ];
     assert.deepEqual(variablesAbove(program, first.id), ['верх', 'низ', 'п', 'к']);
+    assert.deepEqual(guaranteedVariablesAbove(program, first.id), ['п', 'к']);
     assert.deepEqual(variablesAbove(program, last.id), ['верх', 'низ', 'п', 'к', 'локальна']);
     assert.deepEqual(variablesAbove(program, after.id), ['верх']);
     assert.deepEqual(variablesAbove(program), ['верх', 'низ']);
@@ -185,11 +186,13 @@ runTest('blocks functions: a renamed variable is never mixed with a parameter or
     const outer = create('а', 1);
     const captured = [outer, fn('ф', ['б'], forward(variable('а')))];
     renameVariable(captured, outer, 'б');
+    assert.equal(outer.name, 'а');
     assert.match(codeOf(captured), /вперед а/);
 
     const local = create('л', 2);
     const shadowed = [create('а', 1), fn('ф', [], local, forward(variable('л')), forward(variable('а')))];
     renameVariable(shadowed, local, 'а');
+    assert.equal(local.name, 'л');
     assert.match(codeOf(shadowed), /вперед л\n {2}вперед а/);
 });
 
@@ -295,7 +298,7 @@ runTest('blocks file: a version 2 file keeps opening', () => {
         'створити квадрат(сторона) (', '  повторити 4 (', '    вперед сторона', '    праворуч 90', '  )', ')',
         'квадрат(10 + 5)', 'квадрат(-2.5)',
     ].join('\n'));
-    assert.equal(serializeProgram(program), text);
+    assert.deepEqual(JSON.parse(serializeProgram(program)), { ...JSON.parse(text), version: FILE_VERSION });
 });
 
 runTest('blocks file: hostile functions and calls are corrected or refused', () => {

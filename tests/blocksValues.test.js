@@ -10,7 +10,7 @@ import { buildProgramCode } from '../blocks/js/core/codegen.js';
 import {
     MAX_VALUE_DEPTH, OPERATORS, replaceAt, valueAt, valueDepth, valueParts, valueToCode,
 } from '../blocks/js/core/values.js';
-import { checkVariableName, nameNewBlock, renameVariable, variablesAbove } from '../blocks/js/core/variables.js';
+import { checkVariableName, nameNewBlock, renameVariable, variableRenameError, variablesAbove, variableTargets } from '../blocks/js/core/variables.js';
 import { runTest } from './testUtils.js';
 
 const parse = (code) => new RavlykParser().parseCodeToAst(code);
@@ -132,8 +132,9 @@ runTest('blocks variables: new blocks get a free or the nearest name', () => {
     add(program, program, 'create', 1);
     const loop = add(program, program, 'repeat', 2);
     assert.equal(add(loop.blocks, program, 'create', 3).name, 'крок2');
-    const change = add(loop.blocks, program, 'assign', 4);
-    assert.equal(blockDefinitions.assign.code(change), 'крок2 = крок2 + 10');
+    const change = add(loop.blocks, program, 'change', 4);
+    assert.equal(blockDefinitions.change.code(change), 'крок2 = крок2 + 1');
+    assert.equal(blockDefinitions.assign.code(createBlock('assign', 10)), 'крок = 0');
     assert.deepEqual(variablesAbove(program, 3), ['крок']);
     assert.deepEqual(variablesAbove(program, 1), []);
     assert.deepEqual(variablesAbove(program), ['крок', 'крок2']);
@@ -160,10 +161,21 @@ runTest('blocks variables: renaming follows a variable only when it is unambiguo
         'створити бік = 10', 'повторити 4 (', '  вперед бік * випадково(1, бік)', '  бік = бік + 1',
     ]);
 
-    // Назва зайнята: інші блоки лишаються, повтор покаже валідатор.
+    // Конфлікт не змінює ані саме оголошення, ані посилання.
     const clash = make();
+    assert.match(variableRenameError(clash, clash[0], 'б'), /уже існує/);
     renameVariable(clash, clash[0], 'б');
-    assert.match(buildProgramCode(clash).code, /^створити б = 10[^]* {2}а = а \+ 1/u);
+    assert.deepEqual(clash, make());
+    clash.push(createBlock('function', 6));
+    assert.match(variableRenameError(clash, clash[0], 'фігура'), /функц/);
+});
+
+runTest('change uses its selected variable on both sides and groups its amount', () => {
+    const change = createBlock('change', 1, { value: op(10, '-', 3) });
+    change.name = 'довжина';
+    assert.equal(blockDefinitions.change.code(change), 'довжина = довжина + (10 - 3)');
+    change.value = -2;
+    assert.equal(blockDefinitions.change.code(change), 'довжина = довжина + (-2)');
 });
 
 runTest('blocks variables: a program with a variable runs in the real runtime', () => {
@@ -173,7 +185,7 @@ runTest('blocks variables: a program with a variable runs in the real runtime', 
             count: op(1, '+', 2),
             blocks: [
                 createBlock('forward', 3, { distance: op(op(variable('крок'), '+', 1), '*', 2) }),
-                createBlock('assign', 4, { name: 'крок' }),
+                createBlock('change', 4, { name: 'крок', value: 10 }),
             ],
         }),
     ]);
@@ -201,4 +213,21 @@ runTest('blocks variables: core errors point at the block that caused them', () 
         name: 'б', value: op(5, '/', variable('а')),
     })], 'DIVISION_BY_ZERO'), 2);
     assert.equal(blockOfError([createBlock('repeat', 1, { count: op(1, '/', 2) })], 'INVALID_REPEAT_COUNT'), 1);
+});
+
+runTest('blocks variables: palette highlights exactly the fields in scope', () => {
+    const program = [
+        createBlock('if_else', 1, {
+            blocks: [createBlock('create', 2), createBlock('forward', 3)],
+            elseBlocks: [createBlock('forward', 4)],
+        }),
+        createBlock('forward', 5),
+        createBlock('function', 6, { params: ['бік'], blocks: [createBlock('forward', 7)] }),
+    ];
+    for (const name of ['крок', 'бік', 'кут']) {
+        const targets = variableTargets(program, name);
+        for (const id of [1, 2, 3, 4, 5, 7]) {
+            assert.equal(targets.has(id), variablesAbove(program, id).includes(name));
+        }
+    }
 });
