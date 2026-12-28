@@ -20,6 +20,25 @@ export const SNAP_RADIUS_TOUCH = 48;
 /** Наскільки попередня точка може бути гіршою за найкращу, не втрачаючи вибір. */
 export const SNAP_HYSTERESIS = 10;
 
+/** Гнізду достатньо дотику поряд із краєм. Не притягуємо до полів,
+ * прокручених за межі полотна. Усі координати — у вмісті полотна. */
+export function nearestSocket(sockets, { x, y }, viewport, radius = 14) {
+  let best = null;
+  let distance = Infinity;
+  for (const socket of sockets) {
+    const { left, top, right, bottom } = socket;
+    if (left >= viewport.right || right <= viewport.left || bottom <= viewport.top || top >= viewport.bottom) continue;
+    const dx = Math.max(left - x, x - right, 0);
+    const dy = Math.max(top - y, y - bottom, 0);
+    const gap = Math.hypot(dx, dy);
+    if (gap <= radius && gap < distance) {
+      best = socket;
+      distance = gap;
+    }
+  }
+  return best;
+}
+
 /** Стабільний ключ точки (для гістерезису й порівняння). */
 export function snapKey(point) {
   if (!point) return '';

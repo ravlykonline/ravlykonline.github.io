@@ -332,6 +332,18 @@ body:not([data-view="code"]) #copy-btn,
   display: none;
 }
 
+/* На малому горизонтальному планшеті залишаємо полотну місце для
+   трьох кнопок, а решту ширини віддаємо програмі. */
+@media (max-width: 75rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+
+  .ws-canvas {
+    padding-inline: 12px;
+  }
+}
+
 /* Планшет вертикально: усе на одному екрані, редактор зверху, полотно під ним. */
 @media (max-width: 62rem) {
   .layout {
@@ -479,7 +491,7 @@ body:not([data-view="code"]) #copy-btn,
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 2.125rem;
+    min-height: 2.5rem;
     line-height: 1.15;
     text-align: left;
     padding: 0 4px;
@@ -498,7 +510,7 @@ body:not([data-view="code"]) #copy-btn,
     height: 8px;
   }
 
-  @media (max-width: 25rem) {
+  @media (max-width: 26rem) {
     .pal-chip {
       gap: 3px;
       padding: 0 1px;
@@ -531,12 +543,26 @@ body:not([data-view="code"]) #copy-btn,
     margin-bottom: 6px;
   }
 
-  .palette .blk-mouth-static {
-    min-height: 8px;
+  /* Висоту всієї стрічки задає подвійний пазл «якщо … інакше».
+     Стискаємо лише зразки циклів і умов, не поля для редагування. */
+  .palette .blk-loop .blk-head {
+    min-height: 28px;
+    padding-block: 4px 2px;
   }
 
+  .palette .blk-loop .blk-field {
+    height: 22px;
+  }
+
+  .palette .blk-loop .blk-head-next {
+    min-height: 22px;
+    padding-block: 4px 0;
+  }
+
+  .palette .blk-mouth-static,
   .palette .blk-mouth-static + .blk-foot {
-    height: 10px;
+    min-height: 8px;
+    height: 8px;
   }
 }
 
@@ -605,4 +631,50 @@ body:not([data-view="code"]) #copy-btn,
   padding: 0.125rem 0.4rem;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.editor:has(> .palette[hidden]) { grid-template-columns: minmax(0, 1fr); }
+body:not([data-view="blocks"]) .workspace-tools { display: none; }
+
+.workspace-tools,
+.zoom-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.workspace-tools {
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: .875rem;
+}
+
+.workspace-tools .btn {
+  padding: 0 8px;
+  min-width: 42px;
+  min-height: 40px;
+  touch-action: manipulation;
+}
+
+.workspace-tools .btn:hover:not(:disabled) { background: var(--popover-hover); }
+.zoom-tools .btn { font-size: 1.25rem; }
+#zoom-reset { font-size: .875rem; min-width: 58px; font-variant-numeric: tabular-nums; }
+#palette-toggle { gap: 8px; }
+#palette-toggle::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(135deg);
+}
+#palette-toggle[aria-expanded="false"]::before { transform: rotate(-45deg); }
+
+@media (max-width: 40rem) and (min-height: 30.01rem) {
+  #palette-toggle::before { transform: translateY(-2px) rotate(45deg); }
+  #palette-toggle[aria-expanded="false"]::before { transform: translateY(2px) rotate(225deg); }
+}
+
+@media (max-height: 30rem) {
+  .workspace-tools .btn { min-height: 34px; }
 }

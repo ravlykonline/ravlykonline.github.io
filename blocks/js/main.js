@@ -149,7 +149,9 @@ function focusField(id, fieldId, path) {
     const field = el.querySelector(`[data-field="${fieldId}"]`);
     // Фокус у полі введення знову відкрив би клавіатуру на телефоні.
     const slot = path ? field.querySelector(`[data-path="${path}"]`) : field;
-    (slot?.matches('button') ? slot : slot?.querySelector(':scope > .expr-choice') ?? el).focus();
+    const control = slot?.matches('button') ? slot : slot?.querySelector(':scope > .expr-choice') ?? el;
+    // Після перетягування палець уже вказує на видиме гніздо.
+    control.focus({ preventScroll: dragController.shouldSuppressClick() });
 }
 
 /** Нові назва й параметри функції разом з усіма її викликами — один крок скасування. */
@@ -403,6 +405,15 @@ function clearSelection() {
     selected = null;
 }
 
+/** Однакові правила вибору гнізд для дотику й перетягування. */
+function compatibleSockets(spec) {
+    const available = spec.kind === 'var' ? variableTargets(program, spec.name) : null;
+    return [...dom.canvas.querySelectorAll('[data-socket]')].filter((el) => {
+        if (available) return el.dataset.socket === 'number' && available.has(Number(el.closest('.blk').dataset.blockId));
+        return slotAt(el, spec);
+    });
+}
+
 function expressionButton(spec) {
     const button = valueSample(spec);
     button.classList.add('blk-palette');
@@ -416,11 +427,7 @@ function expressionButton(spec) {
             setStatus('Вибір скасовано.');
             return;
         }
-        const available = spec.kind === 'var' ? variableTargets(program, spec.name) : null;
-        const slots = [...dom.canvas.querySelectorAll('[data-socket]')].filter((el) => {
-            if (available) return el.dataset.socket === 'number' && available.has(Number(el.closest('.blk').dataset.blockId));
-            return slotAt(el, spec);
-        });
+        const slots = compatibleSockets(spec);
         if (!slots.length) {
             setStatus('Немає відповідного поля. Спершу додай команду з таким полем.');
             return;
@@ -514,6 +521,7 @@ function buildPalette() {
         dom.paletteNav.appendChild(chip);
     }
     dom.paletteList.addEventListener('scroll', markCurrentGroup, { passive: true });
+    new ResizeObserver(markCurrentGroup).observe(dom.paletteList);
     markCurrentGroup();
     syncShapes(dom.paletteList);
 }
@@ -523,6 +531,8 @@ dragController = createDragController({
     palette: dom.palette,
     paletteList: dom.paletteList,
     editor: dom.editor,
+    compatibleSockets,
+    onDragStart: clearSelection,
     isLocked: () => running || dom.canvas.hidden,
     createPaletteBlock: (type) => buildBlock(createBlock(type, 0)),
     lift(id) {
@@ -599,6 +609,49 @@ dom.canvas.addEventListener('keydown', (event) => {
 });
 
 dom.canvas.addEventListener('scroll', closePopover, { passive: true });
+
+// Масштаб і палітра стосуються лише вигляду. Вони не змінюють файл чи історію програми.
+const paletteToggle = byId('palette-toggle');
+paletteToggle.addEventListener('click', () => {
+    if (dragController.isDragging()) return;
+    closePopover();
+    dom.palette.hidden = !dom.palette.hidden;
+    paletteToggle.setAttribute('aria-expanded', String(!dom.palette.hidden));
+    if (!dom.palette.hidden) {
+        syncShapes(dom.paletteList);
+        markCurrentGroup();
+    }
+    syncShapes(dom.canvas);
+});
+
+const zoomLevels = [75, 85, 100, 115, 130, 150];
+const defaultZoom = zoomLevels.indexOf(100);
+let zoomIndex = defaultZoom;
+const zoomIn = byId('zoom-in');
+const zoomOut = byId('zoom-out');
+const zoomReset = byId('zoom-reset');
+
+function setZoom(index) {
+    if (dragController.isDragging() || index === zoomIndex) return;
+    closePopover();
+    const { canvas } = dom;
+    const ratio = zoomLevels[index] / zoomLevels[zoomIndex];
+    const left = canvas.scrollLeft * ratio;
+    const top = canvas.scrollTop * ratio;
+    zoomIndex = index;
+    canvas.style.setProperty('--block-zoom', String(zoomLevels[index] / 100));
+    zoomReset.textContent = zoomLevels[index] + '%';
+    zoomReset.setAttribute('aria-label', `Масштаб ${zoomLevels[index]}%. Відновити 100%`);
+    zoomOut.disabled = index === 0;
+    zoomIn.disabled = index === zoomLevels.length - 1;
+    syncShapes(canvas);
+    canvas.scrollTo(left, top);
+}
+
+zoomOut.addEventListener('click', () => setZoom(zoomIndex - 1));
+zoomIn.addEventListener('click', () => setZoom(zoomIndex + 1));
+zoomReset.addEventListener('click', () => setZoom(defaultZoom));
+
 dom.run.addEventListener('click', start);
 dom.step.addEventListener('click', step);
 dom.stop.addEventListener('click', () => stage.stop());

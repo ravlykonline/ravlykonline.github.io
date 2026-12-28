@@ -812,9 +812,96 @@ test.describe('touch gestures on the phone palette', () => {
     }
     const scrolled = (page) => page.locator('#palette-list').evaluate((node) => node.scrollLeft);
 
+    /** Палець іде до початкового положення поля, навіть якщо дорогою перетинає зону автогортання. */
+    async function dragValue(page, source, target, beside = false) {
+        await source.scrollIntoViewIfNeeded();
+        const from = await source.boundingBox();
+        const to = await target.boundingBox();
+        const x = to.x + (beside ? to.width + 6 : to.width / 2);
+        const y = to.y + to.height / 2;
+        await swipe(page, source, [[x - from.x - 16, y - from.y - 16, 12]]);
+    }
+
+    for (const [width, height] of [[360, 640], [375, 667]]) {
+        test(`@desktop-chromium-only sockets stay still while dragging a comparison and variable at ${width}×${height}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await palette(page, 'create').tap();
+            await palette(page, 'if').tap();
+            await head(page, 'якщо').getByText('якщо', { exact: true }).tap();
+            await palette(page, 'forward').tap();
+            // Залишаємо запас прокрутки під полем навіть за компактної палітри.
+            for (let i = 0; i < 3; i += 1) await palette(page, 'right').tap();
+            const canvas = page.locator('#workspace');
+            await canvas.evaluate((el) => { el.scrollTop = 0; });
+            expect(await canvas.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(40);
+            await dragValue(page, expression(page, '< менше'), field(page, 'condition').locator('button'));
+            await expect(field(page, 'condition').getByRole('button', { name: '< менше' })).toBeVisible();
+            expect(await scrollTop(canvas)).toBe(0);
+
+            // Відпускаємо поряд, поза самим полем. Магніт має вибрати відстань, а не число з умови.
+            await dragValue(page, expression(page, 'крок'), field(page, 'distance'), true);
+            await expect(field(page, 'distance')).toHaveText('крок');
+            expect(await scrollTop(canvas)).toBe(0);
+            expect(await code(page)).toContain('якщо крок < 100 (\n  вперед крок\n');
+        });
+    }
+
+    test('@desktop-chromium-only nested condition fits a phone and a landscape tablet', async ({ page }) => {
+        await palette(page, 'create').tap();
+        await palette(page, 'if').tap();
+        const condition = field(page, 'condition');
+        await condition.getByRole('button', { name: 'край' }).tap();
+        await option(page, '< менше').tap();
+        await condition.getByRole('button', { name: '< менше' }).tap();
+        await option(page, 'не (заперечити)').tap();
+        await condition.getByRole('button', { name: 'крок' }).tap();
+        await option(page, '+ додати').tap();
+        expect(await code(page)).toContain('якщо не крок + 10 < 100 (');
+        for (const [width, height] of [[360, 640], [1024, 768]]) {
+            await page.setViewportSize({ width, height });
+            const workspace = page.locator('#workspace');
+            await expect.poll(() => workspace.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+            for (const item of await condition.locator('button, input').all()) {
+                const box = await item.boundingBox();
+                expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(39);
+            }
+        }
+    });
+
+    test('@desktop-chromium-only palette collapse and zoom preserve the program and its undo history', async ({ page }) => {
+        await palette(page, 'forward').tap();
+        const toggle = page.locator('#palette-toggle');
+        const canvas = page.locator('#workspace');
+        const height = (await canvas.boundingBox()).height;
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect.poll(async () => (await canvas.boundingBox()).height).toBeGreaterThan(height);
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        const width = async () => (await programBlocks(page).boundingBox()).width;
+        const initial = await width();
+        await page.locator('#zoom-out').tap();
+        await expect.poll(width).toBeLessThan(initial);
+        await page.locator('#zoom-reset').tap();
+        await expect.poll(width).toBeCloseTo(initial);
+        await page.locator('#zoom-in').tap();
+        await expect.poll(width).toBeGreaterThan(initial);
+        expect(await code(page)).toBe('вперед 50');
+        await page.locator('#undo-btn').tap();
+        await expect(programBlocks(page)).toHaveCount(0);
+    });
+
+    async function distanceToSlot(page, source) {
+        const from = await source.boundingBox();
+        const to = await page.locator('#workspace .blk-slot').boundingBox();
+        return [to.x - from.x, to.y - from.y];
+    }
+
     test('@desktop-chromium-only a slanted pull upwards drags the block', async ({ page }) => {
         // Спершу палець іде більше вбік, ніж угору.
-        await swipe(page, palette(page, 'backward'), [[-40, -24], [-75, -285]]);
+        const source = palette(page, 'backward');
+        const [dx, dy] = await distanceToSlot(page, source);
+        await swipe(page, source, [[-40, -24], [dx + 40, dy + 24]]);
         expect(await code(page)).toBe('назад 50');
         expect(await scrolled(page)).toBe(0);
     });
@@ -830,17 +917,19 @@ test.describe('touch gestures on the phone palette', () => {
     });
 
     test('@desktop-chromium-only scrolling turns into dragging without lifting the finger', async ({ page }) => {
-        await swipe(page, palette(page, 'right'), [[-120, 0], [-105, -305, 12]]);
+        const source = palette(page, 'right');
+        const [dx, dy] = await distanceToSlot(page, source);
+        await swipe(page, source, [[-120, 0], [dx + 120, dy, 12]]);
         expect(await scrolled(page)).toBeGreaterThan(80);
         expect(await code(page)).toBe('праворуч 90');
     });
 
-    /** Довга програма, прокручена донизу, як після додавання блоків. */
+    /** Після збільшення полів для дотику одинадцятий блок може бути за краєм екрана. */
     async function longProgram(page) {
         for (let i = 0; i < 14; i += 1) await palette(page, 'forward').click();
         await expect(programBlocks(page)).toHaveCount(14);
         const canvas = page.locator('#workspace');
-        await canvas.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+        await middleBlock(page).evaluate((node) => node.scrollIntoView({ block: 'center' }));
         return canvas;
     }
     const middleBlock = (page) => programBlocks(page).nth(10);

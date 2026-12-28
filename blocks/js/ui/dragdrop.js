@@ -19,11 +19,9 @@
  *    повз точки або Esc → скасування (блоки повертаються на місце).
  */
 import {
-  SNAP_RADIUS, SNAP_RADIUS_TOUCH, connectionPointsFromLists, findSnapTarget, snapKey,
+  SNAP_RADIUS, SNAP_RADIUS_TOUCH, connectionPointsFromLists, findSnapTarget, nearestSocket, snapKey,
 } from '../core/snap.js';
 import { syncShapes } from './blockView.js';
-
-import { slotAt } from './valueEditor.js';
 
 export const DRAG_THRESHOLD = 6;
 /** Рух на палітрі тягне блок, якщо відхилився від напрямку гортання більш як на ~22°. */
@@ -33,6 +31,7 @@ const PULL_DISTANCE = 20;
 /** Стільки мс притримати блок на полотні, щоб узяти його, а не гортати програму. */
 const HOLD_DELAY = 300;
 const EDGE_ZONE = 44;
+const EDGE_DELAY = 250;
 const MAX_SCROLL_SPEED = 18;
 
 const INTERACTIVE = 'input, button, select, textarea, [contenteditable="true"]';
@@ -46,6 +45,8 @@ export function createDragController({
   isLocked,
   lift,
   createPaletteBlock,
+  compatibleSockets,
+  onDragStart,
   onDrop,
   onCancel,
   onSnap,
@@ -99,6 +100,31 @@ export function createDragController({
       });
     }
     return connectionPointsFromLists(lists);
+  }
+
+  function measureSockets(elements) {
+    const rect = canvas.getBoundingClientRect();
+    const dx = canvas.scrollLeft - rect.left;
+    const dy = canvas.scrollTop - rect.top;
+    return [...elements].map((el) => {
+      const { left, top, right, bottom } = el.getBoundingClientRect();
+      return { el, left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy };
+    });
+  }
+
+  function socketUnderPointer(rect) {
+    const { pointer, sockets, bounds, coarse } = session;
+    const hit = document.elementFromPoint(pointer.x, pointer.y);
+    const direct = hit?.closest('[data-socket]');
+    // Не підміняємо несумісне гніздо чи назву змінної сусіднім полем.
+    if (direct) return sockets.has(direct) ? direct : null;
+    if (!coarse || !hit || !canvas.contains(hit) || hit.closest(INTERACTIVE)) return null;
+    const { scrollLeft, scrollTop, clientWidth, clientHeight, clientLeft, clientTop } = canvas;
+    const left = scrollLeft + clientLeft;
+    const top = scrollTop + clientTop;
+    const viewport = { left, top, right: left + clientWidth, bottom: top + clientHeight };
+    const position = { x: pointer.x - rect.left + scrollLeft, y: pointer.y - rect.top + scrollTop };
+    return nearestSocket(bounds, position, viewport)?.el ?? null;
   }
 
   function positionMarker(slot, rect) {
@@ -186,6 +212,7 @@ export function createDragController({
     window.cancelAnimationFrame(scrollFrame);
     scrollFrame = 0;
     session.socket?.classList.remove('is-over');
+    for (const el of session.sockets) el.classList.remove('can-insert');
     session.marker.remove();
     session.ghost.remove();
     document.body.classList.remove('is-dragging');
@@ -197,6 +224,11 @@ export function createDragController({
 
   function startDrag(event) {
     const { source, el, offset } = candidate;
+    onDragStart();
+    const sockets = new Set(source.value ? compatibleSockets(source.value) : []);
+    for (const socket of sockets) socket.classList.add('can-insert');
+    // Внутрішній zoom програми відсутній на привиді, який живе в body.
+    const scale = source.kind === 'block' && el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;
 
     const ghost = document.createElement('div');
     ghost.className = 'blk-ghost';
@@ -228,8 +260,11 @@ export function createDragController({
       ghost,
       marker,
       offset,
-      points: buildPoints(),
-      height: ghost.offsetHeight,
+      scale,
+      sockets,
+      bounds: measureSockets(sockets),
+      points: source.value ? [] : buildPoints(),
+      height: ghost.offsetHeight * scale,
       pointer: { x: event.clientX, y: event.clientY },
       coarse: event.pointerType === 'touch' || event.pointerType === 'pen',
       mode: 'none',
@@ -248,11 +283,13 @@ export function createDragController({
     const { pointer, offset, ghost, points } = session;
     const left = pointer.x - offset.x;
     const top = pointer.y - offset.y;
-    ghost.style.transform = `translate(${left}px, ${top}px) rotate(-2deg)`;
+    const liftValue = session.coarse && session.source.value ? session.height + 8 : 0;
+    ghost.style.transform = `translate(${left}px, ${top - liftValue}px) rotate(-2deg) scale(${session.scale})`;
 
     const canvasRect = canvas.getBoundingClientRect();
     const paletteRect = palette.getBoundingClientRect();
-    const overPalette = pointer.x >= paletteRect.left && pointer.x <= paletteRect.right
+    const overPalette = paletteRect.width > 0 && paletteRect.height > 0
+      && pointer.x >= paletteRect.left && pointer.x <= paletteRect.right
       && pointer.y >= paletteRect.top && pointer.y <= paletteRect.bottom;
     const overCanvas = pointer.x >= canvasRect.left && pointer.x <= canvasRect.right
       && pointer.y >= canvasRect.top && pointer.y <= canvasRect.bottom;
@@ -263,7 +300,8 @@ export function createDragController({
     canvas.classList.toggle('is-drop-target', overCanvas);
 
     if (session.source.value) {
-      const socket = overCanvas ? slotAt(document.elementFromPoint(pointer.x, pointer.y), session.source.value) : null;
+      const socket = overCanvas ? socketUnderPointer(canvasRect) : null;
+      if (socket === session.socket) return;
       session.socket?.classList.remove('is-over');
       socket?.classList.add('is-over');
       session.socket = socket;
@@ -300,7 +338,7 @@ export function createDragController({
     positionMarker(session.slot, canvasRect);
   }
 
-  function autoScroll() {
+  function autoScroll(time) {
     if (!session) return;
     const rect = canvas.getBoundingClientRect();
     const { x, y } = session.pointer;
@@ -314,6 +352,20 @@ export function createDragController({
     }
     if (y < EDGE_ZONE) pageDelta = -MAX_SCROLL_SPEED * ((EDGE_ZONE - y) / EDGE_ZONE);
     else if (y > window.innerHeight - EDGE_ZONE) pageDelta = MAX_SCROLL_SPEED * ((y - (window.innerHeight - EDGE_ZONE)) / EDGE_ZONE);
+
+    // Перетин краю на шляху від палітри не має зрушувати ціль під пальцем.
+    // Гортаємо лише після зупинки біля краю, доки не підсвічено гніздо.
+    if (session.coarse) {
+      const direction = session.socket ? 0 : Math.sign(canvasDelta || pageDelta);
+      if (direction !== session.edgeDirection) {
+        session.edgeDirection = direction;
+        session.edgeSince = time;
+      }
+      if (!direction || time - session.edgeSince < EDGE_DELAY) {
+        canvasDelta = 0;
+        pageDelta = 0;
+      }
+    }
 
     const previousCanvasScroll = canvas.scrollTop;
     const previousPageScroll = window.scrollY;
@@ -405,6 +457,8 @@ export function createDragController({
     // Під час виконання палітру й програму все одно можна гортати пальцем.
     if (candidate || session || (locked && !touch)) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // Новий дотик не є залишковим click після попереднього жесту.
+    suppressClickUntil = 0;
     const rect = el.getBoundingClientRect();
     const fromPalette = source.kind === 'palette';
     const axis = touch ? (fromPalette ? paletteAxis() : canvasAxis()) : null;
