@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { nearestSocket } from '../blocks/js/core/snap.js';
 import { insertAt, liftTail, locate, maxId, moveOut, removeBlock, shiftBlock } from '../blocks/js/core/program.js';
 import { runTest } from './testUtils.js';
 
@@ -8,6 +9,19 @@ const sample = () => [
     { id: 6 },
 ];
 const shape = (list) => list.map((block) => (block.blocks ? [block.id, shape(block.blocks)] : block.id));
+
+runTest('blocks touch: only nearby visible sockets attract a drop', () => {
+    const viewport = { left: 0, top: 50, right: 300, bottom: 250 };
+    const hidden = { left: 10, top: 8, right: 58, bottom: 48 };
+    const first = { ...hidden, top: 60, bottom: 100 };
+    const second = { ...first, left: 70, right: 118 };
+    const near = (x, y) => nearestSocket([hidden, first, second], { x, y }, viewport);
+    assert.equal(near(25, 51), first);
+    assert.equal(near(68, 75), second);
+    assert.equal(near(118, 114), second);
+    assert.equal(near(129, 111), null);
+    assert.equal(near(200, 80), null);
+});
 
 runTest('blocks program: a lifted tail can be placed at another point', () => {
     const program = sample();

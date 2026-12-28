@@ -707,11 +707,75 @@ button.blk-field {
 
 .type-assign.blk-palette .blk-head { font-size: .875rem; }
 .expr.blk-palette:hover { background: var(--blk-stroke); }
-.expr.blk-palette:focus-visible, .expr[aria-pressed="true"],
-[data-socket].can-insert, [data-socket].is-over {
-  box-shadow: inset 0 0 0 2px #112339, inset 0 0 0 4px #ffec61;
-}
-[data-socket].is-over { background: #ffec61; color: #112339; }
 .ws-canvas.is-running .expr { pointer-events: none; }
 .blk-popover { max-width: calc(100vw - 12px); }
 .blk-pop-item { white-space: normal; overflow-wrap: anywhere; }
+
+/* Масштабуються тільки блоки. Координати прокрутки й панель кнопок
+   лишаються в CSS-пікселях екрана. */
+.ws-canvas > .blk-hat,
+.ws-canvas > .blk-list {
+  zoom: var(--block-zoom, 1);
+}
+
+/* Поля можуть переноситися разом із вкладеними виразами. SVG-контур
+   блока слідує за фактичною висотою шапки через ResizeObserver. */
+.ws-canvas .blk,
+.ws-canvas .blk-head,
+.ws-canvas .expr,
+.ws-canvas .blk-field,
+.ws-canvas .expr-choice {
+  max-width: 100%;
+}
+
+.ws-canvas .blk-head,
+.ws-canvas .expr {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ws-canvas .expr {
+  justify-content: center;
+  border-radius: 1.6rem;
+}
+
+.ws-canvas .expr-logic {
+  border-radius: 0;
+  box-shadow: none;
+}
+.ws-canvas .expr-logic > .expr-logic { background: var(--blk-stroke); }
+.expr.blk-palette:focus-visible, .expr[aria-pressed="true"],
+.ws-canvas [data-socket].can-insert {
+  box-shadow: inset 0 0 0 2px #112339, inset 0 0 0 4px #ffec61;
+}
+.ws-canvas [data-socket].is-over {
+  background: #ffec61;
+  color: #112339;
+  box-shadow: inset 0 0 0 3px #112339;
+}
+.ws-canvas .expr-choice,
+.ws-canvas .blk-field .blk-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (pointer: coarse), (max-width: 75rem) {
+  .ws-canvas .blk-field,
+  .ws-canvas .expr-choice {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .ws-canvas input.blk-field { min-width: 48px; font-size: 1rem; }
+  .ws-canvas .cat-data.expr > .expr-choice { min-width: 56px; }
+  .ws-canvas .expr > * { flex-shrink: 0; }
+  .ws-canvas .expr-logic { padding-inline: 11px; gap: 2px; }
+  .ws-canvas .expr-number { padding: 2px; gap: 2px; }
+  .ws-canvas .blk:not(.blk-hat) > .blk-head { padding-block: 5px 3px; }
+  .ws-canvas .blk-hat .blk-head {
+    min-height: 48px;
+    padding-block: 23px 5px;
+    white-space: normal;
+  }
+  .palette .expr.blk-palette { min-height: 40px; }
+}
