@@ -134,6 +134,8 @@ test('@cross-browser-smoke a program with a variable is built by tapping and dra
 
     // Простіше значення, щоб малюнок був швидким.
     await distance.getByRole('button', { name: '× помножити' }).click();
+    // Запізніла подія без нового зсуву полотна не повинна закрити список.
+    await page.locator('#workspace').dispatchEvent('scroll');
     await option(page, 'бік').click();
     expect(await code(page)).toContain('  вперед бік\n');
     await page.locator('#run-btn').click();

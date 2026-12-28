@@ -608,8 +608,6 @@ dom.canvas.addEventListener('keydown', (event) => {
     blockElement(id)?.focus();
 });
 
-dom.canvas.addEventListener('scroll', closePopover, { passive: true });
-
 // Масштаб і палітра стосуються лише вигляду. Вони не змінюють файл чи історію програми.
 const paletteToggle = byId('palette-toggle');
 paletteToggle.addEventListener('click', () => {

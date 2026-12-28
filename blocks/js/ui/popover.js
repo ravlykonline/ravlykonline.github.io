@@ -5,6 +5,7 @@
 let popover = null;
 let outsideHandler = null;
 let currentAnchor = null;
+let stopWatchingScroll = null;
 
 // Клавіатура телефона закриває низ екрана вже після відкриття.
 window.visualViewport.addEventListener('resize', () => {
@@ -16,6 +17,8 @@ export function closePopover() {
     popover.hidden = true;
     popover.replaceChildren();
     popover.onkeydown = null;
+    stopWatchingScroll?.();
+    stopWatchingScroll = null;
     document.removeEventListener('pointerdown', outsideHandler, true);
 }
 
@@ -33,6 +36,16 @@ function open(anchor, role, label) {
         if (!popover.contains(event.target) && !anchor.contains(event.target)) closePopover();
     };
     document.addEventListener('pointerdown', outsideHandler, true);
+    // Подія scroll від прокрутки до поля може надійти вже після відкриття меню.
+    const canvas = anchor.closest('.ws-canvas');
+    if (canvas) {
+        const { scrollTop, scrollLeft } = canvas;
+        const onScroll = () => {
+            if (canvas.scrollTop !== scrollTop || canvas.scrollLeft !== scrollLeft) closePopover();
+        };
+        canvas.addEventListener('scroll', onScroll, { passive: true });
+        stopWatchingScroll = () => canvas.removeEventListener('scroll', onScroll);
+    }
     return popover;
 }
 
