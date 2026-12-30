@@ -58,9 +58,8 @@ function makeErrorAt(node, key, ...args) {
 }
 
 // Validate all declarations (variables and functions) in a list of statements.
-// `symbolTable` tracks the current scope; `parentVars` is the parent scope's
-// variable set (only passed when entering a function body so inner `створити`
-// can shadow outer names without being flagged as duplicates).
+// Each function starts its own variable set seeded with its parameters.
+// Explicit local declarations may shadow variables from outer calls.
 //
 // Scope rules that mirror the runtime:
 //   - повторити / якщо / грати share the parent scope (same env in runtime).

@@ -39,9 +39,11 @@ export function createStage({ box, canvas, backgroundCanvas, onNotice, watch }) 
         readings.replaceChildren();
     }
 
-    function showWatch(variables, checks) {
+    function showWatch(variables, checks, total) {
         const values = Array.from(variables, ([name, value]) => `${name} = ${value}`);
-        const rows = [...checks.map(describeCheck), ...values].map((text) => {
+        const lines = checks.map(describeCheck);
+        if (total > checks.length) lines.unshift(`Показано останні ${checks.length} з ${total} перевірок`);
+        const rows = [...lines, ...values].map((text) => {
             const row = document.createElement('span');
             row.textContent = text;
             return row;

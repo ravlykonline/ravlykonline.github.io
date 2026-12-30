@@ -15,6 +15,7 @@ import { blockDefinitions } from '../data/blocks.js';
 import { createBlock } from './blockTree.js';
 import { buildProgramCode } from './codegen.js';
 import { fitCalls } from './functions.js';
+import { childLists } from './program.js';
 
 const FILE_FORMAT = 'ravlyk-blocks';
 export const FILE_VERSION = 3; // 3 — «змінити на», кут, заперечення й порожня умова
@@ -94,6 +95,23 @@ function checkLanguageLimits(program) {
     } catch (error) {
         // Недописану програму (скажімо, без «створити») відкриваємо: її можна виправити.
         if (Object.hasOwn(LIMIT_ERRORS, error.messageKey)) throw new FileError(LIMIT_ERRORS[error.messageKey]);
+    }
+}
+
+// Порожня умова може зупинити парсер до найглибшої гілки. Перевіряємо
+// структуру незалежно від того, чи можна вже виконати програму.
+export function programLimitError(program) {
+    function tooDeep(list, depth) {
+        return depth > MAX_PARSE_DEPTH || list.some((block) =>
+            childLists(block).some((child) => tooDeep(child.list, depth + 1)));
+    }
+    if (tooDeep(program, 0)) return FILE_ERRORS.TOO_DEEP;
+    try {
+        checkLanguageLimits(program);
+        return '';
+    } catch (error) {
+        if (error instanceof FileError) return error.message;
+        throw error;
     }
 }
 

@@ -3,7 +3,7 @@ import { MAX_CODE_LENGTH_CHARS, MAX_EXPRESSION_DEPTH, MAX_PARSE_DEPTH } from '..
 import { RavlykParser } from '../js/modules/ravlykParser.js';
 import { createBlock } from '../blocks/js/core/blockTree.js';
 import { buildProgramCode } from '../blocks/js/core/codegen.js';
-import { FILE_ERRORS, FILE_VERSION, MAX_FILE_BYTES, readProgram, serializeProgram } from '../blocks/js/core/programFile.js';
+import { FILE_ERRORS, FILE_VERSION, MAX_FILE_BYTES, programLimitError, readProgram, serializeProgram } from '../blocks/js/core/programFile.js';
 import { COMPARISONS, OPERATORS } from '../blocks/js/core/values.js';
 import { BLOCK_TYPES, blockDefinitions } from '../blocks/js/data/blocks.js';
 import { programFileName } from '../blocks/js/ui/files.js';
@@ -16,6 +16,17 @@ const nest = (depth, wrap, inner) => Array.from({ length: depth }).reduce(wrap, 
 
 let nextId = 1;
 const make = (type, values) => createBlock(type, nextId++, values);
+
+runTest('blocks edits: check length and both branches even with an unfinished condition', () => {
+    const draft = make('while', { condition: { kind: 'empty' } });
+    const nested = nest(MAX_PARSE_DEPTH, (elseBlocks) => [make('if_else', { elseBlocks })], []);
+    assert.equal(programLimitError([draft, ...nested]), '');
+    assert.equal(programLimitError([draft, make('repeat', { blocks: nested })]), FILE_ERRORS.TOO_DEEP);
+    const distance = nest(4, (value) => ({ kind: 'op', op: '+', left: value, right: value }), 10);
+    const long = Array.from({ length: 120 }, () => make('forward', { distance }));
+    assert.equal(programLimitError(long), FILE_ERRORS.TOO_LARGE);
+    assert.equal(programLimitError([]), '');
+});
 
 const collectIds = (list) => list.flatMap((block) => [
     block.id, ...collectIds(block.blocks ?? []), ...collectIds(block.elseBlocks ?? []),

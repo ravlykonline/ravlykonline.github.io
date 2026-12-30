@@ -60,27 +60,28 @@ await runAsyncTest('step watch shows visible bindings, actual operands and the f
     const h = harness([
         'створити x = 1', 'створити рух(x) ( якщо не край ( вперед x ) )',
         'поки x + 1 < 3 ( рух(7) x = x + 1 )',
-    ].join('\n'), { onWatch: (vars, checks) => samples.push([vars.get('x'), checks]) });
+    ].join('\n'), { onWatch: (vars, checks, total) => samples.push([vars.get('x'), total, checks]) });
     h.advance();
     h.advance();
     await h.promise;
     assert.deepEqual(samples, [
-        [7, [{ notCount: 0, left: 2, op: '<', right: 3, result: true }, { notCount: 1, result: true }]],
-        [2, [{ notCount: 0, left: 3, op: '<', right: 3, result: false }]],
+        [7, 2, [{ notCount: 0, left: 2, op: '<', right: 3, result: true }, { notCount: 1, result: true }]],
+        [2, 1, [{ notCount: 0, left: 3, op: '<', right: 3, result: false }]],
     ]);
 });
 
 await runAsyncTest('step watch is bounded and stops when continuing without pauses', async () => {
     const samples = [];
     const h = harness('повторити 100 ( якщо край ( вперед 1 ) ) вперед 2 вперед 3', {
-        onWatch: (_, checks) => samples.push(checks),
+        onWatch: (_, checks, total) => samples.push({ checks, total }),
     });
     h.advance();
     h.control.enabled = false;
     h.advance();
     await h.promise;
     assert.equal(samples.length, 1);
-    assert.equal(samples[0].length, 3);
+    assert.equal(samples[0].checks.length, 3);
+    assert.equal(samples[0].total, 100);
     assert.deepEqual(h.log.map((entry) => entry[1]), [2, 3]);
 });
 

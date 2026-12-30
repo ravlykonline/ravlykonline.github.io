@@ -12,7 +12,7 @@ import {
 } from './core/functions.js';
 import { clearHistory, canRedo, canUndo, pushSnapshot, redo, undo } from './core/history.js';
 import * as tree from './core/program.js';
-import { FILE_ERRORS, MAX_FILE_BYTES, readProgram, serializeProgram } from './core/programFile.js';
+import { FILE_ERRORS, MAX_FILE_BYTES, programLimitError, readProgram, serializeProgram } from './core/programFile.js';
 import { hasEmptyCondition } from './core/values.js';
 import {
     eachBlock, guaranteedVariablesAbove, renameVariable, variableRenameError, variablesAbove, variableTargets,
@@ -87,14 +87,26 @@ function setStatus(message, isError = false) {
 
 const blockElement = (id) => dom.canvas.querySelector(`[data-block-id="${id}"]`);
 
-/** Знімок для скасування перед зміною, далі перемальовування. */
+function withinLimits() {
+    const error = programLimitError(program);
+    if (error) setStatus(`Зміну не застосовано. ${error}`, true);
+    return !error;
+}
+
+// Перевіряємо до запису в історію, щоб відхилена зміна не стирала «Повторити».
+function finishEdit(before) {
+    const accepted = withinLimits();
+    if (accepted) pushSnapshot(before);
+    else program = before;
+    render();
+    return accepted;
+}
+
 function commit(change) {
     if (running) return false;
     const before = JSON.parse(JSON.stringify(program));
     if (change() === false) return false;
-    pushSnapshot(before);
-    render();
-    return true;
+    return finishEdit(before);
 }
 
 /** Новий блок у точці slot; null — вставити не вдалося. */
@@ -128,17 +140,23 @@ function changeField(id, key, value, { refocus = false, fieldId = key, path } = 
     if (running) return;
     const { block } = tree.locate(program, id);
     if (JSON.stringify(block[key]) === JSON.stringify(value)) return;
-    pushSnapshot(program);
-    const field = blockDefinitions[block.type].fields[key];
-    if (field.declares) renameVariable(program, block, value);
-    else if (field.kind === 'function') chooseFunction(program, block, value);
-    else block[key] = value;
     if (refocus) {
-        // Поле-кнопку треба перебудувати, а нова назва змінює й інші блоки.
-        render();
+        commit(() => {
+            const field = blockDefinitions[block.type].fields[key];
+            if (field.declares) renameVariable(program, block, value);
+            else if (field.kind === 'function') chooseFunction(program, block, value);
+            else block[key] = value;
+        });
         focusField(id, fieldId, path);
     } else {
         // Число вже показане в полі: перемальовування забрало б фокус.
+        const previous = block[key];
+        block[key] = value;
+        const accepted = withinLimits();
+        block[key] = previous;
+        if (!accepted) return;
+        pushSnapshot(program);
+        block[key] = value;
         blockElement(id)?.setAttribute('aria-label', describeBlock(block));
         updateOutput();
     }
@@ -462,8 +480,8 @@ dom.canvas.addEventListener('click', (event) => {
     }
     event.stopPropagation();
     closePopover();
-    insertValue(slot, spec);
     setStatus(`Вставлено «${valueLabel(spec)}».`);
+    insertValue(slot, spec);
 }, true);
 
 document.addEventListener('keydown', (event) => {
@@ -543,8 +561,8 @@ dragController = createDragController({
     onDrop({ source, mode, slot }) {
         if (mode === 'value') {
             clearSelection();
-            insertValue(slot, source.value);
             setStatus(`Вставлено «${valueLabel(source.value)}».`);
+            insertValue(slot, source.value);
             return;
         }
         if (source.kind === 'palette') {
@@ -552,8 +570,7 @@ dragController = createDragController({
             return;
         }
         if (mode === 'snap') tree.insertAt(program, dragTail, slot);
-        pushSnapshot(dragSnapshot);
-        render();
+        if (!finishEdit(dragSnapshot)) return;
         if (mode === 'delete') setStatus(`Видалено блоків: ${tree.countBlocks(dragTail)}. Кнопка «Скасувати» (↶) поверне їх.`);
     },
     onCancel(source) {
@@ -728,7 +745,7 @@ async function openFromFile(file) {
     }
     if (hasUnsavedChanges() && !window.confirm('Замінити твою програму програмою з файлу? Незбережені зміни можна буде повернути кнопкою «Скасувати».')) return;
     const hadProgram = program.length > 0;
-    commit(() => { program = opened.program; });
+    if (!commit(() => { program = opened.program; })) return;
     nextId = opened.nextId;
     savedText = serializeProgram(program);
     stage.reset();

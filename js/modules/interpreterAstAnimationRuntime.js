@@ -48,10 +48,12 @@ export function runAstAnimationRuntime({
     // A single step may run a whole loop before reaching a drawing command.
     // Keep only the last few checks, with one UI update per step.
     const checks = [];
+    let checkCount = 0;
     function watchedCondition(condition, env) {
         if (!stepControl.enabled) return evaluateCondition(condition, env);
         const trace = { notCount: 0 };
         trace.result = evaluateCondition(condition, env, trace);
+        checkCount++;
         if (checks.length === 3) checks.shift();
         checks.push(trace);
         return trace.result;
@@ -158,7 +160,8 @@ export function runAstAnimationRuntime({
                             if (!variables.has(name)) variables.set(name, value);
                         }
                     }
-                    stepControl.onWatch(variables, checks.splice(0));
+                    stepControl.onWatch(variables, checks.splice(0), checkCount);
+                    checkCount = 0;
                 }
                 if (next === null) {
                     finish();
