@@ -14,7 +14,7 @@ import {
 } from '../blocks/js/core/functions.js';
 import * as tree from '../blocks/js/core/program.js';
 import { FILE_ERRORS, FILE_VERSION, readProgram, serializeProgram } from '../blocks/js/core/programFile.js';
-import { guaranteedVariablesAbove, renameVariable, variablesAbove } from '../blocks/js/core/variables.js';
+import { guaranteedVariablesAbove, renameVariable, variableRenameError, variablesAbove } from '../blocks/js/core/variables.js';
 import { runTest } from './testUtils.js';
 
 const parse = (code) => new RavlykParser().parseCodeToAst(code);
@@ -194,6 +194,33 @@ runTest('blocks functions: a renamed variable is never mixed with a parameter or
     renameVariable(shadowed, local, 'а');
     assert.equal(local.name, 'л');
     assert.match(codeOf(shadowed), /вперед л\n {2}вперед а/);
+});
+
+runTest('blocks functions: renaming cannot capture a write or a caller parameter', () => {
+    for (const program of [
+        [create('а', 10), fn('ф', [], assign('б', 99)), call('ф'), forward(variable('а'))],
+        [create('а', 10), fn('ф', [], forward(variable('а'))), fn('коло', ['б'], call('ф')), call('коло', 70)],
+    ]) {
+        const before = codeOf(program);
+        assert.deepEqual(run(program), [10]);
+        assert.ok(variableRenameError(program, program[0], 'б'));
+        renameVariable(program, program[0], 'б');
+        assert.equal(codeOf(program), before);
+        renameVariable(program, program[0], 'відстань');
+        assert.equal(program[0].name, 'відстань');
+        assert.deepEqual(run(program), [10]);
+    }
+});
+
+runTest('blocks functions: explicit local declarations shadow outer variables, assignments follow the call chain', () => {
+    const program = [create('а', 10), fn('зміна', [], assign('а', 30)),
+        fn('своя', [], create('а', 20), call('зміна'), forward(variable('а'))),
+        call('своя'), forward(variable('а'))];
+    assert.deepEqual(run(program), [30, 10]);
+    const local = program[2].blocks[0];
+    assert.match(variableRenameError(program, local, 'б'), /параметр/);
+    renameVariable(program, local, 'б');
+    assert.deepEqual(run(program), [30, 10]);
 });
 
 runTest('blocks functions: renaming a function and its parameters updates every call', () => {

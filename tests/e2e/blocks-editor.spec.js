@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { MAX_CODE_LENGTH_CHARS, MAX_PARSE_DEPTH } from '../../js/modules/constants.js';
 
 const palette = (page, type) => page.locator(`[data-palette-type="${type}"]`);
 const programBlocks = (page) => page.locator('#workspace [data-block-id]');
@@ -553,6 +554,35 @@ test('Step names the block with its variable and stops at a mistake', async ({ p
     await expect(status).toHaveText('Готово!');
 });
 
+test('Step reports omitted checks and resets the count for the next command', async ({ page }) => {
+    const program = [
+        { type: 'repeat', count: 8, blocks: [{ type: 'if', condition: { kind: 'edge' }, blocks: [{ type: 'stop' }] }] },
+        { type: 'forward', distance: 5 }, { type: 'forward', distance: 5 },
+    ];
+    await openFile(page, jsonFile(JSON.stringify({ format: 'ravlyk-blocks', version: 3, program })));
+    await page.locator('#step-btn').click();
+    await expect(page.locator('#step-watch')).toContainText('Показано останні 3 з 8 перевірок');
+    await expect(page.locator('#status')).toContainText('Виконано');
+    await page.locator('#step-btn').click();
+    await expect(page.locator('#step-watch')).toBeHidden();
+});
+
+test('an extra nesting level is rejected without dirtying the file or losing redo', async ({ page }) => {
+    let program = [{ type: 'forward', distance: 5 }];
+    for (let i = 0; i < MAX_PARSE_DEPTH; i++) program = [{ type: 'repeat', count: 1, blocks: program }];
+    await openFile(page, jsonFile(JSON.stringify({ format: 'ravlyk-blocks', version: 3, program })));
+    await expect(programBlocks(page)).toHaveCount(MAX_PARSE_DEPTH + 1);
+    await palette(page, 'right').click();
+    await page.locator('#undo-btn').click();
+    await page.locator('#workspace .type-repeat').last().press('Enter');
+    await palette(page, 'repeat').click();
+    await expect(page.locator('#status')).toContainText('Забагато блоків');
+    await expect(programBlocks(page)).toHaveCount(MAX_PARSE_DEPTH + 1);
+    expect(await asksBeforeLeaving(page)).toBe(false);
+    await page.locator('#redo-btn').click();
+    await expect(page.locator('#workspace .type-right')).toHaveCount(1);
+});
+
 test('@cross-browser-smoke a program is saved to a file, opened again and drawn', async ({ page }) => {
     await palette(page, 'repeat').click();
     await page.locator('#workspace .blk-loop > .blk-head').click({ position: { x: 4, y: 4 } });
@@ -980,4 +1010,22 @@ test.describe('touch gestures on the phone palette', () => {
         await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await expect(programBlocks(page)).toHaveCount(12);
     });
+});
+
+test('@desktop-chromium-only a rejected number edit restores the input and keeps the saved program', async ({ page }) => {
+    // Довга назва з файла заповнює код до межі без тисяч DOM-елементів.
+    const name = 'а'.repeat(MAX_CODE_LENGTH_CHARS - 'вперед 1\nстворити  = 10'.length);
+    const program = [{ type: 'forward', distance: 1 }, { type: 'create', name, value: 10 }];
+    await openFile(page, jsonFile(JSON.stringify({ format: 'ravlyk-blocks', version: 3, program })));
+    const distance = field(page, 'distance');
+    await distance.fill('12');
+    await distance.press('Enter');
+    await expect(page.locator('#status')).toContainText('Програма завелика');
+    await expect(distance).toHaveValue('1');
+    expect(await asksBeforeLeaving(page)).toBe(false);
+    await distance.fill('2');
+    await distance.press('Enter');
+    await expect(distance).toHaveValue('2');
+    await page.locator('#undo-btn').click();
+    expect(await asksBeforeLeaving(page)).toBe(false);
 });
