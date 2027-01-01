@@ -42,7 +42,8 @@ export function getCanvasStateSnapshot(state, canvas) {
         y: roundForLearning(((Number(canvas?.height) / 2) + GRID_ALIGN_OFFSET_Y) - Number(state?.y)),
         angle: normalizeLearningAngle(state?.angle),
         pen: state?.isPenDown ? 'опущене' : 'підняте',
-        color: describeColor(state?.color),
+        // Rainbow mode keeps the previous pen colour in state.color.
+        color: state?.isRainbow ? 'веселка' : describeColor(state?.color),
     };
 }
 

@@ -792,6 +792,19 @@ test('@desktop-chromium-only dragging inserts, nests and deletes blocks', async 
     expect(await code(page)).toBe('повторити 4 (\n  вперед 50\n)');
 });
 
+test('@desktop-chromium-only dropping a block back in place adds no undo step and keeps redo', async ({ page }) => {
+    await palette(page, 'forward').click();
+    await palette(page, 'right').click();
+    await page.locator('#undo-btn').click();
+    await dragTo(page, programBlocks(page).first(), page.locator('#workspace .blk-slot'));
+    expect(await code(page)).toBe('вперед 50');
+    await page.locator('#redo-btn').click();
+    expect(await code(page)).toBe('вперед 50\nправоруч 90');
+    await page.locator('#undo-btn').click();
+    await page.locator('#undo-btn').click();
+    await expect(programBlocks(page)).toHaveCount(0);
+});
+
 test('@desktop-chromium-only dragging works in the «інакше» branch', async ({ page }) => {
     await palette(page, 'if_else').click();
     const [thenList, elseList] = ['blocks', 'elseBlocks'].map((key) => page.locator(`#workspace [data-list-key="${key}"]`));
