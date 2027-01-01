@@ -95,6 +95,11 @@ function withinLimits() {
 
 // Перевіряємо до запису в історію, щоб відхилена зміна не стирала «Повторити».
 function finishEdit(before) {
+    // Блок повернули на місце: порожній крок скасування стер би й «Повторити».
+    if (JSON.stringify(program) === JSON.stringify(before)) {
+        render();
+        return true;
+    }
     const accepted = withinLimits();
     if (accepted) pushSnapshot(before);
     else program = before;

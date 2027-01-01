@@ -111,6 +111,18 @@ runTest('canvas state names the default pen colour instead of showing a hex code
     assert.doesNotMatch(formatCanvasState(snapshot), /#[0-9a-f]{3,6}/i);
 });
 
+// Found on production: under «колір веселка» the panel kept the previous colour.
+runTest('canvas state names the rainbow pen and returns to a plain colour after it', () => {
+    const canvas = { width: 600, height: 400 };
+    const state = { x: 0, y: 0, angle: RAVLYK_INITIAL_ANGLE, isPenDown: true, color: DEFAULT_PEN_COLOR, isRainbow: true };
+    assert.equal(getCanvasStateSnapshot(state, canvas).color, 'веселка');
+    assert.match(formatCanvasState(getCanvasStateSnapshot(state, canvas)), /колір веселка\.$/);
+
+    state.isRainbow = false;
+    state.color = '#1A56DB';
+    assert.equal(getCanvasStateSnapshot(state, canvas).color, 'синій');
+});
+
 runTest('canvas state never surfaces a raw hex for an unregistered colour', () => {
     assert.equal(describeColor('#123456'), 'власний колір');
     assert.equal(describeColor(''), 'власний колір');
