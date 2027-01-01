@@ -1395,3 +1395,16 @@ await runAsyncTest('encoding failure after capture limit reports failure and cle
 });
 
 console.log('Controller tests completed.');
+
+await runAsyncTest('GIF export keeps blank lines so that errors point at the right editor line', async () => {
+    let received;
+    const files = createFileActionsController({
+        canvas: {}, codeEditor: { value: '\n\n\nвперед 10\nвперд 5' },
+        interpreter: { isExecuting: false },
+        executionController: { isSessionActive: () => false, async executeSession(code) { received = code; return 'failed'; } },
+        errorMessages: {}, showInfoMessage() {}, showError() {}, showSuccessMessage() {},
+        createGifCaptureFn: () => ({ start() {}, stop() {}, releaseFrames() {} }),
+    });
+    await files.saveGif();
+    assert.equal(received, '\n\n\nвперед 10\nвперд 5');
+});

@@ -291,7 +291,7 @@ await runAsyncTest('sw: sub-app navigations never fall back to the root shell', 
         fetchImpl: async () => { throw new Error('offline'); },
     });
     const navigate = harness.getFunction('handleNavigation');
-    for (const path of ['/artist/', '/artist', '/old/manual.html', '/go/', '/game/', '/resources/x']) {
+    for (const path of ['/artist/', '/artist', '/blocks', '/old/manual.html', '/go/', '/game/', '/resources/x']) {
         const response = await navigate({ url: `https://ravlyk.org${path}` });
         assert.notEqual(response, shell, path);
         assert.equal(response.status, 503, path);

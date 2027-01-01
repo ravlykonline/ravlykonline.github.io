@@ -186,3 +186,23 @@ await runAsyncTest('a counter created inside "грати" gets an explanation, n
     assert.equal(await gameNotices('грати (\n  створити крок = 5\n  вперед крок\n)'), '');
     assert.equal(await gameNotices('грати (\n  створити i = 0\n  поки i < 3 (\n    i = i + 1\n    вперед i\n  )\n)'), '');
 });
+
+for (const [code, key] of [
+    ['якщо (5 > 3) ( вперед 10 )', 'CONDITION_WITHOUT_PARENS'],
+    ['якщо не (5 = 3) ( вперед 10 )', 'CONDITION_WITHOUT_PARENS'],
+    ['вперед (10 + 5', 'EXPRESSION_EXPECT_CLOSE_PAREN'],
+    ['вперед (10 + 5\nправоруч 90', 'EXPRESSION_EXPECT_CLOSE_PAREN'],
+    ['вперед модуль(5', 'EXPRESSION_EXPECT_CLOSE_PAREN'],
+    ['вперед модуль(5\nправоруч 90', 'EXPRESSION_EXPECT_CLOSE_PAREN'],
+    ['поки', 'CONDITION_EXPECT_COMPARISON'],
+    ['якщо', 'CONDITION_EXPECT_COMPARISON'],
+    ['якщо не', 'CONDITION_EXPECT_COMPARISON'],
+]) {
+    runTest(`unfinished brackets and conditions are explained: ${JSON.stringify(code)}`, () => {
+        assert.throws(() => createInterpreter().parser.parseCodeToAst(code), (error) => {
+            assert.equal(error.messageKey, key, error.message);
+            assert.equal(error.line, 1);
+            return true;
+        });
+    });
+}

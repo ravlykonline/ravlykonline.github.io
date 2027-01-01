@@ -2,6 +2,12 @@ import { applyBackgroundLayer } from './backgroundLayer.js';
 import { GRID_ALIGN_OFFSET_X, GRID_ALIGN_OFFSET_Y } from './constants.js';
 import { drawEmbroideryStroke } from './interpreterEmbroidery.js';
 
+function advanceRainbow(state, distance, applyContextSettings) {
+    if (!state.isRainbow) return;
+    state.rainbowHue = (state.rainbowHue + Math.abs(distance) * 0.5) % 360;
+    applyContextSettings();
+}
+
 export function performMove({
     distance,
     state,
@@ -22,6 +28,7 @@ export function performMove({
     state.y = boundedY;
 
     if (state.isPenDown) {
+        advanceRainbow(state, distance, applyContextSettings);
         if (state.isEmbroidery) {
             drawEmbroideryStroke(ctx, oldX, oldY, state.x, state.y, state.penSize);
         } else {
@@ -30,11 +37,6 @@ export function performMove({
             const drawNewX = state.x + verticalCrispOffsetX;
             ctx.beginPath();
             ctx.moveTo(drawOldX, oldY);
-            if (state.isRainbow) {
-                state.rainbowHue = (state.rainbowHue + Math.abs(distance) * 0.5) % 360;
-                if (state.rainbowHue < 0) state.rainbowHue += 360;
-                applyContextSettings();
-            }
             ctx.lineTo(drawNewX, state.y);
             ctx.stroke();
         }
@@ -100,6 +102,7 @@ export function performGoto({
     ctx,
     canvas,
     clampToCanvasBounds,
+    applyContextSettings,
     infoNotifier,
     boundaryWarningShown,
     setBoundaryWarningShown,
@@ -117,6 +120,7 @@ export function performGoto({
     state.y = boundedY;
 
     if (state.isPenDown) {
+        advanceRainbow(state, Math.hypot(state.x - oldX, state.y - oldY), applyContextSettings);
         if (state.isEmbroidery) {
             drawEmbroideryStroke(ctx, oldX, oldY, state.x, state.y, state.penSize);
         } else {

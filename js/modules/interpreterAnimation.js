@@ -43,8 +43,15 @@ export function animateMove({
     setBoundaryWarningShown,
     outOfBoundsMessage,
 }) {
+    const warnAboutBoundary = () => {
+        if (infoNotifier && !boundaryWarningShown) {
+            infoNotifier(outOfBoundsMessage, 5000);
+            setBoundaryWarningShown(true);
+        }
+    };
+
     if (!animationEnabled || deltaTime === Infinity || moveSpeed <= 0) {
-        performMove(totalDistance);
+        if (performMove(totalDistance)) warnAboutBoundary();
         delete commandObject.remainingDistance;
         return true;
     }
@@ -70,10 +77,7 @@ export function animateMove({
     commandObject.remainingDistance -= distanceThisFrame;
 
     if (boundaryHit) {
-        if (infoNotifier && !boundaryWarningShown) {
-            infoNotifier(outOfBoundsMessage, 5000);
-            setBoundaryWarningShown(true);
-        }
+        warnAboutBoundary();
         // Keep sliding along the wall (like an instant/game move) until nothing can change.
         const moved = Math.abs(state.x - previousX) > 1e-9 || Math.abs(state.y - previousY) > 1e-9;
         if (!moved && Math.abs(distanceThisFrame) > 1e-6) {

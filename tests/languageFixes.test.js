@@ -265,3 +265,43 @@ await runAsyncTest('U1 running shows the canvas and an error with a line returns
         assert.deepEqual(shown, ['canvas', 'editor']);
     }
 });
+
+await runAsyncTest('reduced motion still updates the snail and warns at the edge', async () => {
+    const interpreter = createInterpreter();
+    const sprites = [];
+    const notices = [];
+    interpreter.ravlykVisualUpdater = (state) => sprites.push({ x: state.x, angle: state.angle, isVisible: state.isVisible });
+    interpreter.infoNotifier = (message) => notices.push(message);
+    interpreter.setAnimationEnabled(false);
+    const previousRaf = global.requestAnimationFrame;
+    const previousCancel = global.cancelAnimationFrame;
+    global.cancelAnimationFrame = clearTimeout;
+    global.requestAnimationFrame = (callback) => setTimeout(() => callback(performance.now()), 0);
+    try {
+        await interpreter.executeCommands('праворуч 90\nвперед 100\nсховати');
+        assert.deepEqual(sprites.at(-1), {
+            x: interpreter.state.x, angle: interpreter.state.angle, isVisible: false,
+        });
+        assert.deepEqual(notices, []);
+        await interpreter.executeCommands('вперед 5000');
+        assert.equal(notices.length, 1);
+        assert.equal(interpreter.wasBoundaryWarningShown(), true);
+    } finally {
+        global.requestAnimationFrame = previousRaf;
+        global.cancelAnimationFrame = previousCancel;
+    }
+});
+
+runTest('the rainbow changes colour in embroidery and with перейти', () => {
+    const interpreter = createInterpreter();
+    interpreter.setColor('веселка');
+    const strokes = [];
+    interpreter.ctx.stroke = () => strokes.push(interpreter.ctx.strokeStyle);
+    interpreter.performGoto(100, 100);
+    interpreter.performGoto(-100, 50);
+    assert.equal(new Set(strokes).size, 2);
+    strokes.length = 0;
+    interpreter.state.isEmbroidery = true;
+    for (let i = 0; i < 5; i++) interpreter.animateMove({}, 30, Infinity);
+    assert.ok(new Set(strokes).size > 2);
+});

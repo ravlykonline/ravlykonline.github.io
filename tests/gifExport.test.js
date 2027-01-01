@@ -157,3 +157,21 @@ await runAsyncTest('gif export fails safely when Worker is unavailable', async (
 });
 
 console.log('GIF export tests completed.');
+
+runTest('GIF palette keeps drawing colours apart when there are more than 256 shades', () => {
+    const inks = [[26, 86, 219], [123, 47, 190], [255, 214, 0], [255, 140, 0], [220, 38, 38], [22, 163, 74]];
+    const width = 120;
+    const height = 120;
+    const pixels = new Uint8ClampedArray(width * height * 4).fill(255);
+    for (let p = 0; p < width * height; p++) {
+        const ink = inks[Math.floor((p % width) / 20)];
+        const shade = (p % width) % 20 < 10 ? 0 : (Math.floor(p / width) % 110) / 110; // antialiased edge
+        for (let c = 0; c < 3; c++) pixels[p * 4 + c] = ink[c] + (255 - ink[c]) * shade;
+    }
+    const gif = encodeGif([{ pixels, delay: 10 }], width, height);
+    const palette = Array.from({ length: 256 }, (_, i) => [...gif.slice(13 + i * 3, 16 + i * 3)]);
+    for (const ink of inks) {
+        const distance = Math.min(...palette.map((entry) => Math.hypot(...entry.map((value, c) => value - ink[c]))));
+        assert.ok(distance < 4, `${ink} is ${distance} away from the palette`);
+    }
+});
