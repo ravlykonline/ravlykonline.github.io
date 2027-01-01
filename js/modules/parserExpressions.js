@@ -1,5 +1,7 @@
 import { MAX_EXPRESSION_DEPTH } from './constants.js';
+import { isCommandWord } from './parserHints.js';
 
+const COMPARISON_OPERATORS = new Set(['=', '!=', '<', '>', '<=', '>=']);
 const STRICT_NUMBER_REGEX = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
 const NUMERIC_FUNCTIONS = new Map([
     ['модуль', 'abs'],
@@ -69,10 +71,11 @@ export function parseAstExpressionOrThrow(tokens, tokenMeta, startIndex, helpers
             if (nextIndex < tokens.length && tokens[nextIndex] === ')') {
                 return { args, nextIndex: nextIndex + 1 };
             }
-            throw createUnknownCommandError(tokens[nextIndex] || ')');
+            if (nextIndex >= tokens.length || isCommandWord(tokens[nextIndex])) break;
+            throw createUnknownCommandError(tokens[nextIndex]);
         }
 
-        throw createUnknownCommandError(')');
+        throw makeError('EXPRESSION_EXPECT_CLOSE_PAREN');
     };
 
     const parsePrimary = (index) => {
@@ -82,7 +85,9 @@ export function parseAstExpressionOrThrow(tokens, tokenMeta, startIndex, helpers
             return withinExpressionDepth(() => {
                 const inner = parseWithPrecedence(index + 1, 0);
                 if (inner.nextIndex >= tokens.length || tokens[inner.nextIndex] !== ')') {
-                    throw createUnknownCommandError(token);
+                    throw makeError(COMPARISON_OPERATORS.has(tokens[inner.nextIndex])
+                        ? 'CONDITION_WITHOUT_PARENS'
+                        : 'EXPRESSION_EXPECT_CLOSE_PAREN');
                 }
                 return {
                     expr: { ...inner.expr, span: spanFromMeta(tokenMeta, index, inner.nextIndex + 1) || inner.expr.span || null },

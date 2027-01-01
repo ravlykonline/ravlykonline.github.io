@@ -13,15 +13,15 @@
     <meta name="author" content="Равлик" />
     <meta name="robots" content="index, follow" />
     <title>Посібник з мови програмування РАВЛИК 🐌 — Як програмувати та малювати кодом</title>
-    <!-- Static deployment release token: 2026-12-30-1 -->
+    <!-- Static deployment release token: 2027-01-01-1 -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
-    <link rel="manifest" href="site.webmanifest?v=2026-12-30-1" />
+    <link rel="manifest" href="site.webmanifest?v=2027-01-01-1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="stylesheet" href="css/global.css?v=2026-12-30-1" />
-    <link rel="stylesheet" href="css/manual.css?v=2026-12-30-1" />
-    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2026-12-30-1" />
+    <link rel="stylesheet" href="css/global.css?v=2027-01-01-1" />
+    <link rel="stylesheet" href="css/manual.css?v=2027-01-01-1" />
+    <link rel="stylesheet" type="text/css" href="css/accessibility.css?v=2027-01-01-1" />
     <meta property="og:type" content="article" />
     <meta property="og:locale" content="uk_UA" />
     <meta property="og:site_name" content="Мова програмування РАВЛИК" />
@@ -1428,6 +1428,12 @@ n = n + 1
                         <p><code>В умові бракує порівняння. Наприклад: якщо x &gt; 10 ( ... ).</code><br><strong>Значення:</strong>
                             Равлик не знає, що саме перевірити.<br><strong>Як виправити:</strong>
                             Додай порівняння або умову <code>край</code> чи <code>клавіша</code>.</p> <!-- CONDITION_EXPECT_COMPARISON -->
+                        <p><code>Порівняння пиши без дужок навколо нього. Наприклад: якщо x &gt; 10 ( ... ).</code><br><strong>Значення:</strong>
+                            Порівняння взято в дужки, а вони потрібні лише для команд.<br><strong>Як виправити:</strong>
+                            Замість <code>якщо (x &gt; 10) ( ... )</code> напиши <code>якщо x &gt; 10 ( ... )</code>.</p> <!-- CONDITION_WITHOUT_PARENS -->
+                        <p><code>В обчисленні бракує закриваючої дужки ")".</code><br><strong>Значення:</strong>
+                            Дужку в обчисленні відкрито, але не закрито.<br><strong>Як виправити:</strong>
+                            Допиши <code>)</code>, наприклад: <code>вперед (10 + 5)</code>.</p> <!-- EXPRESSION_EXPECT_CLOSE_PAREN -->
                         <p><code>Назву клавіші візьми в прямі лапки: клавіша "w".</code><br><strong>Значення:</strong>
                             Лапок немає або вони інші: <code>“w”</code>, <code>«w»</code>, <code>'w'</code>.<br><strong>Як виправити:</strong>
                             Постав прямі лапки <code>"</code> з обох боків.</p> <!-- KEY_NEEDS_QUOTES -->
@@ -2049,10 +2055,10 @@ n = n + 1
 </div>
 <!-- END shared:accessibility-panel -->
 
-    <script type="module" src="js/accessibility.js?v=2026-12-30-1"></script>
+    <script type="module" src="js/accessibility.js?v=2027-01-01-1"></script>
     <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "46477cad50284d57abdf0b005192f4c0"}'></script><!-- End Cloudflare Web Analytics -->
-    <script type="module" src="js/registerServiceWorker.js?v=2026-12-30-1"></script>
-    <script type="module" src="js/manualPage.js?v=2026-12-30-1"></script>
+    <script type="module" src="js/registerServiceWorker.js?v=2027-01-01-1"></script>
+    <script type="module" src="js/manualPage.js?v=2027-01-01-1"></script>
 </body>
 
 </html>

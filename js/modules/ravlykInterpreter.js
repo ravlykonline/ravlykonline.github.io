@@ -184,7 +184,7 @@ export class RavlykInterpreter {
         }
         this.clearScreen();
         this.applyContextSettings();
-        this.updateRavlykVisualState(true);
+        this.updateRavlykVisualState();
         this.commandIndicatorUpdater(null, -1);
         this.notifyStateChanged('reset');
     }
@@ -210,8 +210,9 @@ export class RavlykInterpreter {
         this.ctx.lineJoin = "round";
     }
 
-    updateRavlykVisualState(force = false) {
-        if (this.ravlykVisualUpdater && (this.config.animationEnabled || force)) {
+    // Reduced motion skips the in-between frames, never the final position.
+    updateRavlykVisualState() {
+        if (this.ravlykVisualUpdater) {
             this.ravlykVisualUpdater(this.state, this.canvas);
         }
     }
@@ -375,7 +376,7 @@ export class RavlykInterpreter {
             });
         }
         this.applyContextSettings();
-        this.updateRavlykVisualState(true);
+        this.updateRavlykVisualState();
         this.notifyStateChanged('resize');
     }
 

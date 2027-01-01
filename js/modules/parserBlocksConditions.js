@@ -59,8 +59,6 @@ export function parseAstConditionOrThrow({
     createUnknownCommandError,
     hints = null,
 }) {
-    if (startIndex >= tokens.length) throw createUnknownCommandError(keywordIf);
-
     let conditionStartIndex = startIndex;
     let notCount = 0;
     while (conditionStartIndex < tokens.length && tokens[conditionStartIndex].toLowerCase() === 'не') {
@@ -68,7 +66,9 @@ export function parseAstConditionOrThrow({
         conditionStartIndex++;
     }
 
-    if (conditionStartIndex >= tokens.length) throw createUnknownCommandError(keywordIf);
+    if (conditionStartIndex >= tokens.length) {
+        throw hints?.describeComparisonProblem(tokens, tokenMeta, conditionStartIndex) ?? createUnknownCommandError(keywordIf);
+    }
 
     const firstLower = tokens[conditionStartIndex].toLowerCase();
     let parsedCondition;

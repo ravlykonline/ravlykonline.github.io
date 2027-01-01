@@ -39,6 +39,7 @@ function neuQuant(rgba, sampleFac) {
     const RBS = 6, RB = 1 << RBS;
     const INITRAD = N >> 3, INITR = INITRAD * RB, RDEC = 30;
     const IA = 1 << 10, RADBS = 8, RADB = 1 << RADBS;
+    const ALPHA_RADB = IA * RADB; // radp is scaled by both alpha and RADB
 
     const net = new Int32Array(N * 3);
     const bias = new Int32Array(N);
@@ -53,7 +54,7 @@ function neuQuant(rgba, sampleFac) {
 
     function mkRadp(r) {
         for (let i = 0; i < r; i++)
-            radp[i + 1] = (alpha * ((r * r - i * i) * RADB / (r * r))) | 0;
+            radp[i] = (alpha * ((r * r - i * i) * RADB / (r * r))) | 0;
     }
 
     const nPix = rgba.length >> 2;
@@ -102,15 +103,15 @@ function neuQuant(rgba, sampleFac) {
             while (jj < hi || jk > lo) {
                 const a = radp[m++];
                 if (jj < hi) {
-                    net[jj*3]   -= (a * (net[jj*3]   - r) / RADB) | 0;
-                    net[jj*3+1] -= (a * (net[jj*3+1] - g) / RADB) | 0;
-                    net[jj*3+2] -= (a * (net[jj*3+2] - b) / RADB) | 0;
+                    net[jj*3]   -= (a * (net[jj*3]   - r) / ALPHA_RADB) | 0;
+                    net[jj*3+1] -= (a * (net[jj*3+1] - g) / ALPHA_RADB) | 0;
+                    net[jj*3+2] -= (a * (net[jj*3+2] - b) / ALPHA_RADB) | 0;
                     jj++;
                 }
                 if (jk > lo) {
-                    net[jk*3]   -= (a * (net[jk*3]   - r) / RADB) | 0;
-                    net[jk*3+1] -= (a * (net[jk*3+1] - g) / RADB) | 0;
-                    net[jk*3+2] -= (a * (net[jk*3+2] - b) / RADB) | 0;
+                    net[jk*3]   -= (a * (net[jk*3]   - r) / ALPHA_RADB) | 0;
+                    net[jk*3+1] -= (a * (net[jk*3+1] - g) / ALPHA_RADB) | 0;
+                    net[jk*3+2] -= (a * (net[jk*3+2] - b) / ALPHA_RADB) | 0;
                     jk--;
                 }
             }

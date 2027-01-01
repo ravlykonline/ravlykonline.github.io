@@ -9,7 +9,7 @@ import { RESERVED_NAMES } from '../../../js/modules/semanticValidator.js';
 import { ARGUMENT_FIELD, DEFAULT_FUNCTION } from '../data/blocks.js';
 import { childLists, functionAround } from './program.js';
 import {
-    createsVariable, eachBlock, freeName, mentionsVariable, nameNewBlock, renameInBlock, scopeBlocks,
+    createsVariable, eachBlock, freeName, mentionsVariable, nameNewBlock, paramRenameError, renameInBlock, scopeBlocks,
 } from './variables.js';
 
 const isCall = (block) => block.type === 'call';
@@ -84,6 +84,9 @@ export function checkFunction(program, fn, draft) {
         const isMixed = !isOld && body.some((block) => (createsVariable(block) && block.name === checked.name)
             || (param.from !== null && mentionsVariable(block, checked.name)));
         if (isMixed) return fail(`У функції вже є змінна «${checked.name}». Обери іншу назву для параметра.`, index);
+        const before = param.from === null ? checked.name : fn.params[param.from];
+        const renameError = before === checked.name ? '' : paramRenameError(program, fn, before, checked.name);
+        if (renameError) return fail(renameError, index);
         params.push({ name: checked.name, from: param.from });
     }
     return { name, params };

@@ -336,7 +336,8 @@ runTest('interpreter animation helper handles pen/move/turn completion paths', (
         outOfBoundsMessage: 'out',
     });
     assert.equal(moveDone, true);
-    assert.equal(notifyCalls, 0);
+    assert.equal(notifyCalls, 1, 'an instant move warns about the edge like an animated one');
+    assert.equal(warningShown, true);
 
     const turnCmd = {};
     let turnedBy = 0;

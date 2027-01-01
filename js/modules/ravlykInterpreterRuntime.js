@@ -135,7 +135,7 @@ export function executeGameProgramRuntime(runtime, programAst) {
     const resetVariable = findVariableResetEachTick(programAst);
     if (resetVariable) runtime.infoNotifier?.(INFO_MESSAGES.GAME_VARIABLE_RESET(resetVariable), 10000);
     runtime.commandIndicatorUpdater("грати (...)", 0);
-    runtime.updateRavlykVisualState(true);
+    runtime.updateRavlykVisualState();
 
     return startGameLoopRuntime(runtime, {
         gameTickMs: runtime.config.gameTickMs,
@@ -147,7 +147,7 @@ export function executeGameProgramRuntime(runtime, programAst) {
         },
         onTick: () => {
             gameAstRunner.runGameTick();
-            runtime.updateRavlykVisualState(true);
+            runtime.updateRavlykVisualState();
         },
         onError: (error) => {
             runtime.commandIndicatorUpdater(null, -1);
@@ -431,6 +431,7 @@ export function performGotoRuntime(runtime, logicalX, logicalY) {
         logicalX,
         logicalY,
         state: runtime.state,
+        applyContextSettings: () => runtime.applyContextSettings(),
         ctx: runtime.ctx,
         canvas: runtime.canvas,
         clampToCanvasBounds: (x, y) => runtime.clampToCanvasBounds(x, y),

@@ -183,6 +183,22 @@ function callerConflict(functions, users, from, to, owner) {
     return false;
 }
 
+const functionScopes = (program) => [...eachBlock(program)].filter(isFunction)
+    .map(({ name, params, blocks }) => ({ name, params, blocks: [...scopeBlocks(blocks)] }));
+
+const usesOuter = ({ params, blocks }, name) => !params.includes(name)
+    && !blocks.some((other) => createsVariable(other) && assignedName(other) === name)
+    && blocks.some((other) => mentionsVariable(other, name));
+
+const CALLER_CONFLICT = 'Після перейменування функція може отримати інше значення. Передай число через параметр або обери іншу назву.';
+
+/** Параметр функції fn бачать і функції, які вона викликає: нова назва може змінити їхній малюнок. */
+export function paramRenameError(program, fn, from, to) {
+    const functions = functionScopes(program);
+    const users = functions.filter((other) => usesOuter(other, from) || usesOuter(other, to));
+    return callerConflict(functions, users, from, to, fn) ? CALLER_CONFLICT : '';
+}
+
 /**
  * Нова назва в блоці «створити» переходить і в блоки, що користуються змінною, — якщо
  * зрозуміло, про яку змінну мова: її створено один раз і назва вільна. Змінною програми
@@ -198,10 +214,7 @@ function planRename(program, block, to) {
     const owner = functionAround(program, block.id);
     const own = [...scopeBlocks(owner ? owner.blocks : program)];
     const creates = (blocks, name) => blocks.filter((other) => createsVariable(other) && assignedName(other) === name);
-    const functions = [...eachBlock(program)].filter(isFunction)
-        .map(({ name, params, blocks }) => ({ name, params, blocks: [...scopeBlocks(blocks)] }));
-    const usesOuter = ({ params, blocks }, name) => !params.includes(name) && !creates(blocks, name).length
-        && blocks.some((other) => mentionsVariable(other, name));
+    const functions = functionScopes(program);
     const users = functions.filter((fn) => usesOuter(fn, from) || (owner && usesOuter(fn, to)));
     const scopes = [{ params: owner?.params ?? [], blocks: own }, ...(owner ? [] : users)];
     const isOnly = creates(own, from).length === 1 && !owner?.params.includes(from);
@@ -213,7 +226,11 @@ function planRename(program, block, to) {
         || (!owner && functions.some((fn) => usesOuter(fn, to)));
     if (isTaken) return { error: `Змінна «${to}» уже існує. Обери іншу назву.` };
     if (callerConflict(functions, users, from, to, owner)) {
-        return { error: 'Після перейменування функція може отримати інше значення. Передай число через параметр або обери іншу назву.' };
+        return { error: CALLER_CONFLICT };
+    }
+    // До «створити» та сама назва у функції означає змінну програми: її перейменовувати не можна.
+    if (owner && isOnly && blocksAbove(owner.blocks, block.id).above.some((other) => mentionsVariable(other, from))) {
+        return { error: `Вище в цій функції «${from}» — інша змінна. Спочатку зміни назву в тих блоках.` };
     }
     return { targets: isOnly ? scopes.flatMap((scope) => scope.blocks) : null };
 }

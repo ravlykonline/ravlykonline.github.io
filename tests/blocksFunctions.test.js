@@ -363,3 +363,31 @@ runTest('blocks file: hostile functions and calls are corrected or refused', () 
     assert.deepEqual(open(fnData({ params: Array(60000).fill('а') }), callData(Array(MAX_CODE_LENGTH_CHARS).fill(1))), { error: FILE_ERRORS.TOO_LARGE });
     assert.ok(Date.now() - started < 3000);
 });
+
+runTest('blocks functions: a parameter cannot be renamed when a called function would see it', () => {
+    let id = 9000;
+    const block = (type, values) => createBlock(type, id++, values);
+    const variable = (name) => ({ kind: 'var', name });
+    const line = block('function', { name: 'лінія', params: [], blocks: [block('forward', { distance: variable('крок') })] });
+    const figure = block('function', {
+        name: 'фігура', params: ['розмір'],
+        blocks: [block('call', { name: 'лінія', args: [] }), block('forward', { distance: variable('розмір') })],
+    });
+    const program = [block('create', { name: 'крок', value: 10 }), line, figure, block('call', { name: 'фігура', args: [90] })];
+    const rename = (name) => checkFunction(program, figure, { name: 'фігура', params: [{ name, from: 0 }] });
+    assert.match(rename('крок').error, /інше значення/);
+    assert.equal(rename('крок').at, 0);
+    assert.equal(rename('довжина').error, undefined);
+});
+
+runTest('blocks variables: a local rename does not touch the outer variable read above it', () => {
+    let id = 9100;
+    const block = (type, values) => createBlock(type, id++, values);
+    const read = () => block('forward', { distance: { kind: 'var', name: 'крок' } });
+    const local = block('create', { name: 'крок', value: 5 });
+    const figure = block('function', { name: 'фігура', params: [], blocks: [read(), local, read()] });
+    const program = [block('create', { name: 'крок', value: 100 }), figure, block('call', { name: 'фігура', args: [] })];
+    assert.match(variableRenameError(program, local, 'довжина'), /інша змінна/);
+    figure.blocks.shift();
+    assert.equal(variableRenameError(program, local, 'довжина'), '');
+});

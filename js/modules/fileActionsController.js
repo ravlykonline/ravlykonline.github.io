@@ -243,8 +243,9 @@ export function createFileActionsController({
 
     async function saveGif() {
         if (!interpreter || !executionController || gifExportActive) return;
-        const code = codeEditor.value?.trim();
-        if (!code) {
+        // Untrimmed: error messages point at lines of the editor.
+        const code = codeEditor.value || '';
+        if (!code.trim()) {
             showInfoMessage('Поле коду порожнє. Додай команди перед записом GIF.');
             return;
         }
